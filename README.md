@@ -1,6 +1,6 @@
 ## 概述
 
-    这是一个Agent生成的Uniapp 前端小程序. 用于跑通并验证TS+Vue3+Uniapp技术栈的开发流程.
+    这是一个Agent生成的Uniapp 前端小程序.使用TS+Vue3+Uniapp技术栈.
 
 ## 快速开始
 

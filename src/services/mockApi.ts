@@ -29,7 +29,9 @@ import type {
   OrderDetail,
   OrderId,
   OrderSummary,
+  PasswordLoginPayload,
   SellerOrderAction,
+  SmsLoginPayload,
   UserProfile,
   UserStatus,
 } from "@/types/models";
@@ -111,6 +113,45 @@ export const authApi = {
       "登录成功",
     );
   },
+  async loginWithPassword(
+    payload: PasswordLoginPayload,
+  ): Promise<ApiResponse<AuthSession>> {
+    await delay();
+    const activeUser = mockUsers[0];
+    return buildResponse(
+      {
+        jwt: `jwt_phone_${payload.phone}_${activeUser.user_id}`,
+        expires_in: 7200,
+        user: activeUser,
+      },
+      "登录成功",
+    );
+  },
+  async sendSmsCode(
+    phone: string,
+  ): Promise<ApiResponse<{ expires_in: number }>> {
+    await delay();
+    return buildResponse(
+      {
+        expires_in: 60,
+      },
+      `验证码已发送至 ${phone}`,
+    );
+  },
+  async loginWithSms(
+    payload: SmsLoginPayload,
+  ): Promise<ApiResponse<AuthSession>> {
+    await delay();
+    const activeUser = mockUsers[0];
+    return buildResponse(
+      {
+        jwt: `jwt_sms_${payload.phone}_${payload.code}_${activeUser.user_id}`,
+        expires_in: 7200,
+        user: activeUser,
+      },
+      "登录成功",
+    );
+  },
   async getProfile(): Promise<ApiResponse<UserProfile>> {
     await delay();
     return buildResponse(getCurrentUser());
@@ -174,6 +215,12 @@ export const itemApi = {
       existing.description = form.description;
       existing.images = form.images;
       existing.cover = form.images[0] ?? existing.cover;
+      existing.delivery_method = form.delivery_method;
+      existing.shipping_fee_type = form.shipping_fee_type;
+      existing.location = form.location;
+      existing.latitude = form.latitude;
+      existing.longitude = form.longitude;
+      existing.address_detail = form.address_detail;
       return buildResponse(existing, "商品已更新");
     }
     const created: ItemDetail = {
@@ -193,6 +240,12 @@ export const itemApi = {
       review_status: "pending_review",
       created_at: now,
       contact: currentUser.contact,
+      delivery_method: form.delivery_method,
+      shipping_fee_type: form.shipping_fee_type,
+      location: form.location,
+      latitude: form.latitude,
+      longitude: form.longitude,
+      address_detail: form.address_detail,
     };
     mockItems.unshift(created);
     return buildResponse(created, "商品已发布");

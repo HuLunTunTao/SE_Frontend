@@ -74,6 +74,12 @@ export const mockItems: ItemDetail[] = [
       "https://dummyimage.com/600x400/d9afd9/ffffff.png&text=%E6%95%99%E6%9D%90",
     ],
     contact: "wx-zhou008",
+    delivery_method: "self_pickup",
+    shipping_fee_type: "no_shipping",
+    location: "东区图书馆",
+    latitude: 31.2304,
+    longitude: 121.4737,
+    address_detail: "图书馆一楼自习区门口",
   },
   {
     item_id: "item_2" as ItemId,
@@ -93,6 +99,12 @@ export const mockItems: ItemDetail[] = [
       "https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA",
     ],
     contact: "wx-lin001",
+    delivery_method: "mail",
+    shipping_fee_type: "free_shipping",
+    location: "学生公寓 3 号楼",
+    latitude: 31.2312,
+    longitude: 121.4744,
+    address_detail: "宿舍楼下快递柜旁",
   },
   {
     item_id: "item_3" as ItemId,
@@ -112,6 +124,12 @@ export const mockItems: ItemDetail[] = [
       "https://dummyimage.com/600x400/a1c4fd/ffffff.png&text=%E7%90%83%E6%8B%8D",
     ],
     contact: "wx-zhou008",
+    delivery_method: "mail",
+    shipping_fee_type: "paid_shipping",
+    location: "西区体育馆",
+    latitude: 31.2291,
+    longitude: 121.4718,
+    address_detail: "体育馆正门",
   },
 ];
 

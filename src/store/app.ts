@@ -53,6 +53,11 @@ export const showToast = (
   type: "success" | "warning" = "success",
 ): void => {
   appState.toast = { text, type };
+  uni.showToast({
+    title: text,
+    icon: type === "success" ? "success" : "none",
+    duration: 1800,
+  });
   setTimeout(() => {
     if (appState.toast?.text === text) {
       appState.toast = null;

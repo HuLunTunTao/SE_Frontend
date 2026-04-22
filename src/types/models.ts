@@ -3,6 +3,8 @@ export type UserStatus = "active" | "banned";
 export type ItemStatus = "on_sale" | "trading" | "sold" | "off_shelf";
 export type OrderStatus = "pending" | "trading" | "completed" | "closed";
 export type ReviewStatus = "pending_review" | "approved" | "rejected";
+export type DeliveryMethod = "mail" | "self_pickup";
+export type ShippingFeeType = "free_shipping" | "paid_shipping" | "no_shipping";
 
 export type UserId = string & { readonly __brand: "UserId" };
 export type ItemId = string & { readonly __brand: "ItemId" };
@@ -38,6 +40,12 @@ export type ItemDetail = ItemSummary & {
   description: string;
   images: string[];
   contact: string;
+  delivery_method: DeliveryMethod;
+  shipping_fee_type: ShippingFeeType;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  address_detail: string;
 };
 
 export type OrderSummary = {
@@ -120,6 +128,16 @@ export type LoginPayload = {
   code: string;
 };
 
+export type PasswordLoginPayload = {
+  phone: string;
+  password: string;
+};
+
+export type SmsLoginPayload = {
+  phone: string;
+  code: string;
+};
+
 export type AuthSession = {
   jwt: string;
   expires_in: number;
@@ -149,6 +167,20 @@ export type ItemForm = {
   price: number;
   description: string;
   images: string[];
+  delivery_method: DeliveryMethod;
+  shipping_fee_type: ShippingFeeType;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  address_detail: string;
+};
+
+export type LocationCandidate = {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
 };
 
 export type BuyerOrderAction = "complete";

@@ -1,15 +1,15 @@
-export type UserRole = "buyer" | "seller" | "admin";
-export type UserStatus = "active" | "banned";
-export type ItemStatus = "on_sale" | "trading" | "sold" | "off_shelf";
-export type OrderStatus = "pending" | "trading" | "completed" | "closed";
-export type ReviewStatus = "pending_review" | "approved" | "rejected";
-export type DeliveryMethod = "mail" | "self_pickup";
-export type ShippingFeeType = "free_shipping" | "paid_shipping" | "no_shipping";
+export type UserRole = 'buyer' | 'seller' | 'admin';
+export type UserStatus = 'active' | 'banned';
+export type ItemStatus = 'on_sale' | 'trading' | 'sold' | 'off_shelf';
+export type OrderStatus = 'pending' | 'trading' | 'completed' | 'closed';
+export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
+export type DeliveryMethod = 'mail' | 'self_pickup';
+export type ShippingFeeType = 'free_shipping' | 'paid_shipping' | 'no_shipping';
 
-export type UserId = string & { readonly __brand: "UserId" };
-export type ItemId = string & { readonly __brand: "ItemId" };
-export type OrderId = string & { readonly __brand: "OrderId" };
-export type AdminId = string & { readonly __brand: "AdminId" };
+export type UserId = string & { readonly __brand: 'UserId' };
+export type ItemId = string & { readonly __brand: 'ItemId' };
+export type OrderId = string & { readonly __brand: 'OrderId' };
+export type AdminId = string & { readonly __brand: 'AdminId' };
 
 export type UserProfile = {
   user_id: UserId;
@@ -56,7 +56,7 @@ export type OrderSummary = {
   buyer_name: string;
   seller_id: UserId;
   seller_name: string;
-  role: "buyer" | "seller";
+  role: 'buyer' | 'seller';
   status: OrderStatus;
   price: number;
   created_at: number;
@@ -155,8 +155,8 @@ export type ItemFilter = {
   category: string;
   minPrice: number | null;
   maxPrice: number | null;
-  sortBy: "latest" | "price_asc" | "price_desc";
-  status: ItemStatus | "all";
+  sortBy: 'latest' | 'price_asc' | 'price_desc';
+  status: ItemStatus | 'all';
 };
 
 export type ItemForm = {
@@ -183,5 +183,5 @@ export type LocationCandidate = {
   longitude: number;
 };
 
-export type BuyerOrderAction = "complete";
-export type SellerOrderAction = "confirm" | "cancel";
+export type BuyerOrderAction = 'complete';
+export type SellerOrderAction = 'confirm' | 'cancel';

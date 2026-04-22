@@ -1,12 +1,8 @@
 <template>
   <app-shell :title="pageTitle" subtitle="订单主链路与状态流转">
     <view class="quick-links">
-      <button class="button" size="mini" @click="switchRole('buyer')">
-        买家订单
-      </button>
-      <button class="button" size="mini" @click="switchRole('seller')">
-        卖家订单
-      </button>
+      <button class="button" size="mini" @click="switchRole('buyer')">买家订单</button>
+      <button class="button" size="mini" @click="switchRole('seller')">卖家订单</button>
     </view>
     <empty-state
       v-if="orders.length === 0"
@@ -34,42 +30,38 @@
           />
         </view>
         <text class="item-card__meta">
-          {{ role === "buyer" ? "卖家" : "买家" }}：{{
-            role === "buyer" ? order.seller_name : order.buyer_name
+          {{ role === 'buyer' ? '卖家' : '买家' }}：{{
+            role === 'buyer' ? order.seller_name : order.buyer_name
           }}
         </text>
         <text class="item-card__price">{{ formatPrice(order.price) }}</text>
-        <text class="item-card__meta">{{
-          formatTimestamp(order.updated_at)
-        }}</text>
+        <text class="item-card__meta">{{ formatTimestamp(order.updated_at) }}</text>
       </view>
     </view>
   </app-shell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import AppShell from "@/components/app-shell.vue";
-import EmptyState from "@/components/empty-state.vue";
-import StatusTag from "@/components/status-tag.vue";
-import { orderStatusLabelMap } from "@/constants/options";
-import { orderApi } from "@/services/mockApi";
-import type { OrderSummary } from "@/types/models";
-import { formatPrice, formatTimestamp } from "@/utils/format";
+import { computed, onMounted, ref } from 'vue';
+import AppShell from '@/components/app-shell.vue';
+import EmptyState from '@/components/empty-state.vue';
+import StatusTag from '@/components/status-tag.vue';
+import { orderStatusLabelMap } from '@/constants/options';
+import { orderApi } from '@/services/mockApi';
+import type { OrderSummary } from '@/types/models';
+import { formatPrice, formatTimestamp } from '@/utils/format';
 
 const orders = ref<OrderSummary[]>([]);
-const role = ref<"buyer" | "seller">("buyer");
+const role = ref<'buyer' | 'seller'>('buyer');
 
-const pageTitle = computed(() =>
-  role.value === "buyer" ? "我的订单" : "交易请求",
-);
+const pageTitle = computed(() => (role.value === 'buyer' ? '我的订单' : '交易请求'));
 
-const resolveRole = (): "buyer" | "seller" => {
+const resolveRole = (): 'buyer' | 'seller' => {
   const pages = getCurrentPages();
   const current = pages[pages.length - 1] as {
     options?: Record<string, string>;
   };
-  return current.options?.role === "seller" ? "seller" : "buyer";
+  return current.options?.role === 'seller' ? 'seller' : 'buyer';
 };
 
 const fetchOrders = async (): Promise<void> => {
@@ -77,7 +69,7 @@ const fetchOrders = async (): Promise<void> => {
   orders.value = response.data.list;
 };
 
-const switchRole = (nextRole: "buyer" | "seller"): void => {
+const switchRole = (nextRole: 'buyer' | 'seller'): void => {
   role.value = nextRole;
   void fetchOrders();
 };

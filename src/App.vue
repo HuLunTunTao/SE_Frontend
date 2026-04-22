@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onLaunch } from "@dcloudio/uni-app";
-import { authApi } from "@/services/mockApi";
-import { setUserSession } from "@/store/app";
+import { onLaunch } from '@dcloudio/uni-app';
+import { authApi } from '@/services/mockApi';
+import { setUserSession } from '@/store/app';
 
 onLaunch(() => {
   void (async () => {

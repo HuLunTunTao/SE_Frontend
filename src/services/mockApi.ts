@@ -1,4 +1,4 @@
-import { categoryOptions } from "@/constants/options";
+import { categoryOptions } from '@/constants/options';
 import {
   mockAdminProfile,
   mockItems,
@@ -10,8 +10,8 @@ import {
   toItemSummary,
   toOrderSummary,
   updateItemReviewStatus,
-} from "@/mock/database";
-import type { ApiResponse, PagedList, Result } from "@/types/api";
+} from '@/mock/database';
+import type { ApiResponse, PagedList, Result } from '@/types/api';
 import type {
   AdminItemSummary,
   AdminOrderSummary,
@@ -34,15 +34,15 @@ import type {
   SmsLoginPayload,
   UserProfile,
   UserStatus,
-} from "@/types/models";
-import { buildRequestId, toUnixTimestamp } from "@/utils/format";
+} from '@/types/models';
+import { buildRequestId, toUnixTimestamp } from '@/utils/format';
 
 const delay = async (): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, 120);
   });
 
-const buildResponse = <T>(data: T, message = "ok"): ApiResponse<T> => ({
+const buildResponse = <T>(data: T, message = 'ok'): ApiResponse<T> => ({
   code: 200,
   message,
   data,
@@ -64,33 +64,20 @@ const matchFilter = (item: ItemDetail, filter: ItemFilter): boolean => {
     filter.keyword.length === 0 ||
     item.name.includes(filter.keyword) ||
     item.description.includes(filter.keyword);
-  const categoryMatched =
-    filter.category.length === 0 || item.category === filter.category;
-  const statusMatched =
-    filter.status === "all" || item.status === filter.status;
-  const minPriceMatched =
-    filter.minPrice === null || item.price >= filter.minPrice;
-  const maxPriceMatched =
-    filter.maxPrice === null || item.price <= filter.maxPrice;
-  return (
-    keywordMatched &&
-    categoryMatched &&
-    statusMatched &&
-    minPriceMatched &&
-    maxPriceMatched
-  );
+  const categoryMatched = filter.category.length === 0 || item.category === filter.category;
+  const statusMatched = filter.status === 'all' || item.status === filter.status;
+  const minPriceMatched = filter.minPrice === null || item.price >= filter.minPrice;
+  const maxPriceMatched = filter.maxPrice === null || item.price <= filter.maxPrice;
+  return keywordMatched && categoryMatched && statusMatched && minPriceMatched && maxPriceMatched;
 };
 
-const sortItems = (
-  list: ItemSummary[],
-  sortBy: ItemFilter["sortBy"],
-): ItemSummary[] => {
+const sortItems = (list: ItemSummary[], sortBy: ItemFilter['sortBy']): ItemSummary[] => {
   const sortedList = [...list];
-  if (sortBy === "latest") {
+  if (sortBy === 'latest') {
     sortedList.sort((left, right) => right.created_at - left.created_at);
     return sortedList;
   }
-  if (sortBy === "price_asc") {
+  if (sortBy === 'price_asc') {
     sortedList.sort((left, right) => left.price - right.price);
     return sortedList;
   }
@@ -103,19 +90,17 @@ const getCurrentUser = (): UserProfile => mockUsers[0];
 export const authApi = {
   async loginWithWechat(code: string): Promise<ApiResponse<AuthSession>> {
     await delay();
-    const activeUser = code === "seller" ? mockUsers[1] : mockUsers[0];
+    const activeUser = code === 'seller' ? mockUsers[1] : mockUsers[0];
     return buildResponse(
       {
         jwt: `jwt_${activeUser.user_id}`,
         expires_in: 7200,
         user: activeUser,
       },
-      "登录成功",
+      '登录成功',
     );
   },
-  async loginWithPassword(
-    payload: PasswordLoginPayload,
-  ): Promise<ApiResponse<AuthSession>> {
+  async loginWithPassword(payload: PasswordLoginPayload): Promise<ApiResponse<AuthSession>> {
     await delay();
     const activeUser = mockUsers[0];
     return buildResponse(
@@ -124,12 +109,10 @@ export const authApi = {
         expires_in: 7200,
         user: activeUser,
       },
-      "登录成功",
+      '登录成功',
     );
   },
-  async sendSmsCode(
-    phone: string,
-  ): Promise<ApiResponse<{ expires_in: number }>> {
+  async sendSmsCode(phone: string): Promise<ApiResponse<{ expires_in: number }>> {
     await delay();
     return buildResponse(
       {
@@ -138,9 +121,7 @@ export const authApi = {
       `验证码已发送至 ${phone}`,
     );
   },
-  async loginWithSms(
-    payload: SmsLoginPayload,
-  ): Promise<ApiResponse<AuthSession>> {
+  async loginWithSms(payload: SmsLoginPayload): Promise<ApiResponse<AuthSession>> {
     await delay();
     const activeUser = mockUsers[0];
     return buildResponse(
@@ -149,7 +130,7 @@ export const authApi = {
         expires_in: 7200,
         user: activeUser,
       },
-      "登录成功",
+      '登录成功',
     );
   },
   async getProfile(): Promise<ApiResponse<UserProfile>> {
@@ -164,7 +145,7 @@ export const authApi = {
     const target = getCurrentUser();
     target.nickname = payload.nickname;
     target.contact = payload.contact;
-    return buildResponse(target, "资料已更新");
+    return buildResponse(target, '资料已更新');
   },
 };
 
@@ -173,23 +154,17 @@ export const itemApi = {
     await delay();
     return buildResponse(categoryOptions);
   },
-  async getItems(
-    filter: ItemFilter,
-  ): Promise<ApiResponse<PagedList<ItemSummary>>> {
+  async getItems(filter: ItemFilter): Promise<ApiResponse<PagedList<ItemSummary>>> {
     await delay();
     const filtered = mockItems
       .filter((item) => matchFilter(item, filter))
-      .filter(
-        (item) =>
-          item.review_status === "approved" || item.status !== "on_sale",
-      )
+      .filter((item) => item.review_status === 'approved' || item.status !== 'on_sale')
       .map(toItemSummary);
     return buildResponse(paginate(sortItems(filtered, filter.sortBy)));
   },
   async getItemDetail(itemId: ItemId): Promise<ApiResponse<ItemDetail>> {
     await delay();
-    const target =
-      mockItems.find((item) => item.item_id === itemId) ?? mockItems[0];
+    const target = mockItems.find((item) => item.item_id === itemId) ?? mockItems[0];
     return buildResponse(target);
   },
   async getSellerItems(): Promise<ApiResponse<PagedList<ItemSummary>>> {
@@ -204,9 +179,7 @@ export const itemApi = {
     await delay();
     const currentUser = getCurrentUser();
     const now = toUnixTimestamp();
-    const existing = form.item_id
-      ? mockItems.find((item) => item.item_id === form.item_id)
-      : null;
+    const existing = form.item_id ? mockItems.find((item) => item.item_id === form.item_id) : null;
     if (existing) {
       existing.name = form.name;
       existing.category = form.category;
@@ -221,7 +194,7 @@ export const itemApi = {
       existing.latitude = form.latitude;
       existing.longitude = form.longitude;
       existing.address_detail = form.address_detail;
-      return buildResponse(existing, "商品已更新");
+      return buildResponse(existing, '商品已更新');
     }
     const created: ItemDetail = {
       item_id: `item_${mockItems.length + 1}` as ItemId,
@@ -233,11 +206,9 @@ export const itemApi = {
       price: form.price,
       description: form.description,
       images: form.images,
-      cover:
-        form.images[0] ??
-        "https://dummyimage.com/600x400/cfd9df/ffffff.png&text=ITEM",
-      status: "on_sale",
-      review_status: "pending_review",
+      cover: form.images[0] ?? 'https://dummyimage.com/600x400/cfd9df/ffffff.png&text=ITEM',
+      status: 'on_sale',
+      review_status: 'pending_review',
       created_at: now,
       contact: currentUser.contact,
       delivery_method: form.delivery_method,
@@ -248,15 +219,15 @@ export const itemApi = {
       address_detail: form.address_detail,
     };
     mockItems.unshift(created);
-    return buildResponse(created, "商品已发布");
+    return buildResponse(created, '商品已发布');
   },
   async offShelf(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
     await delay();
     const target = mockItems.find((item) => item.item_id === itemId);
     if (target) {
-      target.status = "off_shelf";
+      target.status = 'off_shelf';
     }
-    return buildResponse({ item_id: itemId }, "商品已下架");
+    return buildResponse({ item_id: itemId }, '商品已下架');
   },
 };
 
@@ -264,10 +235,9 @@ export const orderApi = {
   async createOrder(itemId: ItemId): Promise<ApiResponse<OrderDetail>> {
     await delay();
     const currentUser = getCurrentUser();
-    const item =
-      mockItems.find((entry) => entry.item_id === itemId) ?? mockItems[0];
+    const item = mockItems.find((entry) => entry.item_id === itemId) ?? mockItems[0];
     const now = toUnixTimestamp();
-    item.status = "trading";
+    item.status = 'trading';
     const created: OrderDetail = {
       order_id: `order_${mockOrders.length + 1}` as OrderId,
       item_id: item.item_id,
@@ -276,8 +246,8 @@ export const orderApi = {
       buyer_name: currentUser.nickname,
       seller_id: item.seller_id,
       seller_name: item.seller_name,
-      role: "buyer",
-      status: "pending",
+      role: 'buyer',
+      status: 'pending',
       price: item.price,
       created_at: now,
       updated_at: now,
@@ -286,16 +256,14 @@ export const orderApi = {
       contact: item.contact,
     };
     mockOrders.unshift(created);
-    return buildResponse(created, "下单成功");
+    return buildResponse(created, '下单成功');
   },
-  async getOrders(
-    role: "buyer" | "seller",
-  ): Promise<ApiResponse<PagedList<OrderSummary>>> {
+  async getOrders(role: 'buyer' | 'seller'): Promise<ApiResponse<PagedList<OrderSummary>>> {
     await delay();
     const currentUser = getCurrentUser();
     const list = mockOrders
       .filter((order) =>
-        role === "buyer"
+        role === 'buyer'
           ? order.buyer_id === currentUser.user_id
           : order.seller_id === currentUser.user_id,
       )
@@ -304,8 +272,7 @@ export const orderApi = {
   },
   async getOrderDetail(orderId: OrderId): Promise<ApiResponse<OrderDetail>> {
     await delay();
-    const target =
-      mockOrders.find((order) => order.order_id === orderId) ?? mockOrders[0];
+    const target = mockOrders.find((order) => order.order_id === orderId) ?? mockOrders[0];
     return buildResponse(target);
   },
   async sellerAction(
@@ -315,21 +282,21 @@ export const orderApi = {
     await delay();
     const target = mockOrders.find((order) => order.order_id === orderId);
     if (!target) {
-      return [new Error("订单不存在"), null];
+      return [new Error('订单不存在'), null];
     }
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (!item) {
-      return [new Error("商品不存在"), null];
+      return [new Error('商品不存在'), null];
     }
     target.updated_at = toUnixTimestamp();
-    if (action === "confirm") {
-      target.status = "trading";
-      item.status = "trading";
-      return [null, buildResponse(target, "卖家已确认")];
+    if (action === 'confirm') {
+      target.status = 'trading';
+      item.status = 'trading';
+      return [null, buildResponse(target, '卖家已确认')];
     }
-    target.status = "closed";
-    item.status = "on_sale";
-    return [null, buildResponse(target, "订单已取消")];
+    target.status = 'closed';
+    item.status = 'on_sale';
+    return [null, buildResponse(target, '订单已取消')];
   },
   async buyerAction(
     orderId: OrderId,
@@ -338,26 +305,23 @@ export const orderApi = {
     await delay();
     const target = mockOrders.find((order) => order.order_id === orderId);
     if (!target) {
-      return [new Error("订单不存在"), null];
+      return [new Error('订单不存在'), null];
     }
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (!item) {
-      return [new Error("商品不存在"), null];
+      return [new Error('商品不存在'), null];
     }
     target.updated_at = toUnixTimestamp();
-    if (action === "complete") {
-      target.status = "completed";
-      item.status = "sold";
+    if (action === 'complete') {
+      target.status = 'completed';
+      item.status = 'sold';
     }
-    return [null, buildResponse(target, "交易已完成")];
+    return [null, buildResponse(target, '交易已完成')];
   },
 };
 
 export const adminApi = {
-  async login(
-    username: string,
-    password: string,
-  ): Promise<ApiResponse<AdminSession>> {
+  async login(username: string, password: string): Promise<ApiResponse<AdminSession>> {
     await delay();
     return buildResponse(
       {
@@ -365,12 +329,10 @@ export const adminApi = {
         expires_in: 7200,
         profile: mockAdminProfile,
       },
-      "登录成功",
+      '登录成功',
     );
   },
-  async getOverview(): Promise<
-    ApiResponse<ReturnType<typeof toAdminOverview>>
-  > {
+  async getOverview(): Promise<ApiResponse<ReturnType<typeof toAdminOverview>>> {
     await delay();
     return buildResponse(toAdminOverview());
   },
@@ -386,26 +348,19 @@ export const adminApi = {
   },
   async getUserDetail(userId: string): Promise<ApiResponse<AdminUserDetail>> {
     await delay();
-    const target =
-      mockUsers.find((user) => user.user_id === userId) ?? mockUsers[0];
+    const target = mockUsers.find((user) => user.user_id === userId) ?? mockUsers[0];
     return buildResponse(toAdminUserDetail(target));
   },
-  async setUserStatus(
-    userId: string,
-    status: UserStatus,
-  ): Promise<ApiResponse<AdminUserDetail>> {
+  async setUserStatus(userId: string, status: UserStatus): Promise<ApiResponse<AdminUserDetail>> {
     await delay();
-    const target =
-      mockUsers.find((user) => user.user_id === userId) ?? mockUsers[0];
+    const target = mockUsers.find((user) => user.user_id === userId) ?? mockUsers[0];
     target.status = status;
     return buildResponse(
       toAdminUserDetail(target),
-      status === "banned" ? "用户已封禁" : "用户已解封",
+      status === 'banned' ? '用户已封禁' : '用户已解封',
     );
   },
-  async getPunishments(
-    userId: string,
-  ): Promise<ApiResponse<PagedList<AdminPunishment>>> {
+  async getPunishments(userId: string): Promise<ApiResponse<PagedList<AdminPunishment>>> {
     await delay();
     const list = mockPunishments[userId] ?? [];
     return buildResponse(paginate(list));
@@ -425,32 +380,27 @@ export const adminApi = {
   },
   async reviewItem(
     itemId: ItemId,
-    action: "approve" | "reject",
+    action: 'approve' | 'reject',
   ): Promise<ApiResponse<{ item_id: ItemId }>> {
     await delay();
-    updateItemReviewStatus(
-      itemId,
-      action === "approve" ? "approved" : "rejected",
-    );
-    return buildResponse({ item_id: itemId }, "审核已提交");
+    updateItemReviewStatus(itemId, action === 'approve' ? 'approved' : 'rejected');
+    return buildResponse({ item_id: itemId }, '审核已提交');
   },
-  async offShelfItem(
-    itemId: ItemId,
-  ): Promise<ApiResponse<{ item_id: ItemId }>> {
+  async offShelfItem(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
     await delay();
     const target = mockItems.find((item) => item.item_id === itemId);
     if (target) {
-      target.status = "off_shelf";
+      target.status = 'off_shelf';
     }
-    return buildResponse({ item_id: itemId }, "商品已下架");
+    return buildResponse({ item_id: itemId }, '商品已下架');
   },
   async restoreItem(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
     await delay();
     const target = mockItems.find((item) => item.item_id === itemId);
-    if (target && target.review_status !== "rejected") {
-      target.status = "on_sale";
+    if (target && target.review_status !== 'rejected') {
+      target.status = 'on_sale';
     }
-    return buildResponse({ item_id: itemId }, "商品已恢复");
+    return buildResponse({ item_id: itemId }, '商品已恢复');
   },
   async getOrders(): Promise<ApiResponse<PagedList<AdminOrderSummary>>> {
     await delay();
@@ -464,18 +414,16 @@ export const adminApi = {
     }));
     return buildResponse(paginate(list));
   },
-  async closeOrder(
-    orderId: OrderId,
-  ): Promise<ApiResponse<{ order_id: OrderId }>> {
+  async closeOrder(orderId: OrderId): Promise<ApiResponse<{ order_id: OrderId }>> {
     await delay();
     const target = mockOrders.find((order) => order.order_id === orderId);
     if (target) {
-      target.status = "closed";
+      target.status = 'closed';
     }
     const item = mockItems.find((entry) => entry.item_id === target?.item_id);
     if (item) {
-      item.status = "on_sale";
+      item.status = 'on_sale';
     }
-    return buildResponse({ order_id: orderId }, "订单已关闭");
+    return buildResponse({ order_id: orderId }, '订单已关闭');
   },
 };

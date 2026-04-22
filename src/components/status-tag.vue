@@ -5,6 +5,6 @@
 <script setup lang="ts">
 defineProps<{
   label: string;
-  tone: "default" | "warning" | "success" | "danger";
+  tone: 'default' | 'warning' | 'success' | 'danger';
 }>();
 </script>

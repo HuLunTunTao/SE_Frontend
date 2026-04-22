@@ -3,13 +3,9 @@
     <view class="card form-card">
       <input v-model="form.name" class="input" placeholder="商品名称" />
       <picker :range="categoryOptions" @change="handleCategoryChange">
-        <view class="picker">分类：{{ form.category || "请选择" }}</view>
+        <view class="picker">分类：{{ form.category || '请选择' }}</view>
       </picker>
-      <input
-        v-model="form.condition"
-        class="input"
-        placeholder="成色，如 9成新"
-      />
+      <input v-model="form.condition" class="input" placeholder="成色，如 9成新" />
 
       <view class="description-box">
         <textarea
@@ -24,9 +20,7 @@
             class="image-grid__item image-grid__preview"
           >
             <image class="image-grid__image" mode="aspectFill" :src="image" />
-            <button class="image-grid__remove" @click="removeImage(image)">
-              ×
-            </button>
+            <button class="image-grid__remove" @click="removeImage(image)">×</button>
           </view>
           <button
             v-if="remainingImageSlots > 0"
@@ -45,13 +39,9 @@
             <text>拍照</text>
           </button>
         </view>
-        <button
-          class="ai-button"
-          :disabled="isGenerating"
-          @click="handleAiWrite"
-        >
+        <button class="ai-button" :disabled="isGenerating" @click="handleAiWrite">
           <text class="ai-button__icon">✦</text>
-          <text>{{ isGenerating ? "AI 正在生成..." : "AI帮你写" }}</text>
+          <text>{{ isGenerating ? 'AI 正在生成...' : 'AI帮你写' }}</text>
         </button>
       </view>
     </view>
@@ -94,27 +84,20 @@
           :key="option.value"
           class="option-list__item"
           :class="{
-            'option-list__item--active':
-              form.shipping_fee_type === option.value,
+            'option-list__item--active': form.shipping_fee_type === option.value,
           }"
           @click="form.shipping_fee_type = option.value"
         >
           {{ option.label }}
         </button>
       </view>
-      <text v-else class="hint"
-        >买家自提时默认无需邮寄，可在位置中写清取货点。</text
-      >
+      <text v-else class="hint">买家自提时默认无需邮寄，可在位置中写清取货点。</text>
     </view>
 
     <view class="card location-card">
       <text class="section-title">所在位置</text>
       <view class="location-card__search">
-        <input
-          v-model="locationKeyword"
-          class="input"
-          placeholder="搜索地址，如 图书馆"
-        />
+        <input v-model="locationKeyword" class="input" placeholder="搜索地址，如 图书馆" />
         <button class="button" @click="handleSearchLocation">搜索</button>
       </view>
       <input
@@ -122,9 +105,7 @@
         class="input"
         placeholder="地址精确选择，如 图书馆一楼门口"
       />
-      <button class="button button--primary" @click="handleLocate">
-        调用定位并展示可选位置
-      </button>
+      <button class="button button--primary" @click="handleLocate">调用定位并展示可选位置</button>
       <view v-if="locationCandidates.length > 0" class="location-list">
         <button
           v-for="candidate in locationCandidates"
@@ -145,29 +126,21 @@
     </view>
 
     <button class="button button--primary submit-button" @click="handleSubmit">
-      {{ form.item_id ? "保存修改" : "发布商品" }}
+      {{ form.item_id ? '保存修改' : '发布商品' }}
     </button>
   </app-shell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
-import AppShell from "@/components/app-shell.vue";
-import { categoryOptions } from "@/constants/options";
-import { generateItemDescription } from "@/services/aiDescription";
-import {
-  getLocationCandidates,
-  searchLocationCandidates,
-} from "@/services/location";
-import { chooseImages, type ImageSource } from "@/services/media";
-import { itemApi } from "@/services/mockApi";
-import { showToast } from "@/store/app";
-import type {
-  ItemForm,
-  ItemId,
-  LocationCandidate,
-  ShippingFeeType,
-} from "@/types/models";
+import { computed, onMounted, reactive, ref } from 'vue';
+import AppShell from '@/components/app-shell.vue';
+import { categoryOptions } from '@/constants/options';
+import { generateItemDescription } from '@/services/aiDescription';
+import { getLocationCandidates, searchLocationCandidates } from '@/services/location';
+import { chooseImages, type ImageSource } from '@/services/media';
+import { itemApi } from '@/services/mockApi';
+import { showToast } from '@/store/app';
+import type { ItemForm, ItemId, LocationCandidate, ShippingFeeType } from '@/types/models';
 
 const MAX_IMAGE_COUNT = 6;
 
@@ -175,33 +148,31 @@ const shippingOptions: {
   label: string;
   value: ShippingFeeType;
 }[] = [
-  { label: "包邮", value: "free_shipping" },
-  { label: "不包邮", value: "paid_shipping" },
-  { label: "无需邮寄", value: "no_shipping" },
+  { label: '包邮', value: 'free_shipping' },
+  { label: '不包邮', value: 'paid_shipping' },
+  { label: '无需邮寄', value: 'no_shipping' },
 ];
 
 const form = reactive<ItemForm>({
-  name: "",
+  name: '',
   category: categoryOptions[0],
-  condition: "",
+  condition: '',
   price: 0,
-  description: "",
+  description: '',
   images: [],
-  delivery_method: "mail",
-  shipping_fee_type: "free_shipping",
-  location: "",
+  delivery_method: 'mail',
+  shipping_fee_type: 'free_shipping',
+  location: '',
   latitude: null,
   longitude: null,
-  address_detail: "",
+  address_detail: '',
 });
-const priceInput = ref("0");
-const locationKeyword = ref("");
+const priceInput = ref('0');
+const locationKeyword = ref('');
 const locationCandidates = ref<LocationCandidate[]>([]);
 const isGenerating = ref(false);
 
-const remainingImageSlots = computed(
-  () => MAX_IMAGE_COUNT - form.images.length,
-);
+const remainingImageSlots = computed(() => MAX_IMAGE_COUNT - form.images.length);
 
 const getItemId = (): ItemId | null => {
   const pages = getCurrentPages();
@@ -236,12 +207,12 @@ const hydrateForm = async (itemId: ItemId): Promise<void> => {
 
 const handleChooseImages = async (source: ImageSource): Promise<void> => {
   if (remainingImageSlots.value <= 0) {
-    showToast(`最多上传 ${MAX_IMAGE_COUNT} 张图片`, "warning");
+    showToast(`最多上传 ${MAX_IMAGE_COUNT} 张图片`, 'warning');
     return;
   }
   const [error, images] = await chooseImages(source, remainingImageSlots.value);
   if (error) {
-    showToast(error.message, "warning");
+    showToast(error.message, 'warning');
     return;
   }
   form.images = [...form.images, ...images].slice(0, MAX_IMAGE_COUNT);
@@ -258,23 +229,23 @@ const handleAiWrite = async (): Promise<void> => {
   isGenerating.value = true;
   form.description = await generateItemDescription(form);
   isGenerating.value = false;
-  showToast("AI 描述已生成");
+  showToast('AI 描述已生成');
 };
 
 const handleLocate = async (): Promise<void> => {
   const [error, candidates] = await getLocationCandidates();
   if (error) {
-    showToast(error.message, "warning");
+    showToast(error.message, 'warning');
     return;
   }
   locationCandidates.value = candidates;
-  showToast("已获取附近可选位置");
+  showToast('已获取附近可选位置');
 };
 
 const handleSearchLocation = (): void => {
   locationCandidates.value = searchLocationCandidates(locationKeyword.value);
   if (locationCandidates.value.length === 0) {
-    showToast("未找到匹配地址，可手动填写", "warning");
+    showToast('未找到匹配地址，可手动填写', 'warning');
   }
 };
 
@@ -288,19 +259,19 @@ const selectLocation = (candidate: LocationCandidate): void => {
 
 const validateForm = (): boolean => {
   if (!form.name.trim()) {
-    showToast("请填写商品名称", "warning");
+    showToast('请填写商品名称', 'warning');
     return false;
   }
   if (!form.description.trim()) {
-    showToast("请填写商品描述", "warning");
+    showToast('请填写商品描述', 'warning');
     return false;
   }
-  if (Number(priceInput.value || "0") <= 0) {
-    showToast("请填写有效价格", "warning");
+  if (Number(priceInput.value || '0') <= 0) {
+    showToast('请填写有效价格', 'warning');
     return false;
   }
   if (!form.location.trim() && !form.address_detail.trim()) {
-    showToast("请选择或填写所在位置", "warning");
+    showToast('请选择或填写所在位置', 'warning');
     return false;
   }
   return true;
@@ -310,12 +281,12 @@ const handleSubmit = async (): Promise<void> => {
   if (!validateForm()) {
     return;
   }
-  form.price = Number(priceInput.value || "0");
-  if (form.delivery_method === "self_pickup") {
-    form.shipping_fee_type = "no_shipping";
+  form.price = Number(priceInput.value || '0');
+  if (form.delivery_method === 'self_pickup') {
+    form.shipping_fee_type = 'no_shipping';
   }
   await itemApi.saveItem(form);
-  showToast(form.item_id ? "商品已更新" : "商品已发布");
+  showToast(form.item_id ? '商品已更新' : '商品已发布');
   void uni.navigateBack();
 };
 

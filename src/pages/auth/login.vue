@@ -44,9 +44,7 @@
       <view v-if="loginMode === 'password'" class="field">
         <view class="field__header">
           <text class="field__label">密码</text>
-          <button class="link-button" @click="handleForgotPassword">
-            忘记密码
-          </button>
+          <button class="link-button" @click="handleForgotPassword">忘记密码</button>
         </view>
         <view class="password-input">
           <input
@@ -57,7 +55,7 @@
             placeholder="8-16位，大小写字母/数字至少两类"
           />
           <button class="link-button" @click="togglePasswordVisible">
-            {{ isPasswordVisible ? "隐藏" : "明码" }}
+            {{ isPasswordVisible ? '隐藏' : '明码' }}
           </button>
         </view>
         <text v-if="passwordError" class="field__error">
@@ -105,19 +103,14 @@
         </text>
       </view>
 
-      <button
-        class="agreement"
-        @click="isAgreementChecked = !isAgreementChecked"
-      >
+      <button class="agreement" @click="isAgreementChecked = !isAgreementChecked">
         <text
           class="agreement__checkbox"
           :class="{ 'agreement__checkbox--checked': isAgreementChecked }"
         >
-          {{ isAgreementChecked ? "✓" : "" }}
+          {{ isAgreementChecked ? '✓' : '' }}
         </text>
-        <text class="agreement__text">
-          我已阅读并同意《用户协议》和《隐私政策》
-        </text>
+        <text class="agreement__text"> 我已阅读并同意《用户协议》和《隐私政策》 </text>
       </button>
 
       <button
@@ -131,9 +124,7 @@
         已连续错误 {{ failedAttempts }} 次，达到 5 次将临时锁定登录。
       </text>
 
-      <text v-if="user" class="hint">
-        当前已登录：{{ user.nickname }}（{{ user.contact }}）
-      </text>
+      <text v-if="user" class="hint"> 当前已登录：{{ user.nickname }}（{{ user.contact }}） </text>
     </view>
 
     <view class="other-login">
@@ -142,18 +133,10 @@
       <view class="other-login__divider" />
     </view>
     <view class="quick-links quick-links--compact other-login__actions">
-      <button
-        class="button"
-        :disabled="isLoginLocked"
-        @click="handleWechatLogin('buyer')"
-      >
+      <button class="button" :disabled="isLoginLocked" @click="handleWechatLogin('buyer')">
         微信一键登录
       </button>
-      <button
-        class="button"
-        :disabled="isLoginLocked"
-        @click="handleWechatLogin('seller')"
-      >
+      <button class="button" :disabled="isLoginLocked" @click="handleWechatLogin('seller')">
         卖家示例身份
       </button>
     </view>
@@ -161,29 +144,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from "vue";
-import AppShell from "@/components/app-shell.vue";
-import { authApi } from "@/services/mockApi";
-import { setUserSession, showToast, useAppStore } from "@/store/app";
-import type { AuthSession } from "@/types/models";
+import { computed, onUnmounted, ref } from 'vue';
+import AppShell from '@/components/app-shell.vue';
+import { authApi } from '@/services/mockApi';
+import { setUserSession, showToast, useAppStore } from '@/store/app';
+import type { AuthSession } from '@/types/models';
 
-type LoginMode = "password" | "sms";
+type LoginMode = 'password' | 'sms';
 
 const PHONE_PATTERN = /^1[3-9]\d{9}$/;
 const PASSWORD_PATTERN = /^[A-Za-z0-9@#$%^&*]{8,16}$/;
 const SMS_CODE_PATTERN = /^\d{6}$/;
-const CAPTCHA_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CAPTCHA_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_SECONDS = 60;
 
 const store = useAppStore();
 const user = computed(() => store.user);
-const loginMode = ref<LoginMode>("password");
-const phone = ref("");
-const password = ref("");
-const smsCode = ref("");
-const captchaInput = ref("");
-const captchaCode = ref("");
+const loginMode = ref<LoginMode>('password');
+const phone = ref('');
+const password = ref('');
+const smsCode = ref('');
+const captchaInput = ref('');
+const captchaCode = ref('');
 const isPasswordVisible = ref(false);
 const isAgreementChecked = ref(false);
 const isSubmitting = ref(false);
@@ -198,70 +181,64 @@ const normalizedPhone = computed(() => `+86|${phone.value}`);
 const isLoginLocked = computed(() => lockCountdown.value > 0);
 const smsButtonText = computed(() => {
   if (isSendingSms.value) {
-    return "发送中";
+    return '发送中';
   }
   if (smsCountdown.value > 0) {
     return `${smsCountdown.value}s`;
   }
-  return "获取验证码";
+  return '获取验证码';
 });
 const loginButtonText = computed(() => {
   if (isLoginLocked.value) {
     return `已锁定 ${lockCountdown.value}s`;
   }
   if (isSubmitting.value) {
-    return "登录中...";
+    return '登录中...';
   }
-  return "登录";
+  return '登录';
 });
 
 const phoneError = computed(() => {
   if (phone.value.length === 0) {
-    return "";
+    return '';
   }
-  return PHONE_PATTERN.test(phone.value)
-    ? ""
-    : "手机号需为 +86|<11位手机号> 格式";
+  return PHONE_PATTERN.test(phone.value) ? '' : '手机号需为 +86|<11位手机号> 格式';
 });
 
 const passwordError = computed(() => {
   if (password.value.length === 0) {
-    return "";
+    return '';
   }
   if (!PASSWORD_PATTERN.test(password.value)) {
-    return "密码需为8-16位，仅支持字母、数字和 @#$%^&*";
+    return '密码需为8-16位，仅支持字母、数字和 @#$%^&*';
   }
   const complexityCount = [
     /[A-Z]/.test(password.value),
     /[a-z]/.test(password.value),
     /\d/.test(password.value),
   ].filter(Boolean).length;
-  return complexityCount >= 2
-    ? ""
-    : "密码需在大写字母、小写字母、数字中至少包含两类";
+  return complexityCount >= 2 ? '' : '密码需在大写字母、小写字母、数字中至少包含两类';
 });
 
 const smsError = computed(() => {
   if (smsCode.value.length === 0) {
-    return "";
+    return '';
   }
-  return SMS_CODE_PATTERN.test(smsCode.value) ? "" : "验证码需为6位数字";
+  return SMS_CODE_PATTERN.test(smsCode.value) ? '' : '验证码需为6位数字';
 });
 
 const captchaError = computed(() => {
   if (captchaInput.value.length === 0) {
-    return "";
+    return '';
   }
-  return captchaInput.value.toUpperCase() === captchaCode.value
-    ? ""
-    : "图形验证码不正确";
+  return captchaInput.value.toUpperCase() === captchaCode.value ? '' : '图形验证码不正确';
 });
 
 const buildCaptchaCode = (): string =>
   Array.from({ length: 4 }, () => {
     const index = Math.floor(Math.random() * CAPTCHA_CHARS.length);
-    return CAPTCHA_CHARS[index] ?? "A";
-  }).join("");
+    return CAPTCHA_CHARS[index] ?? 'A';
+  }).join('');
 
 const finishLogin = (session: AuthSession): void => {
   failedAttempts.value = 0;
@@ -269,13 +246,13 @@ const finishLogin = (session: AuthSession): void => {
     user: session.user,
     token: session.jwt,
   });
-  showToast("登录成功");
+  showToast('登录成功');
   void uni.navigateBack();
 };
 
 const refreshCaptcha = (): void => {
   captchaCode.value = buildCaptchaCode();
-  captchaInput.value = "";
+  captchaInput.value = '';
 };
 
 const startLockCountdown = (): void => {
@@ -299,15 +276,15 @@ const recordLoginFailure = (message: string): void => {
   refreshCaptcha();
   if (failedAttempts.value >= MAX_FAILED_ATTEMPTS) {
     startLockCountdown();
-    showToast("连续错误 5 次，登录已临时锁定", "warning");
+    showToast('连续错误 5 次，登录已临时锁定', 'warning');
     return;
   }
-  showToast(message, "warning");
+  showToast(message, 'warning');
 };
 
 const validatePhone = (): boolean => {
   if (!PHONE_PATTERN.test(phone.value)) {
-    recordLoginFailure("请输入 +86|<手机号> 格式的有效手机号");
+    recordLoginFailure('请输入 +86|<手机号> 格式的有效手机号');
     return false;
   }
   return true;
@@ -315,7 +292,7 @@ const validatePhone = (): boolean => {
 
 const validateAgreement = (): boolean => {
   if (!isAgreementChecked.value) {
-    recordLoginFailure("请先勾选协议声明");
+    recordLoginFailure('请先勾选协议声明');
     return false;
   }
   return true;
@@ -323,7 +300,7 @@ const validateAgreement = (): boolean => {
 
 const validateCaptcha = (): boolean => {
   if (captchaInput.value.toUpperCase() !== captchaCode.value) {
-    recordLoginFailure("请输入正确的图形验证码");
+    recordLoginFailure('请输入正确的图形验证码');
     return false;
   }
   return true;
@@ -334,7 +311,7 @@ const validatePasswordLogin = (): boolean => {
     return false;
   }
   if (passwordError.value || password.value.length === 0) {
-    recordLoginFailure(passwordError.value || "请输入密码");
+    recordLoginFailure(passwordError.value || '请输入密码');
     return false;
   }
   return validateCaptcha() && validateAgreement();
@@ -345,7 +322,7 @@ const validateSmsLogin = (): boolean => {
     return false;
   }
   if (!SMS_CODE_PATTERN.test(smsCode.value)) {
-    recordLoginFailure("请输入6位短信验证码");
+    recordLoginFailure('请输入6位短信验证码');
     return false;
   }
   return validateCaptcha() && validateAgreement();
@@ -356,7 +333,7 @@ const togglePasswordVisible = (): void => {
 };
 
 const handleForgotPassword = (): void => {
-  showToast("忘记密码流程待接入", "warning");
+  showToast('忘记密码流程待接入', 'warning');
 };
 
 const startSmsCountdown = (seconds: number): void => {
@@ -387,9 +364,9 @@ const handleSendSmsCode = async (): Promise<void> => {
   try {
     const response = await authApi.sendSmsCode(normalizedPhone.value);
     startSmsCountdown(response.data.expires_in);
-    showToast("验证码已发送");
+    showToast('验证码已发送');
   } catch {
-    showToast("验证码发送失败，请稍后重试", "warning");
+    showToast('验证码发送失败，请稍后重试', 'warning');
   } finally {
     isSendingSms.value = false;
   }
@@ -399,17 +376,14 @@ const handleSubmit = async (): Promise<void> => {
   if (isSubmitting.value || isLoginLocked.value) {
     return;
   }
-  const isValid =
-    loginMode.value === "password"
-      ? validatePasswordLogin()
-      : validateSmsLogin();
+  const isValid = loginMode.value === 'password' ? validatePasswordLogin() : validateSmsLogin();
   if (!isValid) {
     return;
   }
   isSubmitting.value = true;
   try {
     const response =
-      loginMode.value === "password"
+      loginMode.value === 'password'
         ? await authApi.loginWithPassword({
             phone: normalizedPhone.value,
             password: password.value,
@@ -420,7 +394,7 @@ const handleSubmit = async (): Promise<void> => {
           });
     finishLogin(response.data);
   } catch {
-    recordLoginFailure("登录失败，请稍后重试");
+    recordLoginFailure('登录失败，请稍后重试');
   } finally {
     isSubmitting.value = false;
   }
@@ -435,7 +409,7 @@ const handleWechatLogin = async (code: string): Promise<void> => {
     const response = await authApi.loginWithWechat(code);
     finishLogin(response.data);
   } catch {
-    recordLoginFailure("微信登录失败，请稍后重试");
+    recordLoginFailure('微信登录失败，请稍后重试');
   } finally {
     isSubmitting.value = false;
   }
@@ -462,11 +436,7 @@ onUnmounted(() => {
   margin-bottom: 24rpx;
   color: #ffffff;
   background:
-    radial-gradient(
-      circle at 85% 8%,
-      rgba(255, 255, 255, 0.42),
-      transparent 30%
-    ),
+    radial-gradient(circle at 85% 8%, rgba(255, 255, 255, 0.42), transparent 30%),
     linear-gradient(135deg, #0f766e 0%, #2563eb 100%);
   border-radius: 36rpx;
 }
@@ -477,7 +447,7 @@ onUnmounted(() => {
   bottom: -110rpx;
   width: 280rpx;
   height: 280rpx;
-  content: "";
+  content: '';
   border: 36rpx solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
 }

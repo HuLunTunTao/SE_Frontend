@@ -29,7 +29,7 @@
           推荐
         </button>
         <button class="nav-row__toggle" @click="isNavExpanded = !isNavExpanded">
-          {{ isNavExpanded ? "⌃" : "⌄" }}
+          {{ isNavExpanded ? '⌃' : '⌄' }}
         </button>
       </view>
 
@@ -40,16 +40,13 @@
           class="nav-dropdown__button"
           @click="selectCategory(category)"
         >
-          {{ category || "全部" }}
+          {{ category || '全部' }}
         </button>
       </view>
 
       <scroll-view class="filter-strip" scroll-x>
         <view class="filter-strip__content">
-          <picker
-            :range="sellerCreditLabels"
-            @change="handleSellerCreditChange"
-          >
+          <picker :range="sellerCreditLabels" @change="handleSellerCreditChange">
             <view class="filter-chip"> 卖家信用：{{ sellerCreditLabel }} </view>
           </picker>
           <picker :range="publishTimeLabels" @change="handlePublishTimeChange">
@@ -71,9 +68,7 @@
     </view>
 
     <view class="feed-space">
-      <view v-if="loading && feedItems.length === 0" class="loading">
-        加载中...
-      </view>
+      <view v-if="loading && feedItems.length === 0" class="loading"> 加载中... </view>
       <empty-state
         v-else-if="feedItems.length === 0"
         title="暂无商品"
@@ -87,20 +82,12 @@
             class="post-card post-card--left"
             @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
           >
-            <image
-              class="post-card__image"
-              :src="entry.cover"
-              mode="aspectFill"
-            />
+            <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta">
-                {{ entry.category }} · {{ entry.condition }}
-              </text>
+              <text class="post-card__meta"> {{ entry.category }} · {{ entry.condition }} </text>
               <view class="post-card__footer">
-                <text class="post-card__price">{{
-                  formatPrice(entry.price)
-                }}</text>
+                <text class="post-card__price">{{ formatPrice(entry.price) }}</text>
                 <status-tag
                   :label="itemStatusLabelMap[entry.status]"
                   :tone="entry.status === 'on_sale' ? 'success' : 'warning'"
@@ -121,20 +108,12 @@
             class="post-card post-card--right"
             @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
           >
-            <image
-              class="post-card__image"
-              :src="entry.cover"
-              mode="aspectFill"
-            />
+            <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta">
-                {{ entry.category }} · {{ entry.condition }}
-              </text>
+              <text class="post-card__meta"> {{ entry.category }} · {{ entry.condition }} </text>
               <view class="post-card__footer">
-                <text class="post-card__price">{{
-                  formatPrice(entry.price)
-                }}</text>
+                <text class="post-card__price">{{ formatPrice(entry.price) }}</text>
                 <status-tag
                   :label="itemStatusLabelMap[entry.status]"
                   :tone="entry.status === 'on_sale' ? 'success' : 'warning'"
@@ -148,9 +127,7 @@
           </view>
         </view>
       </view>
-      <view v-if="loading && feedItems.length > 0" class="loading">
-        正在加载下一屏...
-      </view>
+      <view v-if="loading && feedItems.length > 0" class="loading"> 正在加载下一屏... </view>
     </view>
 
     <view class="bottom-tabs">
@@ -166,10 +143,7 @@
         <text class="bottom-tabs__publish-plus">+</text>
         <text>发布商品</text>
       </button>
-      <button
-        class="bottom-tabs__item"
-        @click="goTo('/pages/orders/list?role=buyer')"
-      >
+      <button class="bottom-tabs__item" @click="goTo('/pages/orders/list?role=buyer')">
         <text class="bottom-tabs__icon">✉</text>
         <text>消息</text>
       </button>
@@ -182,20 +156,20 @@
 </template>
 
 <script setup lang="ts">
-import { onReachBottom } from "@dcloudio/uni-app";
-import { computed, onMounted, reactive, ref } from "vue";
-import EmptyState from "@/components/empty-state.vue";
-import StatusTag from "@/components/status-tag.vue";
-import { categoryOptions, itemStatusLabelMap } from "@/constants/options";
-import { itemApi } from "@/services/mockApi";
-import { showToast, useAppStore } from "@/store/app";
-import type { ItemSummary } from "@/types/models";
-import { formatPrice, formatTimestamp } from "@/utils/format";
+import { onReachBottom } from '@dcloudio/uni-app';
+import { computed, onMounted, reactive, ref } from 'vue';
+import EmptyState from '@/components/empty-state.vue';
+import StatusTag from '@/components/status-tag.vue';
+import { categoryOptions, itemStatusLabelMap } from '@/constants/options';
+import { itemApi } from '@/services/mockApi';
+import { showToast, useAppStore } from '@/store/app';
+import type { ItemSummary } from '@/types/models';
+import { formatPrice, formatTimestamp } from '@/utils/format';
 
-type FeedType = "following" | "recommend";
-type SellerCredit = "" | "very_good" | "excellent";
-type PublishTime = "" | "12h" | "24h" | "2days" | "3days";
-type MoreFilter = "free_shipping" | "new" | "mismatch_return";
+type FeedType = 'following' | 'recommend';
+type SellerCredit = '' | 'very_good' | 'excellent';
+type PublishTime = '' | '12h' | '24h' | '2days' | '3days';
+type MoreFilter = 'free_shipping' | 'new' | 'mismatch_return';
 type FeedItem = ItemSummary & {
   render_id: string;
 };
@@ -206,21 +180,21 @@ const loading = ref(false);
 const baseItems = ref<ItemSummary[]>([]);
 const feedItems = ref<FeedItem[]>([]);
 const currentPage = ref(0);
-const activeFeed = ref<FeedType>("recommend");
+const activeFeed = ref<FeedType>('recommend');
 const isNavExpanded = ref(false);
-const selectedSellerCredit = ref<SellerCredit>("");
-const selectedPublishTime = ref<PublishTime>("");
+const selectedSellerCredit = ref<SellerCredit>('');
+const selectedPublishTime = ref<PublishTime>('');
 const selectedMoreFilters = ref<MoreFilter[]>([]);
-const sellerCreditLabels = ["不限", "很好", "优秀"];
-const publishTimeLabels = ["不限", "12h", "24h", "2days", "3days"];
-const navCategories = ["", ...categoryOptions];
+const sellerCreditLabels = ['不限', '很好', '优秀'];
+const publishTimeLabels = ['不限', '12h', '24h', '2days', '3days'];
+const navCategories = ['', ...categoryOptions];
 const moreFilterOptions: {
   label: string;
   value: MoreFilter;
 }[] = [
-  { label: "包邮", value: "free_shipping" },
-  { label: "全新", value: "new" },
-  { label: "描述不符包退", value: "mismatch_return" },
+  { label: '包邮', value: 'free_shipping' },
+  { label: '全新', value: 'new' },
+  { label: '描述不符包退', value: 'mismatch_return' },
 ];
 const form = reactive({
   keyword: store.itemFilter.keyword,
@@ -228,18 +202,18 @@ const form = reactive({
 });
 
 const sellerCreditLabel = computed(() => {
-  if (selectedSellerCredit.value === "very_good") {
-    return "很好";
+  if (selectedSellerCredit.value === 'very_good') {
+    return '很好';
   }
-  if (selectedSellerCredit.value === "excellent") {
-    return "优秀";
+  if (selectedSellerCredit.value === 'excellent') {
+    return '优秀';
   }
-  return "不限";
+  return '不限';
 });
 
 const publishTimeLabel = computed(() => {
   if (selectedPublishTime.value.length === 0) {
-    return "不限";
+    return '不限';
   }
   return selectedPublishTime.value;
 });
@@ -252,23 +226,18 @@ const decoratedItems = computed(() => {
       item.name.includes(keyword) ||
       item.category.includes(keyword) ||
       item.seller_name.includes(keyword);
-    const categoryMatched =
-      form.category.length === 0 || item.category === form.category;
+    const categoryMatched = form.category.length === 0 || item.category === form.category;
     return keywordMatched && categoryMatched;
   });
 });
 
-const leftColumnItems = computed(() =>
-  feedItems.value.filter((_, index) => index % 2 === 0),
-);
-const rightColumnItems = computed(() =>
-  feedItems.value.filter((_, index) => index % 2 === 1),
-);
+const leftColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 0));
+const rightColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 1));
 
 const fetchBaseItems = async (): Promise<void> => {
   loading.value = true;
-  store.itemFilter.keyword = "";
-  store.itemFilter.category = "";
+  store.itemFilter.keyword = '';
+  store.itemFilter.category = '';
   const response = await itemApi.getItems(store.itemFilter);
   baseItems.value = response.data.list;
   feedItems.value = [];
@@ -284,8 +253,7 @@ const appendNextScreen = (): void => {
   }
   const nextPage = currentPage.value + 1;
   const nextItems = Array.from({ length: PAGE_SIZE }, (_, index) => {
-    const sourceIndex =
-      (currentPage.value * PAGE_SIZE + index) % decoratedItems.value.length;
+    const sourceIndex = (currentPage.value * PAGE_SIZE + index) % decoratedItems.value.length;
     const source = decoratedItems.value[sourceIndex] ?? decoratedItems.value[0];
     return {
       ...source,
@@ -310,28 +278,15 @@ const selectCategory = (category: string): void => {
   applyFilter();
 };
 
-const handleSellerCreditChange = (event: {
-  detail: { value: string };
-}): void => {
+const handleSellerCreditChange = (event: { detail: { value: string } }): void => {
   const index = Number(event.detail.value);
-  selectedSellerCredit.value =
-    index === 1 ? "very_good" : index === 2 ? "excellent" : "";
+  selectedSellerCredit.value = index === 1 ? 'very_good' : index === 2 ? 'excellent' : '';
 };
 
-const handlePublishTimeChange = (event: {
-  detail: { value: string };
-}): void => {
+const handlePublishTimeChange = (event: { detail: { value: string } }): void => {
   const index = Number(event.detail.value);
   selectedPublishTime.value =
-    index === 1
-      ? "12h"
-      : index === 2
-        ? "24h"
-        : index === 3
-          ? "2days"
-          : index === 4
-            ? "3days"
-            : "";
+    index === 1 ? '12h' : index === 2 ? '24h' : index === 3 ? '2days' : index === 4 ? '3days' : '';
 };
 
 const toggleMoreFilter = (value: MoreFilter): void => {
@@ -345,7 +300,7 @@ const goTo = (url: string): void => {
 };
 
 const showComingSoon = (label: string): void => {
-  showToast(`${label}功能待接入`, "warning");
+  showToast(`${label}功能待接入`, 'warning');
 };
 
 onReachBottom(() => {
@@ -369,11 +324,7 @@ onMounted(() => {
   min-height: 100vh;
   padding-bottom: 150rpx;
   background:
-    radial-gradient(
-      circle at 12% 12%,
-      rgba(20, 184, 166, 0.16),
-      transparent 30%
-    ),
+    radial-gradient(circle at 12% 12%, rgba(20, 184, 166, 0.16), transparent 30%),
     linear-gradient(180deg, #eefbf8 0%, #f5f7fb 36%, #f8fafc 100%);
 }
 

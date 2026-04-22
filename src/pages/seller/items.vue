@@ -1,15 +1,8 @@
 <template>
   <app-shell title="我的商品" subtitle="发布、编辑、下架">
     <view class="quick-links">
-      <button
-        class="button button--primary"
-        @click="goTo('/pages/seller/edit')"
-      >
-        发布商品
-      </button>
-      <button class="button" @click="goTo('/pages/orders/list?role=seller')">
-        交易请求
-      </button>
+      <button class="button button--primary" @click="goTo('/pages/seller/edit')">发布商品</button>
+      <button class="button" @click="goTo('/pages/orders/list?role=seller')">交易请求</button>
     </view>
     <empty-state
       v-if="items.length === 0"
@@ -27,9 +20,7 @@
               :tone="item.status === 'on_sale' ? 'success' : 'warning'"
             />
           </view>
-          <text class="item-card__meta">
-            审核：{{ reviewStatusMap[item.review_status] }}
-          </text>
+          <text class="item-card__meta"> 审核：{{ reviewStatusMap[item.review_status] }} </text>
           <text class="item-card__price">{{ formatPrice(item.price) }}</text>
           <view class="quick-links quick-links--compact">
             <button
@@ -39,13 +30,7 @@
             >
               编辑
             </button>
-            <button
-              class="button"
-              size="mini"
-              @click="handleOffShelf(item.item_id)"
-            >
-              下架
-            </button>
+            <button class="button" size="mini" @click="handleOffShelf(item.item_id)">下架</button>
           </view>
         </view>
       </view>
@@ -54,20 +39,20 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import AppShell from "@/components/app-shell.vue";
-import EmptyState from "@/components/empty-state.vue";
-import StatusTag from "@/components/status-tag.vue";
-import { itemStatusLabelMap } from "@/constants/options";
-import { itemApi } from "@/services/mockApi";
-import { showToast } from "@/store/app";
-import type { ItemId, ItemSummary } from "@/types/models";
-import { formatPrice } from "@/utils/format";
+import { onMounted, ref } from 'vue';
+import AppShell from '@/components/app-shell.vue';
+import EmptyState from '@/components/empty-state.vue';
+import StatusTag from '@/components/status-tag.vue';
+import { itemStatusLabelMap } from '@/constants/options';
+import { itemApi } from '@/services/mockApi';
+import { showToast } from '@/store/app';
+import type { ItemId, ItemSummary } from '@/types/models';
+import { formatPrice } from '@/utils/format';
 
 const reviewStatusMap = {
-  pending_review: "待审核",
-  approved: "已通过",
-  rejected: "已拒绝",
+  pending_review: '待审核',
+  approved: '已通过',
+  rejected: '已拒绝',
 };
 
 const items = ref<ItemSummary[]>([]);
@@ -83,7 +68,7 @@ const goTo = (url: string): void => {
 
 const handleOffShelf = async (itemId: ItemId): Promise<void> => {
   await itemApi.offShelf(itemId);
-  showToast("商品已下架");
+  showToast('商品已下架');
   await fetchItems();
 };
 

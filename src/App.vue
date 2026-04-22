@@ -88,8 +88,25 @@ picker {
   background: #f9fafb;
   border: 2rpx solid #e5e7eb;
   border-radius: 18rpx;
-  padding: 20rpx 22rpx;
+
+  padding: 0 22rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+
   margin-bottom: 18rpx;
+  font-size: 28rpx;
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  flex: 1;
+}
+
+.picker {
+  width: auto; // 宽度根据内容自适应
+  white-space: nowrap; // 强制文字不换行，确保“分类：全部”完整显示
+  flex-shrink: 0; // 防止选择器被搜索框挤压缩小
 }
 
 .textarea {

@@ -7,8 +7,13 @@
     1.Uniapp更新依赖到指定版本`npx @dcloudio/uvm@latest`
     2.运行、发布uni-app
         ```
-        npm run dev:%PLATFORM%
-        npm run build:%PLATFORM%
+        npm run dev:mp-weixin
+        npm run build:mp-weixin
+        ```
+        或者
+        ```
+        bun run dev:mp-weixin
+        bun run build:mp-weixin
         ```
     3.运行小程序
         打开微信开发者工具

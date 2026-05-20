@@ -21,7 +21,73 @@
     {
       "path": "pages/profile/index",
       "style": {
-        "navigationBarTitleText": "个人中心"
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/profile/nickname",
+      "style": {
+        "navigationBarTitleText": "设置昵称"
+      }
+    },
+    {
+      "path": "pages/profile/settings",
+      "style": {
+        "navigationBarTitleText": "设置"
+      }
+    },
+    {
+      "path": "pages/profile/personal",
+      "style": {
+        "navigationBarTitleText": "个人资料"
+      }
+    },
+    {
+      "path": "pages/profile/address",
+      "style": {
+        "navigationBarTitleText": "地址管理"
+      }
+    },
+    {
+      "path": "pages/profile/security",
+      "style": {
+        "navigationBarTitleText": "账号与安全"
+      }
+    },
+    {
+      "path": "pages/profile/payment",
+      "style": {
+        "navigationBarTitleText": "支付方式"
+      }
+    },
+    {
+      "path": "pages/profile/payout",
+      "style": {
+        "navigationBarTitleText": "收款方式"
+      }
+    },
+    {
+      "path": "pages/profile/about",
+      "style": {
+        "navigationBarTitleText": "关于我们"
+      }
+    },
+    {
+      "path": "pages/profile/help",
+      "style": {
+        "navigationBarTitleText": "帮助"
+      }
+    },
+    {
+      "path": "pages/messages/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/messages/settings",
+      "style": {
+        "navigationBarTitleText": "消息设置"
       }
     },
     {

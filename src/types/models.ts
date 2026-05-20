@@ -5,6 +5,8 @@ export type OrderStatus = 'pending' | 'trading' | 'completed' | 'closed';
 export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
 export type DeliveryMethod = 'mail' | 'self_pickup';
 export type ShippingFeeType = 'free_shipping' | 'paid_shipping' | 'no_shipping';
+export type NotificationType = 'order' | 'system';
+export type NotificationStatus = 'unread' | 'read';
 
 export type UserId = string & { readonly __brand: 'UserId' };
 export type ItemId = string & { readonly __brand: 'ItemId' };
@@ -67,6 +69,17 @@ export type OrderDetail = OrderSummary & {
   item_cover: string;
   item_category: string;
   contact: string;
+};
+
+export type NotificationItem = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  content: string;
+  related_order_id: OrderId | null;
+  related_item_id: ItemId | null;
+  created_at: number;
+  status: NotificationStatus;
 };
 
 export type AdminProfile = {

@@ -1,16 +1,16 @@
 <template>
   <view class="shell">
-    <view class="shell__header">
-      <text class="shell__title">{{ title }}</text>
-      <text v-if="subtitle" class="shell__subtitle">{{ subtitle }}</text>
-    </view>
+    <page-header :title="title" :subtitle="subtitle" :show-back="showBack" />
     <slot />
   </view>
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/page-header.vue';
+
 defineProps<{
   title: string;
   subtitle?: string;
+  showBack?: boolean;
 }>();
 </script>

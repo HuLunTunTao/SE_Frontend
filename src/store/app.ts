@@ -32,6 +32,11 @@ export const setUserSession = (payload: { user: UserProfile; token: string }): v
   appState.token = payload.token;
 };
 
+export const clearUserSession = (): void => {
+  appState.user = null;
+  appState.token = '';
+};
+
 export const setAdminSession = (payload: { admin: AdminProfile; token: string }): void => {
   appState.admin = payload.admin;
   appState.adminToken = payload.token;

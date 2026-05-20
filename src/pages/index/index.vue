@@ -8,9 +8,9 @@
           class="search-bar__input"
           placeholder="搜索商品、描述、卖家"
           confirm-type="search"
-          @confirm="applyFilter"
+          @confirm="applyCurrentFilter"
         />
-        <button class="search-bar__button" @click="applyFilter">搜索</button>
+        <button class="search-bar__button" @click="applyCurrentFilter">搜索</button>
       </view>
 
       <view class="nav-row">
@@ -47,18 +47,16 @@
       <scroll-view class="filter-strip" scroll-x>
         <view class="filter-strip__content">
           <picker :range="sellerCreditLabels" @change="handleSellerCreditChange">
-            <view class="filter-chip"> 卖家信用：{{ sellerCreditLabel }} </view>
+            <view class="filter-chip">卖家信用：{{ sellerCreditLabel }}</view>
           </picker>
           <picker :range="publishTimeLabels" @change="handlePublishTimeChange">
-            <view class="filter-chip"> 发布时间：{{ publishTimeLabel }} </view>
+            <view class="filter-chip">发布时间：{{ publishTimeLabel }}</view>
           </picker>
           <button
             v-for="option in moreFilterOptions"
             :key="option.value"
             class="filter-chip"
-            :class="{
-              'filter-chip--active': selectedMoreFilters.includes(option.value),
-            }"
+            :class="{ 'filter-chip--active': selectedMoreFilters.includes(option.value) }"
             @click="toggleMoreFilter(option.value)"
           >
             {{ option.label }}
@@ -68,72 +66,18 @@
     </view>
 
     <view class="feed-space">
-      <view v-if="loading && feedItems.length === 0" class="loading"> 加载中... </view>
-      <empty-state
-        v-else-if="feedItems.length === 0"
-        title="暂无商品"
-        description="换个筛选条件，或者先发布一件商品。"
+      <item-feed
+        :loading="loading"
+        :total-count="feedItems.length"
+        :left-column-items="leftColumnItems"
+        :right-column-items="rightColumnItems"
       />
-      <view v-else class="waterfall">
-        <view class="waterfall__column">
-          <view
-            v-for="entry in leftColumnItems"
-            :key="entry.render_id"
-            class="post-card post-card--left"
-            @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
-          >
-            <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
-            <view class="post-card__body">
-              <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta"> {{ entry.category }} · {{ entry.condition }} </text>
-              <view class="post-card__footer">
-                <text class="post-card__price">{{ formatPrice(entry.price) }}</text>
-                <status-tag
-                  :label="itemStatusLabelMap[entry.status]"
-                  :tone="entry.status === 'on_sale' ? 'success' : 'warning'"
-                />
-              </view>
-              <text class="post-card__seller">
-                {{ entry.seller_name }} ·
-                {{ formatTimestamp(entry.created_at) }}
-              </text>
-            </view>
-          </view>
-        </view>
-
-        <view class="waterfall__column waterfall__column--right">
-          <view
-            v-for="entry in rightColumnItems"
-            :key="entry.render_id"
-            class="post-card post-card--right"
-            @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
-          >
-            <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
-            <view class="post-card__body">
-              <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta"> {{ entry.category }} · {{ entry.condition }} </text>
-              <view class="post-card__footer">
-                <text class="post-card__price">{{ formatPrice(entry.price) }}</text>
-                <status-tag
-                  :label="itemStatusLabelMap[entry.status]"
-                  :tone="entry.status === 'on_sale' ? 'success' : 'warning'"
-                />
-              </view>
-              <text class="post-card__seller">
-                {{ entry.seller_name }} ·
-                {{ formatTimestamp(entry.created_at) }}
-              </text>
-            </view>
-          </view>
-        </view>
-      </view>
-      <view v-if="loading && feedItems.length > 0" class="loading"> 正在加载下一屏... </view>
     </view>
 
     <view class="bottom-tabs">
       <button class="bottom-tabs__item bottom-tabs__item--active">
         <text class="bottom-tabs__icon">⌂</text>
-        <text>主界面</text>
+        <text>首页</text>
       </button>
       <button class="bottom-tabs__item" @click="showComingSoon('位置')">
         <text class="bottom-tabs__icon">⌖</text>
@@ -143,7 +87,7 @@
         <text class="bottom-tabs__publish-plus">+</text>
         <text>发布商品</text>
       </button>
-      <button class="bottom-tabs__item" @click="goTo('/pages/orders/list?role=buyer')">
+      <button class="bottom-tabs__item" @click="goTo('/pages/messages/index')">
         <text class="bottom-tabs__icon">✉</text>
         <text>消息</text>
       </button>
@@ -158,28 +102,18 @@
 <script setup lang="ts">
 import { onReachBottom } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
-import EmptyState from '@/components/empty-state.vue';
-import StatusTag from '@/components/status-tag.vue';
-import { categoryOptions, itemStatusLabelMap } from '@/constants/options';
-import { itemApi } from '@/services/mockApi';
+import ItemFeed from '@/components/item-feed.vue';
+import { useItemFeed } from '@/composables/use-item-feed';
+import { categoryOptions } from '@/constants/options';
 import { showToast, useAppStore } from '@/store/app';
-import type { ItemSummary } from '@/types/models';
-import { formatPrice, formatTimestamp } from '@/utils/format';
+import type { ItemFilter } from '@/types/models';
 
 type FeedType = 'following' | 'recommend';
 type SellerCredit = '' | 'very_good' | 'excellent';
 type PublishTime = '' | '12h' | '24h' | '2days' | '3days';
 type MoreFilter = 'free_shipping' | 'new' | 'mismatch_return';
-type FeedItem = ItemSummary & {
-  render_id: string;
-};
 
-const PAGE_SIZE = 8;
 const store = useAppStore();
-const loading = ref(false);
-const baseItems = ref<ItemSummary[]>([]);
-const feedItems = ref<FeedItem[]>([]);
-const currentPage = ref(0);
 const activeFeed = ref<FeedType>('recommend');
 const isNavExpanded = ref(false);
 const selectedSellerCredit = ref<SellerCredit>('');
@@ -188,10 +122,7 @@ const selectedMoreFilters = ref<MoreFilter[]>([]);
 const sellerCreditLabels = ['不限', '很好', '优秀'];
 const publishTimeLabels = ['不限', '12h', '24h', '2days', '3days'];
 const navCategories = ['', ...categoryOptions];
-const moreFilterOptions: {
-  label: string;
-  value: MoreFilter;
-}[] = [
+const moreFilterOptions: { label: string; value: MoreFilter }[] = [
   { label: '包邮', value: 'free_shipping' },
   { label: '全新', value: 'new' },
   { label: '描述不符包退', value: 'mismatch_return' },
@@ -199,6 +130,24 @@ const moreFilterOptions: {
 const form = reactive({
   keyword: store.itemFilter.keyword,
   category: store.itemFilter.category,
+});
+
+const feedFilter = computed<ItemFilter>(() => ({
+  ...store.itemFilter,
+  keyword: form.keyword,
+  category: form.category,
+}));
+
+const {
+  loading,
+  feedItems,
+  leftColumnItems,
+  rightColumnItems,
+  fetchBaseItems,
+  appendNextScreen,
+  applyFilter,
+} = useItemFeed({
+  filter: feedFilter,
 });
 
 const sellerCreditLabel = computed(() => {
@@ -218,64 +167,16 @@ const publishTimeLabel = computed(() => {
   return selectedPublishTime.value;
 });
 
-const decoratedItems = computed(() => {
-  const keyword = form.keyword.trim();
-  return baseItems.value.filter((item) => {
-    const keywordMatched =
-      keyword.length === 0 ||
-      item.name.includes(keyword) ||
-      item.category.includes(keyword) ||
-      item.seller_name.includes(keyword);
-    const categoryMatched = form.category.length === 0 || item.category === form.category;
-    return keywordMatched && categoryMatched;
-  });
-});
-
-const leftColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 0));
-const rightColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 1));
-
-const fetchBaseItems = async (): Promise<void> => {
-  loading.value = true;
-  store.itemFilter.keyword = '';
-  store.itemFilter.category = '';
-  const response = await itemApi.getItems(store.itemFilter);
-  baseItems.value = response.data.list;
-  feedItems.value = [];
-  currentPage.value = 0;
-  appendNextScreen();
-  loading.value = false;
-};
-
-const appendNextScreen = (): void => {
-  if (decoratedItems.value.length === 0) {
-    feedItems.value = [];
-    return;
-  }
-  const nextPage = currentPage.value + 1;
-  const nextItems = Array.from({ length: PAGE_SIZE }, (_, index) => {
-    const sourceIndex = (currentPage.value * PAGE_SIZE + index) % decoratedItems.value.length;
-    const source = decoratedItems.value[sourceIndex] ?? decoratedItems.value[0];
-    return {
-      ...source,
-      render_id: `${source.item_id}_${nextPage}_${index}`,
-    };
-  });
-  feedItems.value = [...feedItems.value, ...nextItems];
-  currentPage.value = nextPage;
-};
-
-const applyFilter = (): void => {
+const applyCurrentFilter = (): void => {
   store.itemFilter.keyword = form.keyword;
   store.itemFilter.category = form.category;
-  feedItems.value = [];
-  currentPage.value = 0;
-  appendNextScreen();
+  applyFilter();
 };
 
 const selectCategory = (category: string): void => {
   form.category = category;
   isNavExpanded.value = false;
-  applyFilter();
+  applyCurrentFilter();
 };
 
 const handleSellerCreditChange = (event: { detail: { value: string } }): void => {
@@ -467,87 +368,6 @@ onMounted(() => {
 
 .feed-space {
   padding: 24rpx 24rpx 0;
-}
-
-.waterfall {
-  display: flex;
-  gap: 20rpx;
-  align-items: flex-start;
-  max-width: 720rpx;
-  margin: 0 auto;
-}
-
-.waterfall__column {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 22rpx;
-}
-
-.waterfall__column--right {
-  padding-top: 44rpx;
-}
-
-.post-card {
-  overflow: hidden;
-  background: #ffffff;
-  border: 2rpx solid rgba(226, 232, 240, 0.8);
-  border-radius: 28rpx;
-  box-shadow: 0 16rpx 34rpx rgba(15, 23, 42, 0.07);
-}
-
-.post-card--left:nth-child(2n) {
-  transform: translateY(18rpx);
-}
-
-.post-card--right:nth-child(2n + 1) {
-  transform: translateY(-10rpx);
-}
-
-.post-card__image {
-  width: 100%;
-  height: 230rpx;
-  background: #e2e8f0;
-}
-
-.post-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-  padding: 18rpx;
-}
-
-.post-card__title {
-  font-size: 28rpx;
-  font-weight: 800;
-  line-height: 1.35;
-  color: #0f172a;
-}
-
-.post-card__meta,
-.post-card__seller {
-  font-size: 22rpx;
-  line-height: 1.4;
-  color: #64748b;
-}
-
-.post-card__footer {
-  display: flex;
-  gap: 10rpx;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.post-card__price {
-  font-size: 30rpx;
-  font-weight: 900;
-  color: #ef4444;
-}
-
-.loading {
-  padding: 36rpx 0;
-  color: #64748b;
-  text-align: center;
 }
 
 .bottom-tabs {

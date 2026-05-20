@@ -7,6 +7,7 @@ import type {
   ItemDetail,
   ItemId,
   ItemSummary,
+  NotificationItem,
   OrderDetail,
   OrderId,
   OrderSummary,
@@ -141,6 +142,49 @@ export const mockOrders: OrderDetail[] = [
     item_cover: 'https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA',
     item_category: '数码',
     contact: 'wx-lin001',
+  },
+];
+
+export const mockNotifications: NotificationItem[] = [
+  {
+    id: 'notification_1',
+    type: 'order',
+    title: '交易进行中',
+    content: '你购买的小米蓝牙耳机已被卖家确认，请尽快联系对方线下交易。',
+    related_order_id: 'order_1' as OrderId,
+    related_item_id: 'item_2' as ItemId,
+    created_at: now - 1800,
+    status: 'unread',
+  },
+  {
+    id: 'notification_2',
+    type: 'order',
+    title: '新的交易提醒',
+    content: '你发布的商品收到了新的下单请求，请及时查看交易状态。',
+    related_order_id: 'order_1' as OrderId,
+    related_item_id: 'item_2' as ItemId,
+    created_at: now - 3600 * 4,
+    status: 'read',
+  },
+  {
+    id: 'notification_3',
+    type: 'system',
+    title: '商品审核通过',
+    content: '你最近发布的商品已通过审核，可以在推荐流中正常展示。',
+    related_order_id: null,
+    related_item_id: 'item_1' as ItemId,
+    created_at: now - 3600 * 14,
+    status: 'read',
+  },
+  {
+    id: 'notification_4',
+    type: 'system',
+    title: '账号安全提醒',
+    content: '请及时完善昵称和联系方式，方便买卖双方完成线下沟通。',
+    related_order_id: null,
+    related_item_id: null,
+    created_at: now - 86400,
+    status: 'unread',
   },
 ];
 

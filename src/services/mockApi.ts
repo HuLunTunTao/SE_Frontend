@@ -2,6 +2,7 @@ import { categoryOptions } from '@/constants/options';
 import {
   mockAdminProfile,
   mockItems,
+  mockNotifications,
   mockOrders,
   mockPunishments,
   mockUsers,
@@ -26,6 +27,7 @@ import type {
   ItemForm,
   ItemId,
   ItemSummary,
+  NotificationItem,
   OrderDetail,
   OrderId,
   OrderSummary,
@@ -146,6 +148,19 @@ export const authApi = {
     target.nickname = payload.nickname;
     target.contact = payload.contact;
     return buildResponse(target, '资料已更新');
+  },
+};
+
+export const notificationApi = {
+  async getNotifications(): Promise<ApiResponse<PagedList<NotificationItem>>> {
+    await delay();
+    const list = [...mockNotifications].sort((left, right) => right.created_at - left.created_at);
+    return buildResponse(paginate(list));
+  },
+  async clearNotifications(): Promise<ApiResponse<{ cleared: boolean }>> {
+    await delay();
+    mockNotifications.splice(0, mockNotifications.length);
+    return buildResponse({ cleared: true }, '通知已清空');
   },
 };
 

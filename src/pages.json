@@ -19,6 +19,12 @@
       }
     },
     {
+      "path": "pages/auth/verify-email",
+      "style": {
+        "navigationBarTitleText": "邮箱验证"
+      }
+    },
+    {
       "path": "pages/profile/index",
       "style": {
         "navigationStyle": "custom"

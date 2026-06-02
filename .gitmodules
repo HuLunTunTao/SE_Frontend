@@ -1,0 +1,3 @@
+[submodule "SE_Backend"]
+	path = SE_Backend
+	url = git@github.com:HuLunTunTao/SE_Backend.git

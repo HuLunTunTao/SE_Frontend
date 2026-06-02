@@ -47,7 +47,7 @@ import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
-import { orderApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import type { OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
@@ -65,8 +65,8 @@ const resolveRole = (): 'buyer' | 'seller' => {
 };
 
 const fetchOrders = async (): Promise<void> => {
-  const response = await orderApi.getOrders(role.value);
-  orders.value = response.data.list;
+  const data = await api.order.getMyOrders({ role: role.value });
+  orders.value = data.list;
 };
 
 const switchRole = (nextRole: 'buyer' | 'seller'): void => {

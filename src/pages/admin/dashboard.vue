@@ -38,6 +38,7 @@
         <button class="button" size="mini" @click="tab = 'users'">用户治理</button>
         <button class="button" size="mini" @click="tab = 'items'">商品治理</button>
         <button class="button" size="mini" @click="tab = 'orders'">订单治理</button>
+        <button class="button" size="mini" @click="openLogsTab">操作日志</button>
       </view>
 
       <view v-if="tab === 'users'" class="list">
@@ -119,6 +120,34 @@
           <text>{{ record.duration }} 天</text>
         </view>
       </view>
+
+      <view v-if="showLogs" class="card">
+        <text class="section-title">操作日志</text>
+        <view class="quick-links quick-links--compact">
+          <button class="button" size="mini" :class="{ 'button--primary': logFilter === '' }" @click="logFilter = ''">全部</button>
+          <button class="button" size="mini" :class="{ 'button--primary': logFilter === 'user_ban' }" @click="logFilter = 'user_ban'">封禁</button>
+          <button class="button" size="mini" :class="{ 'button--primary': logFilter === 'user_unban' }" @click="logFilter = 'user_unban'">解封</button>
+          <button class="button" size="mini" :class="{ 'button--primary': logFilter === 'item_off_shelf' }" @click="logFilter = 'item_off_shelf'">下架</button>
+        </view>
+        <view v-if="operationLogs.length === 0" class="hint" style="margin-top:18rpx">
+          暂无操作日志
+        </view>
+        <view v-else class="list" style="margin-top:18rpx">
+          <view v-for="log in operationLogs" :key="log.log_id" class="card">
+            <view class="item-card__row">
+              <text class="item-card__title">{{ log.action }}</text>
+              <status-tag
+                :label="log.target_type"
+                :tone="log.target_type === 'user' ? 'warning' : log.target_type === 'item' ? 'success' : 'default'"
+              />
+            </view>
+            <text class="item-card__meta">
+              {{ log.admin_username }} · ID:{{ log.target_id }} · {{ formatTimestamp(log.created_at) }}
+            </text>
+          </view>
+        </view>
+        <button class="button" style="margin-top:18rpx;display:block" @click="showLogs = false">关闭日志</button>
+      </view>
     </view>
   </app-shell>
 </template>
@@ -128,7 +157,7 @@ import { onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
-import { adminApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import { setAdminSession, showToast, useAppStore } from '@/store/app';
 import type {
   AdminItemSummary,
@@ -138,6 +167,7 @@ import type {
   AdminPunishment,
   AdminUserSummary,
   ItemId,
+  OperationLog,
   OrderId,
   UserStatus,
 } from '@/types/models';
@@ -150,67 +180,96 @@ const users = ref<AdminUserSummary[]>([]);
 const adminItems = ref<AdminItemSummary[]>([]);
 const adminOrders = ref<AdminOrderSummary[]>([]);
 const punishments = ref<AdminPunishment[]>([]);
+const operationLogs = ref<OperationLog[]>([]);
+const showLogs = ref(false);
+const logFilter = ref('');
 const username = ref('admin');
 const password = ref('password');
 const tab = ref<'users' | 'items' | 'orders'>('users');
 
 const fetchDashboard = async (): Promise<void> => {
-  const [overviewResponse, usersResponse, itemsResponse, ordersResponse] = await Promise.all([
-    adminApi.getOverview(),
-    adminApi.getUsers(),
-    adminApi.getItems(),
-    adminApi.getOrders(),
+  const [overviewData, usersData, itemsData, ordersData] = await Promise.all([
+    api.admin.getOverview(),
+    api.admin.getUsers(),
+    api.admin.getItems(),
+    api.admin.getOrders(),
   ]);
-  overview.value = overviewResponse.data;
-  users.value = usersResponse.data.list;
-  adminItems.value = itemsResponse.data.list;
-  adminOrders.value = ordersResponse.data.list;
+  overview.value = overviewData;
+  users.value = usersData.list;
+  adminItems.value = itemsData.list;
+  adminOrders.value = ordersData.list;
 };
 
 const handleLogin = async (): Promise<void> => {
-  const response = await adminApi.login(username.value, password.value);
+  const data = await api.admin.login(username.value, password.value);
   setAdminSession({
-    admin: response.data.profile,
-    token: response.data.jwt,
+    admin: data.profile,
+    token: data.jwt,
   });
-  admin.value = response.data.profile;
+  admin.value = data.profile;
   showToast('管理员登录成功');
   await fetchDashboard();
 };
 
 const handleToggleUser = async (userId: string, status: UserStatus): Promise<void> => {
-  await adminApi.setUserStatus(userId, status === 'active' ? 'banned' : 'active');
+  if (status === 'active') {
+    await api.admin.banUser(userId, '违规操作', -1);
+  } else {
+    await api.admin.unbanUser(userId);
+  }
   showToast(status === 'active' ? '用户已封禁' : '用户已解封');
   await fetchDashboard();
 };
 
 const viewPunishments = async (userId: string): Promise<void> => {
-  const response = await adminApi.getPunishments(userId);
-  punishments.value = response.data.list;
+  const data = await api.admin.getPunishments(userId);
+  punishments.value = data.list;
 };
 
 const handleReview = async (itemId: ItemId, action: 'approve' | 'reject'): Promise<void> => {
-  await adminApi.reviewItem(itemId, action);
+  await api.admin.reviewItem(itemId, action);
   showToast(action === 'approve' ? '审核已通过' : '商品已拒绝');
   await fetchDashboard();
 };
 
 const handleOffShelf = async (itemId: ItemId): Promise<void> => {
-  await adminApi.offShelfItem(itemId);
+  await api.admin.offShelfItem(itemId);
   showToast('商品已下架');
   await fetchDashboard();
 };
 
 const handleRestore = async (itemId: ItemId): Promise<void> => {
-  await adminApi.restoreItem(itemId);
+  await api.admin.restoreItem(itemId);
   showToast('商品已恢复');
   await fetchDashboard();
 };
 
 const handleCloseOrder = async (orderId: OrderId): Promise<void> => {
-  await adminApi.closeOrder(orderId);
+  await api.admin.closeOrder(orderId);
   showToast('订单已关闭');
   await fetchDashboard();
+};
+
+const openLogsTab = async (): Promise<void> => {
+  showLogs.value = true;
+  logFilter.value = '';
+  await fetchOperationLogs();
+};
+
+const fetchOperationLogs = async (): Promise<void> => {
+  try {
+    const params: { action?: string; page?: number; page_size?: number } = {
+      page: 1,
+      page_size: 50,
+    };
+    if (logFilter.value) {
+      params.action = logFilter.value;
+    }
+    const data = await api.admin.getOperationLogs(params);
+    operationLogs.value = data.list;
+  } catch {
+    operationLogs.value = [];
+  }
 };
 
 const handleLogout = (): void => {

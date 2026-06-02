@@ -1,5 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
-import { itemApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import type { ItemFilter, ItemSummary } from '@/types/models';
 
 type FeedItem = ItemSummary & {
@@ -81,8 +81,17 @@ export const useItemFeed = (options: UseItemFeedOptions = {}) => {
 
   const fetchBaseItems = async (): Promise<void> => {
     loading.value = true;
-    const response = await itemApi.getItems(activeFilter.value);
-    baseItems.value = response.data.list;
+    const filter = activeFilter.value;
+    const params = {
+      category: filter.category || undefined,
+      keyword: filter.keyword || undefined,
+      min_price: filter.minPrice ?? undefined,
+      max_price: filter.maxPrice ?? undefined,
+      sort: filter.sortBy,
+      page_size: pageSize,
+    };
+    const data = await api.item.getItems(params);
+    baseItems.value = data.list;
     resetFeed();
     appendNextScreen();
     loading.value = false;

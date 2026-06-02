@@ -57,7 +57,7 @@ import { computed, onMounted, ref } from 'vue';
 import AppBottomTabs from '@/components/app-bottom-tabs.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
-import { notificationApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import { showToast } from '@/store/app';
 import type { NotificationItem } from '@/types/models';
 import { formatTimestamp } from '@/utils/format';
@@ -76,12 +76,12 @@ const filteredNotifications = computed(() => {
 });
 
 const fetchNotifications = async (): Promise<void> => {
-  const response = await notificationApi.getNotifications();
-  notifications.value = response.data.list;
+  const data = await api.notification.getNotifications();
+  notifications.value = data.list;
 };
 
 const handleClear = async (): Promise<void> => {
-  await notificationApi.clearNotifications();
+  await api.notification.clearNotifications();
   notifications.value = [];
   showToast('通知已清空');
 };

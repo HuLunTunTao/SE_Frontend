@@ -133,11 +133,8 @@
       <view class="other-login__divider" />
     </view>
     <view class="quick-links quick-links--compact other-login__actions">
-      <button class="button" :disabled="isLoginLocked" @click="handleWechatLogin('buyer')">
+      <button class="button" :disabled="isLoginLocked" @click="handleWechatLogin">
         微信一键登录
-      </button>
-      <button class="button" :disabled="isLoginLocked" @click="handleWechatLogin('seller')">
-        卖家示例身份
       </button>
     </view>
   </app-shell>
@@ -146,7 +143,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
-import { authApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 import type { AuthSession } from '@/types/models';
 
@@ -248,6 +245,39 @@ const finishLogin = (session: AuthSession): void => {
   });
   showToast('登录成功');
   void uni.navigateBack();
+};
+
+const handleWechatLogin = async (): Promise<void> => {
+  if (isSubmitting.value || isLoginLocked.value) {
+    return;
+  }
+  isSubmitting.value = true;
+  try {
+    const loginResult = await new Promise<{ code: string }>(
+      (resolve, reject) => {
+        uni.login({
+          success: (res) => resolve(res),
+          fail: (err) => reject(new Error(err.errMsg ?? '微信登录失败')),
+        });
+      },
+    );
+    const response = await api.user.login(loginResult.code);
+    setUserSession({
+      token: response.jwt,
+      user_id: response.user_id,
+      role: response.role,
+    });
+    showToast('登录成功');
+    if (response.role === 'guest') {
+      void uni.navigateTo({ url: '/pages/auth/verify-email' });
+    } else {
+      void uni.navigateBack();
+    }
+  } catch {
+    recordLoginFailure('微信登录失败，请稍后重试');
+  } finally {
+    isSubmitting.value = false;
+  }
 };
 
 const refreshCaptcha = (): void => {
@@ -362,8 +392,8 @@ const handleSendSmsCode = async (): Promise<void> => {
   }
   isSendingSms.value = true;
   try {
-    const response = await authApi.sendSmsCode(normalizedPhone.value);
-    startSmsCountdown(response.data.expires_in);
+    const response = await api.mockExtensions!.sendSmsCode(normalizedPhone.value);
+    startSmsCountdown(response.expires_in);
     showToast('验证码已发送');
   } catch {
     showToast('验证码发送失败，请稍后重试', 'warning');
@@ -384,32 +414,17 @@ const handleSubmit = async (): Promise<void> => {
   try {
     const response =
       loginMode.value === 'password'
-        ? await authApi.loginWithPassword({
+        ? await api.mockExtensions!.loginWithPassword({
             phone: normalizedPhone.value,
             password: password.value,
           })
-        : await authApi.loginWithSms({
+        : await api.mockExtensions!.loginWithSms({
             phone: normalizedPhone.value,
             code: smsCode.value,
           });
-    finishLogin(response.data);
+    finishLogin(response);
   } catch {
     recordLoginFailure('登录失败，请稍后重试');
-  } finally {
-    isSubmitting.value = false;
-  }
-};
-
-const handleWechatLogin = async (code: string): Promise<void> => {
-  if (isSubmitting.value || isLoginLocked.value) {
-    return;
-  }
-  isSubmitting.value = true;
-  try {
-    const response = await authApi.loginWithWechat(code);
-    finishLogin(response.data);
-  } catch {
-    recordLoginFailure('微信登录失败，请稍后重试');
   } finally {
     isSubmitting.value = false;
   }

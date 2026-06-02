@@ -44,7 +44,7 @@ import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
-import { itemApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import { showToast } from '@/store/app';
 import type { ItemId, ItemSummary } from '@/types/models';
 import { formatPrice } from '@/utils/format';
@@ -58,8 +58,8 @@ const reviewStatusMap = {
 const items = ref<ItemSummary[]>([]);
 
 const fetchItems = async (): Promise<void> => {
-  const response = await itemApi.getSellerItems();
-  items.value = response.data.list;
+  const data = await api.item.getMyItems({});
+  items.value = data.list;
 };
 
 const goTo = (url: string): void => {
@@ -67,7 +67,7 @@ const goTo = (url: string): void => {
 };
 
 const handleOffShelf = async (itemId: ItemId): Promise<void> => {
-  await itemApi.offShelf(itemId);
+  await api.item.offShelf(itemId);
   showToast('商品已下架');
   await fetchItems();
 };

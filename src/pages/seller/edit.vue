@@ -22,8 +22,11 @@
             <image class="image-grid__image" mode="aspectFill" :src="image" />
             <button class="image-grid__remove" @click="removeImage(image)">×</button>
           </view>
+          <view v-if="isUploading" class="image-grid__item image-grid__uploading">
+            <text>上传中...</text>
+          </view>
           <button
-            v-if="remainingImageSlots > 0"
+            v-if="!isUploading && remainingImageSlots > 0"
             class="image-grid__item image-grid__add"
             @click="handleChooseImages('album')"
           >
@@ -31,7 +34,7 @@
             <text>相册</text>
           </button>
           <button
-            v-if="remainingImageSlots > 0"
+            v-if="!isUploading && remainingImageSlots > 0"
             class="image-grid__item image-grid__add"
             @click="handleChooseImages('camera')"
           >
@@ -136,13 +139,13 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { categoryOptions } from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
+import { api } from '@/services/apiProvider';
 import { getLocationCandidates, searchLocationCandidates } from '@/services/location';
 import { chooseImages, type ImageSource } from '@/services/media';
-import { itemApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
 import type { ItemForm, ItemId, LocationCandidate, ShippingFeeType } from '@/types/models';
 
-const MAX_IMAGE_COUNT = 6;
+const MAX_IMAGE_COUNT = 9;
 
 const shippingOptions: {
   label: string;
@@ -187,23 +190,25 @@ const handleCategoryChange = (event: { detail: { value: string } }): void => {
 };
 
 const hydrateForm = async (itemId: ItemId): Promise<void> => {
-  const response = await itemApi.getItemDetail(itemId);
-  form.item_id = response.data.item_id;
-  form.name = response.data.name;
-  form.category = response.data.category;
-  form.condition = response.data.condition;
-  form.price = response.data.price;
-  form.description = response.data.description;
-  form.images = [...response.data.images];
-  form.delivery_method = response.data.delivery_method;
-  form.shipping_fee_type = response.data.shipping_fee_type;
-  form.location = response.data.location;
-  form.latitude = response.data.latitude;
-  form.longitude = response.data.longitude;
-  form.address_detail = response.data.address_detail;
-  priceInput.value = `${response.data.price}`;
-  locationKeyword.value = response.data.location;
+  const data = await api.item.getMyItemDetail(itemId);
+  form.item_id = data.item_id;
+  form.name = data.name;
+  form.category = data.category;
+  form.condition = data.condition;
+  form.price = data.price;
+  form.description = data.description;
+  form.images = [...data.images];
+  form.delivery_method = data.delivery_method;
+  form.shipping_fee_type = data.shipping_fee_type;
+  form.location = data.location;
+  form.latitude = data.latitude;
+  form.longitude = data.longitude;
+  form.address_detail = data.address_detail;
+  priceInput.value = `${data.price}`;
+  locationKeyword.value = data.location;
 };
+
+const isUploading = ref(false);
 
 const handleChooseImages = async (source: ImageSource): Promise<void> => {
   if (remainingImageSlots.value <= 0) {
@@ -215,7 +220,19 @@ const handleChooseImages = async (source: ImageSource): Promise<void> => {
     showToast(error.message, 'warning');
     return;
   }
-  form.images = [...form.images, ...images].slice(0, MAX_IMAGE_COUNT);
+  isUploading.value = true;
+  try {
+    const uploadedUrls: string[] = [];
+    for (const tempPath of images) {
+      const result = await api.image.upload(tempPath);
+      uploadedUrls.push(result.url);
+    }
+    form.images = [...form.images, ...uploadedUrls].slice(0, MAX_IMAGE_COUNT);
+  } catch (uploadError) {
+    showToast((uploadError as Error).message || '图片上传失败', 'warning');
+  } finally {
+    isUploading.value = false;
+  }
 };
 
 const removeImage = (image: string): void => {
@@ -285,7 +302,11 @@ const handleSubmit = async (): Promise<void> => {
   if (form.delivery_method === 'self_pickup') {
     form.shipping_fee_type = 'no_shipping';
   }
-  await itemApi.saveItem(form);
+  if (form.item_id) {
+    await api.item.edit(form.item_id, form);
+  } else {
+    await api.item.publish(form);
+  }
   showToast(form.item_id ? '商品已更新' : '商品已发布');
   void uni.navigateBack();
 };
@@ -345,6 +366,12 @@ onMounted(() => {
 
 .image-grid__preview {
   border-style: solid;
+}
+
+.image-grid__uploading {
+  color: #0f766e;
+  background: #ecfdf5;
+  border-color: #5eead4;
 }
 
 .image-grid__image {

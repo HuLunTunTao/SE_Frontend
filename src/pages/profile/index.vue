@@ -39,6 +39,25 @@
           <text class="trade-grid__title">我买到的</text>
         </button>
       </view>
+
+      <view v-if="stats" class="stats-grid">
+        <view class="stats-card">
+          <text class="stats-card__value">{{ stats.on_sale_count }}</text>
+          <text class="stats-card__label">在售商品</text>
+        </view>
+        <view class="stats-card">
+          <text class="stats-card__value">{{ stats.completed_order_count }}</text>
+          <text class="stats-card__label">已售出</text>
+        </view>
+        <view class="stats-card">
+          <text class="stats-card__value">{{ formatPrice(stats.total_gmv) }}</text>
+          <text class="stats-card__label">成交总额</text>
+        </view>
+        <view class="stats-card">
+          <text class="stats-card__value">{{ stats.in_progress_order_count }}</text>
+          <text class="stats-card__label">进行中</text>
+        </view>
+      </view>
     </view>
 
     <view class="recommend-section">
@@ -62,15 +81,18 @@
 
 <script setup lang="ts">
 import { onReachBottom } from '@dcloudio/uni-app';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppBottomTabs from '@/components/app-bottom-tabs.vue';
 import ItemFeed from '@/components/item-feed.vue';
 import { useItemFeed } from '@/composables/use-item-feed';
+import { api } from '@/services/apiProvider';
 import { useAppStore } from '@/store/app';
-import type { ItemFilter } from '@/types/models';
+import type { ItemFilter, SellerStatistics } from '@/types/models';
+import { formatPrice } from '@/utils/format';
 
 const store = useAppStore();
 const user = computed(() => store.user);
+const stats = ref<SellerStatistics | null>(null);
 const feedFilter = computed<ItemFilter>(() => ({
   keyword: '',
   category: '',
@@ -89,6 +111,14 @@ const goTo = (url: string): void => {
   void uni.navigateTo({ url });
 };
 
+const fetchStats = async (): Promise<void> => {
+  try {
+    stats.value = await api.user.getMyStatistics();
+  } catch {
+    stats.value = null;
+  }
+};
+
 onReachBottom(() => {
   if (loading.value) {
     return;
@@ -102,6 +132,7 @@ onReachBottom(() => {
 
 onMounted(() => {
   void fetchBaseItems();
+  void fetchStats();
 });
 </script>
 
@@ -230,6 +261,34 @@ onMounted(() => {
   font-weight: 700;
   line-height: 1.4;
   color: #0f172a;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14rpx;
+  margin-top: 18rpx;
+}
+
+.stats-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 18rpx 8rpx;
+  background: #f0fdfa;
+  border-radius: 18rpx;
+}
+
+.stats-card__value {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.stats-card__label {
+  font-size: 20rpx;
+  color: #64748b;
 }
 
 .recommend-section {

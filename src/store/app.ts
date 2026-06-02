@@ -1,15 +1,24 @@
 import { reactive } from 'vue';
 import { defaultItemFilter } from '@/constants/options';
-import type { AdminProfile, ItemFilter, UserProfile } from '@/types/models';
+import type { AdminProfile, AuthRole, ItemFilter, UserId, UserProfile } from '@/types/models';
 
 type ToastState = {
   text: string;
   type: 'success' | 'warning';
 };
 
+type UserSessionPayload = {
+  token: string;
+  user?: UserProfile;
+  user_id?: number;
+  role?: AuthRole;
+};
+
 type AppState = {
   user: UserProfile | null;
   token: string;
+  userId: UserId | null;
+  role: AuthRole | null;
   admin: AdminProfile | null;
   adminToken: string;
   itemFilter: ItemFilter;
@@ -19,6 +28,8 @@ type AppState = {
 const appState = reactive<AppState>({
   user: null,
   token: '',
+  userId: null,
+  role: null,
   admin: null,
   adminToken: '',
   itemFilter: { ...defaultItemFilter },
@@ -27,14 +38,26 @@ const appState = reactive<AppState>({
 
 export const useAppStore = (): AppState => appState;
 
-export const setUserSession = (payload: { user: UserProfile; token: string }): void => {
-  appState.user = payload.user;
+export const setUserSession = (payload: UserSessionPayload): void => {
   appState.token = payload.token;
+  if (payload.user) {
+    appState.user = payload.user;
+    appState.userId = payload.user.user_id;
+    appState.role = payload.user.role ?? null;
+  }
+  if (payload.user_id !== undefined) {
+    appState.userId = String(payload.user_id) as UserId;
+  }
+  if (payload.role !== undefined) {
+    appState.role = payload.role;
+  }
 };
 
 export const clearUserSession = (): void => {
   appState.user = null;
   appState.token = '';
+  appState.userId = null;
+  appState.role = null;
 };
 
 export const setAdminSession = (payload: { admin: AdminProfile; token: string }): void => {

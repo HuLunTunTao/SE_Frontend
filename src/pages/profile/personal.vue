@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import AppShell from '@/components/app-shell.vue';
-import { authApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 
 const store = useAppStore();
@@ -33,11 +33,11 @@ watch(
 );
 
 const handleSave = async (): Promise<void> => {
-  const response = await authApi.updateProfile({
+  const data = await api.user.updateProfile({
     nickname: nickname.value,
     contact: contact.value,
   });
-  setUserSession({ user: response.data, token: store.token });
+  setUserSession({ user: data, token: store.token });
   showToast('资料已更新');
 };
 </script>

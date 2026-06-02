@@ -13,6 +13,8 @@ export type ItemId = string & { readonly __brand: 'ItemId' };
 export type OrderId = string & { readonly __brand: 'OrderId' };
 export type AdminId = string & { readonly __brand: 'AdminId' };
 
+export type AuthRole = 'guest' | 'user';
+
 export type UserProfile = {
   user_id: UserId;
   open_id: string;
@@ -21,6 +23,11 @@ export type UserProfile = {
   contact: string;
   roles: UserRole[];
   status: UserStatus;
+  role?: AuthRole;
+  email?: string;
+  banned_reason?: string | null;
+  banned_until?: number | null;
+  last_login_at?: number;
   created_at: number;
 };
 
@@ -69,6 +76,8 @@ export type OrderDetail = OrderSummary & {
   item_cover: string;
   item_category: string;
   contact: string;
+  paid_at?: number | null;
+  refunded_at?: number | null;
 };
 
 export type NotificationItem = {
@@ -157,6 +166,14 @@ export type AuthSession = {
   user: UserProfile;
 };
 
+export type UserLoginResponse = {
+  jwt: string;
+  expires_in: number;
+  user_id: number;
+  is_new_user: boolean;
+  role: AuthRole;
+};
+
 export type AdminSession = {
   jwt: string;
   expires_in: number;
@@ -196,5 +213,94 @@ export type LocationCandidate = {
   longitude: number;
 };
 
-export type BuyerOrderAction = 'complete';
+export type BuyerOrderAction = 'complete' | 'pay';
 export type SellerOrderAction = 'confirm' | 'cancel';
+
+export type EmailSendCodeResponse = {
+  email: string;
+  cooldown_seconds: number;
+  expires_in: number;
+};
+
+export type EmailVerifyResponse = {
+  jwt: string;
+  expires_in: number;
+  user_id: number;
+  role: AuthRole;
+  email: string;
+  email_verified_at: number;
+};
+
+export type ImageUploadResponse = {
+  image_id: number;
+  url: string;
+  mime: string;
+  size: number;
+};
+
+export type SellerStatistics = {
+  on_sale_count: number;
+  off_shelf_count: number;
+  completed_order_count: number;
+  total_gmv: number;
+  in_progress_order_count: number;
+};
+
+export type ReportStatus = 'pending' | 'accepted' | 'rejected';
+
+export type ReportItem = {
+  report_id: number;
+  item_id: number;
+  item_name: string;
+  reporter_id: number;
+  reporter_nickname: string;
+  reason: string;
+  status: ReportStatus;
+  created_at: number;
+};
+
+export type ReportDetail = ReportItem & {
+  handler_id?: number;
+  handler_note?: string;
+  handled_at?: number;
+};
+
+export type ReportHandleAction = 'accept' | 'reject';
+
+export type ReportFilter = {
+  status?: ReportStatus;
+  page?: number;
+  page_size?: number;
+};
+
+export type OperationLog = {
+  log_id: number;
+  admin_id: number;
+  admin_username: string;
+  action: string;
+  target_type: string;
+  target_id: number;
+  meta?: Record<string, unknown>;
+  created_at: number;
+};
+
+export type OperationLogFilter = {
+  action?: string;
+  target_type?: string;
+  page?: number;
+  page_size?: number;
+};
+
+export type TrendMetric = 'new_users' | 'new_items' | 'completed_orders' | 'gmv';
+export type TrendGranularity = 'day' | 'week' | 'month';
+
+export type TrendPoint = {
+  ts: number;
+  value: number;
+};
+
+export type CategoryStat = {
+  category: string;
+  item_count: number;
+  gmv: number;
+};

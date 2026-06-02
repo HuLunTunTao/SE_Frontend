@@ -28,6 +28,7 @@ import type {
   ItemId,
   ItemSummary,
   NotificationItem,
+  OperationLog,
   OrderDetail,
   OrderId,
   OrderSummary,
@@ -244,6 +245,22 @@ export const itemApi = {
     }
     return buildResponse({ item_id: itemId }, '商品已下架');
   },
+  async report(
+    itemId: ItemId,
+    _reason: string,
+  ): Promise<ApiResponse<{ report_id: number; item_id: number; status: string; created_at: number }>> {
+    void _reason;
+    await delay();
+    return buildResponse(
+      {
+        report_id: Date.now(),
+        item_id: Number(String(itemId).replace('item_', '')),
+        status: 'pending',
+        created_at: toUnixTimestamp(),
+      },
+      '举报已提交',
+    );
+  },
 };
 
 export const orderApi = {
@@ -252,7 +269,6 @@ export const orderApi = {
     const currentUser = getCurrentUser();
     const item = mockItems.find((entry) => entry.item_id === itemId) ?? mockItems[0];
     const now = toUnixTimestamp();
-    item.status = 'trading';
     const created: OrderDetail = {
       order_id: `order_${mockOrders.length + 1}` as OrderId,
       item_id: item.item_id,
@@ -269,9 +285,24 @@ export const orderApi = {
       item_cover: item.cover,
       item_category: item.category,
       contact: item.contact,
+      paid_at: null,
+      refunded_at: null,
     };
     mockOrders.unshift(created);
     return buildResponse(created, '下单成功');
+  },
+  async pay(orderId: OrderId): Promise<ApiResponse<OrderDetail>> {
+    await delay();
+    const target = mockOrders.find((order) => order.order_id === orderId);
+    if (!target) {
+      throw new Error('订单不存在');
+    }
+    if (target.paid_at) {
+      throw new Error('订单已支付');
+    }
+    target.paid_at = toUnixTimestamp();
+    target.updated_at = toUnixTimestamp();
+    return buildResponse(target, '支付成功');
   },
   async getOrders(role: 'buyer' | 'seller'): Promise<ApiResponse<PagedList<OrderSummary>>> {
     await delay();
@@ -305,11 +336,17 @@ export const orderApi = {
     }
     target.updated_at = toUnixTimestamp();
     if (action === 'confirm') {
+      if (!target.paid_at) {
+        return [new Error('订单尚未支付'), null];
+      }
       target.status = 'trading';
       item.status = 'trading';
       return [null, buildResponse(target, '卖家已确认')];
     }
     target.status = 'closed';
+    if (target.paid_at) {
+      target.refunded_at = toUnixTimestamp();
+    }
     item.status = 'on_sale';
     return [null, buildResponse(target, '订单已取消')];
   },
@@ -440,5 +477,36 @@ export const adminApi = {
       item.status = 'on_sale';
     }
     return buildResponse({ order_id: orderId }, '订单已关闭');
+  },
+  async getOperationLogs(params?: {
+    action?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<OperationLog>>> {
+    await delay();
+    const logs: OperationLog[] = [
+      {
+        log_id: 1,
+        admin_id: 1,
+        admin_username: 'admin',
+        action: 'user_ban',
+        target_type: 'user',
+        target_id: 3,
+        created_at: toUnixTimestamp() - 86400,
+      },
+      {
+        log_id: 2,
+        admin_id: 1,
+        admin_username: 'admin',
+        action: 'item_off_shelf',
+        target_type: 'item',
+        target_id: 3,
+        created_at: toUnixTimestamp() - 43200,
+      },
+    ];
+    const filtered = params?.action
+      ? logs.filter((log) => log.action === params.action)
+      : logs;
+    return buildResponse(paginate(filtered, params?.page, params?.page_size));
   },
 };

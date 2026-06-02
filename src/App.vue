@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { onLaunch } from '@dcloudio/uni-app';
-import { authApi } from '@/services/mockApi';
+import { api } from '@/services/apiProvider';
 import { setUserSession } from '@/store/app';
 
 onLaunch(() => {
   void (async () => {
-    const response = await authApi.getProfile();
+    const data = await api.user.getProfile();
     setUserSession({
-      user: response.data,
-      token: `jwt_${response.data.user_id}`,
+      user: data,
+      token: `jwt_${data.user_id}`,
     });
   })();
 });
@@ -180,6 +180,21 @@ picker {
 .detail__description {
   line-height: 1.8;
   color: #374151;
+}
+
+.detail__meta--paid {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.detail__meta--unpaid {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.detail__meta--refund {
+  color: #6b7280;
+  font-weight: 600;
 }
 
 .status-tag {

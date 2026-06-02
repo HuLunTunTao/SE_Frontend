@@ -18,3 +18,7 @@
     3.运行小程序
         打开微信开发者工具
         导入项目:`dist/<dev 或者 build>/mp-weixin/`
+
+## 后端
+
+http://localhost:3000/api/v1/openapi

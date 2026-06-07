@@ -69,7 +69,7 @@
         <button
           v-if="role === 'seller' && order.status === 'pending_payment'"
           class="button"
-          @click="handleSellerAction('cancel')"
+          @click="handleCancelOrder"
         >
           取消订单
         </button>
@@ -85,7 +85,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { orderApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
-import type { OrderDetail, OrderId, SellerOrderAction } from '@/types/models';
+import type { OrderDetail, OrderId } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
 const role = ref<'buyer' | 'seller'>('buyer');
@@ -136,14 +136,14 @@ const handlePay = async (): Promise<void> => {
   await fetchOrder();
 };
 
-const handleSellerAction = async (action: SellerOrderAction): Promise<void> => {
+const handleCancelOrder = async (): Promise<void> => {
   if (!order.value) return;
-  const [error] = await orderApi.sellerAction(order.value.order_id, action);
+  const [error] = await orderApi.cancelOrder(order.value.order_id);
   if (error) {
     showToast(error.message, 'warning');
     return;
   }
-  showToast(action === 'confirm' ? '已确认交易' : '已取消订单');
+  showToast('已取消订单');
   await fetchOrder();
 };
 

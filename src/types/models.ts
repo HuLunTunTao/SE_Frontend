@@ -197,6 +197,3 @@ export type LocationCandidate = {
   latitude: number;
   longitude: number;
 };
-
-export type BuyerOrderAction = 'complete';
-export type SellerOrderAction = 'confirm' | 'cancel';

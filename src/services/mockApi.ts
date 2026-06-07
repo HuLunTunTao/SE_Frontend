@@ -21,7 +21,6 @@ import type {
   AdminUserDetail,
   AdminUserSummary,
   AuthSession,
-  BuyerOrderAction,
   ItemDetail,
   ItemFilter,
   ItemForm,
@@ -31,7 +30,6 @@ import type {
   OrderId,
   OrderSummary,
   PasswordLoginPayload,
-  SellerOrderAction,
   SmsLoginPayload,
   UserProfile,
   UserStatus,
@@ -323,50 +321,26 @@ export const orderApi = {
     }
     return [null, buildResponse(target)];
   },
-  // TODO: sellerAction 和 buyerAction 为旧 mock 方法，当前页面已移除直接完成入口。
-  // 后续按新状态机实现发货/确认收货/争议等操作后，再替换或删除以下方法。
-  async sellerAction(
-    orderId: OrderId,
-    action: SellerOrderAction,
-  ): Promise<Result<ApiResponse<OrderDetail>>> {
+  async cancelOrder(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
     await delay();
+    const currentUser = getCurrentUser();
     const target = mockOrders.find((order) => order.order_id === orderId);
     if (!target) {
       return [new Error('order_not_found'), null];
     }
-    const item = mockItems.find((entry) => entry.item_id === target.item_id);
-    if (!item) {
-      return [new Error('item_not_found'), null];
+    if (target.seller_id !== currentUser.user_id) {
+      return [new Error('forbidden'), null];
     }
-    target.updated_at = toUnixTimestamp();
-    if (action === 'confirm') {
-      target.status = 'escrowed';
-      item.status = 'trading';
-      return [null, buildResponse(target, '卖家已确认')];
+    if (target.status !== 'pending_payment') {
+      return [new Error('invalid_order_status'), null];
+    }
+    const item = mockItems.find((entry) => entry.item_id === target.item_id);
+    if (item) {
+      item.status = 'on_sale';
     }
     target.status = 'cancelled';
-    item.status = 'on_sale';
-    return [null, buildResponse(target, '订单已取消')];
-  },
-  async buyerAction(
-    orderId: OrderId,
-    action: BuyerOrderAction,
-  ): Promise<Result<ApiResponse<OrderDetail>>> {
-    await delay();
-    const target = mockOrders.find((order) => order.order_id === orderId);
-    if (!target) {
-      return [new Error('order_not_found'), null];
-    }
-    const item = mockItems.find((entry) => entry.item_id === target.item_id);
-    if (!item) {
-      return [new Error('item_not_found'), null];
-    }
     target.updated_at = toUnixTimestamp();
-    if (action === 'complete') {
-      target.status = 'completed';
-      item.status = 'sold';
-    }
-    return [null, buildResponse(target, '交易已完成')];
+    return [null, buildResponse(target, '订单已取消')];
   },
   async getWallet(): Promise<
     Result<

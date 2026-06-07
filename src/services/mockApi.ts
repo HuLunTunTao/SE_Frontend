@@ -323,6 +323,8 @@ export const orderApi = {
     }
     return [null, buildResponse(target)];
   },
+  // TODO: sellerAction 和 buyerAction 为旧 mock 方法，当前页面已移除直接完成入口。
+  // 后续按新状态机实现发货/确认收货/争议等操作后，再替换或删除以下方法。
   async sellerAction(
     orderId: OrderId,
     action: SellerOrderAction,
@@ -366,19 +368,31 @@ export const orderApi = {
     }
     return [null, buildResponse(target, '交易已完成')];
   },
-  async getWallet(): Promise<Result<ApiResponse<{ user_id: string; available_balance: number; frozen_balance: number; status: string }>>> {
+  async getWallet(): Promise<
+    Result<
+      ApiResponse<{
+        user_id: string;
+        available_balance: number;
+        frozen_balance: number;
+        status: string;
+      }>
+    >
+  > {
     await delay();
     const currentUser = getCurrentUser();
     const wallet = mockWallets[currentUser.user_id];
     if (!wallet) {
       return [new Error('wallet_not_found'), null];
     }
-    return [null, buildResponse({
-      user_id: currentUser.user_id,
-      available_balance: wallet.available_balance,
-      frozen_balance: wallet.frozen_balance,
-      status: wallet.status,
-    })];
+    return [
+      null,
+      buildResponse({
+        user_id: currentUser.user_id,
+        available_balance: wallet.available_balance,
+        frozen_balance: wallet.frozen_balance,
+        status: wallet.status,
+      }),
+    ];
   },
 };
 

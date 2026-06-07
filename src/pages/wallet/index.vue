@@ -20,7 +20,9 @@ import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import { orderApi } from '@/services/mockApi';
 
-const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(null);
+const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
+  null,
+);
 
 const fetchWallet = async (): Promise<void> => {
   const [error, response] = await orderApi.getWallet();

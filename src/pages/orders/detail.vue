@@ -147,8 +147,6 @@ const handleSellerAction = async (action: SellerOrderAction): Promise<void> => {
   await fetchOrder();
 };
 
-
-
 onMounted(() => {
   void fetchOrder();
 });

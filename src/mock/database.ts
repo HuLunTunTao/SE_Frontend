@@ -173,7 +173,10 @@ export const mockAdminProfile: AdminProfile = {
   last_login_at: now - 600,
 };
 
-export const mockWallets: Record<string, { available_balance: number; frozen_balance: number; status: string }> = {
+export const mockWallets: Record<
+  string,
+  { available_balance: number; frozen_balance: number; status: string }
+> = {
   [user1Id]: { available_balance: 1000, frozen_balance: 0, status: 'active' },
   [user2Id]: { available_balance: 1000, frozen_balance: 0, status: 'active' },
   [user3Id]: { available_balance: 0, frozen_balance: 0, status: 'frozen' },

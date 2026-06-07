@@ -13,9 +13,7 @@
 
     <view class="card">
       <text class="section-title">模拟钱包</text>
-      <text v-if="wallet" class="hint">
-        可用余额：{{ wallet.available_balance }} 元（模拟）
-      </text>
+      <text v-if="wallet" class="hint"> 可用余额：{{ wallet.available_balance }} 元（模拟） </text>
       <text v-else class="hint">加载中...</text>
       <button class="button" @click="goToWallet">查看钱包流水</button>
     </view>
@@ -33,7 +31,9 @@ const user = computed(() => store.user);
 const nickname = ref(user.value?.nickname ?? '');
 const contact = ref(user.value?.contact ?? '');
 
-const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(null);
+const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
+  null,
+);
 
 watch(
   user,

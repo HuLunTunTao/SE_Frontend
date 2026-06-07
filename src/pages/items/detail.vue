@@ -13,11 +13,7 @@
       <text class="detail__meta">{{ item.category }} · {{ item.condition }}</text>
       <text class="detail__meta">卖家：{{ item.seller_name }} · {{ item.contact }}</text>
       <text class="detail__description">{{ item.description }}</text>
-      <button
-        class="button button--primary"
-        :disabled="!canBuy"
-        @click="handleBuy"
-      >
+      <button class="button button--primary" :disabled="!canBuy" @click="handleBuy">
         {{ buyButtonText }}
       </button>
     </view>

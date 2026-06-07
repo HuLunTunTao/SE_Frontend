@@ -232,12 +232,24 @@ export const itemApi = {
 };
 
 export const orderApi = {
-  async createOrder(itemId: ItemId): Promise<ApiResponse<OrderDetail>> {
+  async createOrder(itemId: ItemId): Promise<Result<ApiResponse<OrderDetail>>> {
     await delay();
     const currentUser = getCurrentUser();
-    const item = mockItems.find((entry) => entry.item_id === itemId) ?? mockItems[0];
+    const item = mockItems.find((entry) => entry.item_id === itemId);
+    if (!item) {
+      return [new Error('item_not_found'), null];
+    }
+    if (item.seller_id === currentUser.user_id) {
+      return [new Error('self_purchase_not_allowed'), null];
+    }
+    if (item.status === 'reserved') {
+      return [new Error('item_already_locked'), null];
+    }
+    if (item.status !== 'on_sale') {
+      return [new Error('item_not_available'), null];
+    }
     const now = toUnixTimestamp();
-    item.status = 'trading';
+    item.status = 'reserved';
     const created: OrderDetail = {
       order_id: `order_${mockOrders.length + 1}` as OrderId,
       item_id: item.item_id,
@@ -247,7 +259,7 @@ export const orderApi = {
       seller_id: item.seller_id,
       seller_name: item.seller_name,
       role: 'buyer',
-      status: 'pending',
+      status: 'pending_payment',
       price: item.price,
       created_at: now,
       updated_at: now,
@@ -256,7 +268,32 @@ export const orderApi = {
       contact: item.contact,
     };
     mockOrders.unshift(created);
-    return buildResponse(created, '下单成功');
+    return [null, buildResponse(created, '下单成功')];
+  },
+  async payOrder(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    await delay();
+    const currentUser = getCurrentUser();
+    const target = mockOrders.find((order) => order.order_id === orderId);
+    if (!target) {
+      return [new Error('order_not_found'), null];
+    }
+    if (target.buyer_id !== currentUser.user_id) {
+      return [new Error('forbidden'), null];
+    }
+    if (target.status !== 'pending_payment') {
+      return [new Error('invalid_order_status'), null];
+    }
+    // 模拟余额不足场景：price > 100 时触发
+    if (target.price > 100) {
+      return [new Error('insufficient_balance'), null];
+    }
+    const item = mockItems.find((entry) => entry.item_id === target.item_id);
+    if (item) {
+      item.status = 'trading';
+    }
+    target.status = 'escrowed';
+    target.updated_at = toUnixTimestamp();
+    return [null, buildResponse(target, '模拟付款成功，平台托管中')];
   },
   async getOrders(role: 'buyer' | 'seller'): Promise<ApiResponse<PagedList<OrderSummary>>> {
     await delay();
@@ -282,19 +319,19 @@ export const orderApi = {
     await delay();
     const target = mockOrders.find((order) => order.order_id === orderId);
     if (!target) {
-      return [new Error('订单不存在'), null];
+      return [new Error('order_not_found'), null];
     }
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (!item) {
-      return [new Error('商品不存在'), null];
+      return [new Error('item_not_found'), null];
     }
     target.updated_at = toUnixTimestamp();
     if (action === 'confirm') {
-      target.status = 'trading';
+      target.status = 'escrowed';
       item.status = 'trading';
       return [null, buildResponse(target, '卖家已确认')];
     }
-    target.status = 'closed';
+    target.status = 'cancelled';
     item.status = 'on_sale';
     return [null, buildResponse(target, '订单已取消')];
   },
@@ -305,11 +342,11 @@ export const orderApi = {
     await delay();
     const target = mockOrders.find((order) => order.order_id === orderId);
     if (!target) {
-      return [new Error('订单不存在'), null];
+      return [new Error('order_not_found'), null];
     }
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (!item) {
-      return [new Error('商品不存在'), null];
+      return [new Error('item_not_found'), null];
     }
     target.updated_at = toUnixTimestamp();
     if (action === 'complete') {
@@ -317,6 +354,16 @@ export const orderApi = {
       item.status = 'sold';
     }
     return [null, buildResponse(target, '交易已完成')];
+  },
+  async getWallet(): Promise<ApiResponse<{ user_id: string; available_balance: number; frozen_balance: number; status: string }>> {
+    await delay();
+    const currentUser = getCurrentUser();
+    return buildResponse({
+      user_id: currentUser.user_id,
+      available_balance: 200,
+      frozen_balance: 0,
+      status: 'active',
+    });
   },
 };
 

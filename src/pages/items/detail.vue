@@ -15,17 +15,17 @@
       <text class="detail__description">{{ item.description }}</text>
       <button
         class="button button--primary"
-        :disabled="item.status !== 'on_sale'"
+        :disabled="!canBuy"
         @click="handleBuy"
       >
-        {{ item.status === 'on_sale' ? '立即购买' : '当前不可购买' }}
+        {{ buyButtonText }}
       </button>
     </view>
   </app-shell>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
@@ -49,13 +49,40 @@ const fetchDetail = async (): Promise<void> => {
   item.value = response.data;
 };
 
+const canBuy = computed(() => item.value?.status === 'on_sale');
+
+const buyButtonText = computed(() => {
+  if (!item.value) return '加载中';
+  if (item.value.status === 'on_sale') return '立即下单';
+  if (item.value.status === 'reserved') return '商品已被锁定';
+  if (item.value.status === 'trading') return '交易中';
+  if (item.value.status === 'sold') return '已售出';
+  return '当前不可购买';
+});
+
 const handleBuy = async (): Promise<void> => {
-  if (!item.value) {
+  if (!item.value) return;
+  const [error, response] = await orderApi.createOrder(item.value.item_id);
+  if (error) {
+    const code = error.message;
+    if (code === 'item_not_found') {
+      showToast('商品不存在', 'warning');
+    } else if (code === 'item_not_available') {
+      showToast('商品不可购买', 'warning');
+    } else if (code === 'item_already_locked') {
+      showToast('商品已被其他订单锁定', 'warning');
+    } else if (code === 'self_purchase_not_allowed') {
+      showToast('不能购买自己的商品', 'warning');
+    } else if (code === 'unauthorized') {
+      showToast('未登录，请先登录', 'warning');
+      void uni.navigateTo({ url: '/pages/auth/login' });
+    } else {
+      showToast('下单失败', 'warning');
+    }
     return;
   }
-  await orderApi.createOrder(item.value.item_id);
-  showToast('已创建订单，等待卖家确认');
-  void uni.navigateTo({ url: '/pages/orders/list?role=buyer' });
+  showToast('下单成功');
+  void uni.navigateTo({ url: `/pages/orders/detail?id=${response.data.order_id}&role=buyer` });
 };
 
 onMounted(() => {

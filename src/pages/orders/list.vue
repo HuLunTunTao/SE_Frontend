@@ -23,7 +23,7 @@
             :tone="
               order.status === 'completed'
                 ? 'success'
-                : order.status === 'closed'
+                : order.status === 'cancelled' || order.status === 'closed'
                   ? 'danger'
                   : 'warning'
             "

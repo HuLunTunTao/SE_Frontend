@@ -53,6 +53,12 @@
       "style": {
         "navigationBarTitleText": "管理端"
       }
+    },
+    {
+      "path": "pages/wallet/index",
+      "style": {
+        "navigationBarTitleText": "模拟钱包"
+      }
     }
   ],
   "globalStyle": {

@@ -1,7 +1,22 @@
 export type UserRole = 'buyer' | 'seller' | 'admin';
 export type UserStatus = 'active' | 'banned';
-export type ItemStatus = 'on_sale' | 'trading' | 'sold' | 'off_shelf';
-export type OrderStatus = 'pending' | 'trading' | 'completed' | 'closed';
+export type ItemStatus =
+  | 'pending_review'
+  | 'on_sale'
+  | 'reserved'
+  | 'trading'
+  | 'sold'
+  | 'off_shelf'
+  | 'rejected';
+export type OrderStatus =
+  | 'pending_payment'
+  | 'escrowed'
+  | 'shipped'
+  | 'disputed'
+  | 'completed'
+  | 'cancelled'
+  | 'refunded'
+  | 'closed';
 export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
 export type DeliveryMethod = 'mail' | 'self_pickup';
 export type ShippingFeeType = 'free_shipping' | 'paid_shipping' | 'no_shipping';

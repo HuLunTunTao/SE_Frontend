@@ -133,19 +133,19 @@
     <view class="bottom-tabs">
       <button class="bottom-tabs__item bottom-tabs__item--active">
         <text class="bottom-tabs__icon">⌂</text>
-        <text>主界面</text>
+        <text>首页</text>
       </button>
-      <button class="bottom-tabs__item" @click="showComingSoon('位置')">
-        <text class="bottom-tabs__icon">⌖</text>
-        <text>位置</text>
+      <button class="bottom-tabs__item" @click="showComingSoon('消息')">
+        <text class="bottom-tabs__icon">✉</text>
+        <text>消息</text>
       </button>
       <button class="bottom-tabs__publish" @click="goTo('/pages/seller/edit')">
         <text class="bottom-tabs__publish-plus">+</text>
-        <text>发布商品</text>
+        <text>发布</text>
       </button>
       <button class="bottom-tabs__item" @click="goTo('/pages/orders/list?role=buyer')">
-        <text class="bottom-tabs__icon">✉</text>
-        <text>消息</text>
+        <text class="bottom-tabs__icon">☰</text>
+        <text>订单</text>
       </button>
       <button class="bottom-tabs__item" @click="goTo('/pages/profile/index')">
         <text class="bottom-tabs__icon">◉</text>

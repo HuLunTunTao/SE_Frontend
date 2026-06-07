@@ -73,13 +73,6 @@
         >
           取消订单
         </button>
-        <button
-          v-if="role === 'buyer' && order.status === 'escrowed'"
-          class="button button--primary"
-          @click="handleBuyerComplete"
-        >
-          确认完成
-        </button>
       </view>
     </view>
   </app-shell>
@@ -92,7 +85,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { orderApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
-import type { OrderDetail, OrderId, BuyerOrderAction, SellerOrderAction } from '@/types/models';
+import type { OrderDetail, OrderId, SellerOrderAction } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
 const role = ref<'buyer' | 'seller'>('buyer');
@@ -112,7 +105,12 @@ const getPageParams = (): { id: OrderId; role: 'buyer' | 'seller' } => {
 const fetchOrder = async (): Promise<void> => {
   const params = getPageParams();
   role.value = params.role;
-  const response = await orderApi.getOrderDetail(params.id);
+  const [error, response] = await orderApi.getOrderDetail(params.id);
+  if (error) {
+    showToast('订单不存在', 'warning');
+    void uni.navigateBack();
+    return;
+  }
   order.value = response.data;
 };
 
@@ -149,16 +147,7 @@ const handleSellerAction = async (action: SellerOrderAction): Promise<void> => {
   await fetchOrder();
 };
 
-const handleBuyerComplete = async (): Promise<void> => {
-  if (!order.value) return;
-  const [error] = await orderApi.buyerAction(order.value.order_id, 'complete');
-  if (error) {
-    showToast(error.message, 'warning');
-    return;
-  }
-  showToast('交易已完成');
-  await fetchOrder();
-};
+
 
 onMounted(() => {
   void fetchOrder();

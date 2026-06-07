@@ -23,7 +23,10 @@ import { orderApi } from '@/services/mockApi';
 const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(null);
 
 const fetchWallet = async (): Promise<void> => {
-  const response = await orderApi.getWallet();
+  const [error, response] = await orderApi.getWallet();
+  if (error) {
+    return;
+  }
   wallet.value = response.data;
 };
 

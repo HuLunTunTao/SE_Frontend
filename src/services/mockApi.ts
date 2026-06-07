@@ -5,6 +5,7 @@ import {
   mockOrders,
   mockPunishments,
   mockUsers,
+  mockWallets,
   toAdminOverview,
   toAdminUserDetail,
   toItemSummary,
@@ -283,10 +284,17 @@ export const orderApi = {
     if (target.status !== 'pending_payment') {
       return [new Error('invalid_order_status'), null];
     }
-    // 模拟余额不足场景：price > 100 时触发
-    if (target.price > 100) {
+    const wallet = mockWallets[currentUser.user_id];
+    if (!wallet) {
+      return [new Error('wallet_not_found'), null];
+    }
+    if (wallet.status !== 'active') {
+      return [new Error('wallet_unavailable'), null];
+    }
+    if (wallet.available_balance < target.price) {
       return [new Error('insufficient_balance'), null];
     }
+    wallet.available_balance -= target.price;
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (item) {
       item.status = 'trading';
@@ -307,10 +315,13 @@ export const orderApi = {
       .map((order) => toOrderSummary(order, role));
     return buildResponse(paginate(list));
   },
-  async getOrderDetail(orderId: OrderId): Promise<ApiResponse<OrderDetail>> {
+  async getOrderDetail(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
     await delay();
-    const target = mockOrders.find((order) => order.order_id === orderId) ?? mockOrders[0];
-    return buildResponse(target);
+    const target = mockOrders.find((order) => order.order_id === orderId);
+    if (!target) {
+      return [new Error('order_not_found'), null];
+    }
+    return [null, buildResponse(target)];
   },
   async sellerAction(
     orderId: OrderId,
@@ -355,15 +366,19 @@ export const orderApi = {
     }
     return [null, buildResponse(target, '交易已完成')];
   },
-  async getWallet(): Promise<ApiResponse<{ user_id: string; available_balance: number; frozen_balance: number; status: string }>> {
+  async getWallet(): Promise<Result<ApiResponse<{ user_id: string; available_balance: number; frozen_balance: number; status: string }>>> {
     await delay();
     const currentUser = getCurrentUser();
-    return buildResponse({
+    const wallet = mockWallets[currentUser.user_id];
+    if (!wallet) {
+      return [new Error('wallet_not_found'), null];
+    }
+    return [null, buildResponse({
       user_id: currentUser.user_id,
-      available_balance: 200,
-      frozen_balance: 0,
-      status: 'active',
-    });
+      available_balance: wallet.available_balance,
+      frozen_balance: wallet.frozen_balance,
+      status: wallet.status,
+    })];
   },
 };
 

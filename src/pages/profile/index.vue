@@ -45,7 +45,11 @@ watch(
 );
 
 const fetchWallet = async (): Promise<void> => {
-  const response = await orderApi.getWallet();
+  const [error, response] = await orderApi.getWallet();
+  if (error) {
+    showToast('获取钱包信息失败', 'warning');
+    return;
+  }
   wallet.value = response.data;
 };
 

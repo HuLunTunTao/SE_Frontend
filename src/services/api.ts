@@ -2,7 +2,25 @@ import { APP_CONFIG } from '@/config/app';
 import * as mock from '@/services/mockApi';
 import * as real from '@/services/realApi';
 
-export const authApi = APP_CONFIG.useMockApi ? mock.authApi : real.authApi;
+export const authApi = {
+  loginWithWechat: APP_CONFIG.useMockApi
+    ? mock.authApi.loginWithWechat
+    : real.authApi.loginWithWechat,
+  loginWithDevIdentity: APP_CONFIG.useMockApi
+    ? mock.authApi.loginWithDevIdentity
+    : real.authApi.loginWithDevIdentity,
+  loginWithPassword: APP_CONFIG.useMockApi
+    ? mock.authApi.loginWithPassword
+    : real.authApi.loginWithPassword,
+  sendSmsCode: APP_CONFIG.useMockApi ? mock.authApi.sendSmsCode : real.authApi.sendSmsCode,
+  loginWithSms: APP_CONFIG.useMockApi ? mock.authApi.loginWithSms : real.authApi.loginWithSms,
+  sendEmailCode: APP_CONFIG.useMockApi ? mock.authApi.sendEmailCode : real.authApi.sendEmailCode,
+  verifyEmailCode: APP_CONFIG.useMockApi
+    ? mock.authApi.verifyEmailCode
+    : real.authApi.verifyEmailCode,
+  updateProfile: APP_CONFIG.useMockApi ? mock.authApi.updateProfile : real.authApi.updateProfile,
+  logout: APP_CONFIG.useMockApi ? mock.authApi.logout : real.authApi.logout,
+};
 export const itemApi = mock.itemApi;
 export const orderApi = mock.orderApi;
 export const adminApi = mock.adminApi;

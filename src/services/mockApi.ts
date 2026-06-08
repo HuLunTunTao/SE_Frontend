@@ -100,6 +100,10 @@ export const authApi = {
       '登录成功',
     );
   },
+  async loginWithDevIdentity(_userId: number): Promise<ApiResponse<AuthSession>> {
+    void _userId;
+    throw new Error('unsupported_login_method');
+  },
   async loginWithPassword(payload: PasswordLoginPayload): Promise<ApiResponse<AuthSession>> {
     await delay();
     const activeUser = mockUsers[0];

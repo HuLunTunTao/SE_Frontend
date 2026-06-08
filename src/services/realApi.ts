@@ -88,6 +88,33 @@ export const authApi = {
       },
     };
   },
+  async loginWithDevIdentity(userId: number): Promise<ApiResponse<AuthSession>> {
+    const loginResponse = await request<LoginResponse>({
+      url: '/user/dev-login',
+      method: 'POST',
+      data: { user_id: userId },
+      token: null,
+    });
+    const profileResponse = await request<UserProfileResponse>({
+      url: '/user/profile',
+      method: 'GET',
+      token: loginResponse.data.jwt,
+    });
+    const role = normalizeRole(loginResponse.data.role);
+
+    return {
+      code: 200,
+      message: '开发测试登录成功',
+      request_id: loginResponse.request_id || buildRequestId(),
+      data: {
+        jwt: loginResponse.data.jwt,
+        expires_in: loginResponse.data.expires_in,
+        user: toUserProfile(profileResponse.data, role),
+        is_new_user: loginResponse.data.is_new_user,
+        role,
+      },
+    };
+  },
   async loginWithPassword(_payload: PasswordLoginPayload): Promise<ApiResponse<AuthSession>> {
     void _payload;
     throw new Error('unsupported_login_method');

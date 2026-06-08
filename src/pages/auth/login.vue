@@ -29,6 +29,33 @@
 
       <text v-if="lastError" class="error-text">{{ lastError }}</text>
       <text v-if="user" class="hint"> 当前已登录：{{ user.nickname || '未设置昵称' }} </text>
+
+      <view v-if="APP_CONFIG.showDevLogin" class="dev-login-section">
+        <view class="dev-login__toggle" @click="showDevSection = !showDevSection">
+          <text class="dev-login__toggle-text">🔧 开发测试身份入口</text>
+          <text class="dev-login__toggle-arrow">{{ showDevSection ? '▾' : '▸' }}</text>
+        </view>
+        <view v-if="showDevSection" class="dev-login__panel">
+          <text class="dev-login__hint">
+            仅供开发测试使用，输入已存在的用户 ID 即可切换身份登录。生产环境不可用。
+          </text>
+          <view class="dev-login__row">
+            <input
+              v-model="devUserId"
+              class="dev-login__input"
+              type="number"
+              placeholder="输入 userId"
+            />
+            <button
+              class="button button--small dev-login__button"
+              :disabled="isSubmitting || devUserId.length === 0"
+              @click="handleDevLogin"
+            >
+              {{ isSubmitting ? '登录中...' : '以该身份登录' }}
+            </button>
+          </view>
+        </view>
+      </view>
     </view>
 
     <view v-else class="card login-panel">
@@ -71,6 +98,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
+import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi } from '@/services/api';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
@@ -87,6 +115,8 @@ const pendingSession = ref<AuthSession | null>(null);
 const isAgreementChecked = ref(false);
 const isSubmitting = ref(false);
 const lastError = ref('');
+const showDevSection = ref(false);
+const devUserId = ref('');
 
 const normalizeNickname = (value: string): string => value.trim();
 
@@ -160,6 +190,52 @@ const finishLogin = (session: AuthSession): void => {
     return;
   }
   void uni.redirectTo({ url: redirect });
+};
+
+const handleDevLogin = async (): Promise<void> => {
+  if (isSubmitting.value) {
+    return;
+  }
+  lastError.value = '';
+  const userId = Number(devUserId.value);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    lastError.value = '请输入有效的用户 ID';
+    showToast(lastError.value, 'warning');
+    return;
+  }
+  isSubmitting.value = true;
+  try {
+    const response = await authApi.loginWithDevIdentity(userId);
+    if (shouldCompleteProfile(response.data)) {
+      pendingSession.value = response.data;
+      nicknameInput.value = isUsableNickname(response.data.user.nickname)
+        ? response.data.user.nickname
+        : '';
+      selectedAvatarUrl.value = response.data.user.avatar;
+      step.value = 'profile';
+      showToast('开发测试登录成功，请完善资料');
+      return;
+    }
+    setUserSession({
+      user: response.data.user,
+      token: response.data.jwt,
+    });
+    finishLogin(response.data);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : 'network_error';
+    if (code === 'not_found') {
+      lastError.value = '用户不存在';
+    } else if (code === 'forbidden') {
+      lastError.value = '该用户已被封禁或不可用';
+    } else if (code === 'network_error') {
+      lastError.value = '网络异常，请稍后重试';
+    } else {
+      lastError.value = '开发测试登录失败，请确认环境配置';
+    }
+    showToast(lastError.value, 'warning');
+  } finally {
+    isSubmitting.value = false;
+  }
 };
 
 const handleWechatLogin = async (): Promise<void> => {
@@ -398,5 +474,64 @@ const handleProfileSubmit = async (): Promise<void> => {
   font-size: 24rpx;
   color: #dc2626;
   text-align: center;
+}
+
+.dev-login-section {
+  margin-top: 28rpx;
+  border-top: 2rpx solid #e2e8f0;
+}
+
+.dev-login__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+}
+
+.dev-login__toggle-text {
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+.dev-login__toggle-arrow {
+  font-size: 28rpx;
+  color: #94a3b8;
+}
+
+.dev-login__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding-bottom: 20rpx;
+}
+
+.dev-login__hint {
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #94a3b8;
+}
+
+.dev-login__row {
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+}
+
+.dev-login__input {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 18rpx;
+  font-size: 26rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 12rpx;
+}
+
+.dev-login__button {
+  flex-shrink: 0;
+  height: 72rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+  line-height: 72rpx;
 }
 </style>

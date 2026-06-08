@@ -1,5 +1,5 @@
 interface ImportMetaEnv {
-  readonly VITE_APP_ENV?: 'mock' | 'prod';
+  readonly VITE_APP_ENV?: 'mock' | 'dev' | 'prod';
 }
 
 interface ImportMeta {

@@ -561,10 +561,10 @@ onMounted(() => {
   gap: 10rpx;
   align-items: end;
   padding: 14rpx;
-  background: rgba(15, 23, 42, 0.9);
-  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  border: 2rpx solid rgba(226, 232, 240, 0.82);
   border-radius: 36rpx;
-  box-shadow: 0 18rpx 44rpx rgba(15, 23, 42, 0.26);
+  box-shadow: 0 18rpx 44rpx rgba(15, 23, 42, 0.12);
 }
 
 .bottom-tabs__item,
@@ -578,15 +578,15 @@ onMounted(() => {
   margin: 0;
   font-size: 21rpx;
   line-height: 1.2;
-  color: #cbd5e1;
+  color: #0f766e;
   background: transparent;
   border: 0;
   border-radius: 24rpx;
 }
 
 .bottom-tabs__item--active {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.08);
 }
 
 .bottom-tabs__icon {

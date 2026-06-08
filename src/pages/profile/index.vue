@@ -26,7 +26,7 @@
       <button class="button" @click="goToWallet">查看钱包流水</button>
     </view>
 
-    <view class="card">
+    <view v-if="APP_CONFIG.showDevTools" class="card">
       <text class="section-title">测试页面</text>
       <text class="hint">用于验证 COS 图片直传、压缩阈值和上传后图片展示。</text>
       <button class="button" @click="goToImageUploadTest">图片上传测试</button>
@@ -42,6 +42,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue';
 import AppShell from '@/components/app-shell.vue';
+import { APP_CONFIG } from '@/config/app';
 import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
 import { authApi, imageApi, orderApi } from '@/services/api';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';

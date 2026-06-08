@@ -266,12 +266,14 @@ function readResponseHeader(header: unknown, name: string): string | null {
 }
 
 function inferImageMime(localPath: string): string | null {
-  const cleanPath = localPath.split('?')[0]?.toLowerCase() ?? '';
-  if (cleanPath.endsWith('.jpg') || cleanPath.endsWith('.jpeg')) return 'image/jpeg';
-  if (cleanPath.endsWith('.png')) return 'image/png';
-  if (cleanPath.endsWith('.webp')) return 'image/webp';
-  if (cleanPath.endsWith('.gif')) return 'image/gif';
-  return 'image/jpeg';
+  const pathWithoutQuery = (localPath.split('?')[0] ?? '').split('#')[0] ?? '';
+  const fileName = pathWithoutQuery.split('/').pop()?.toLowerCase() ?? '';
+  const extension = fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.') + 1) : '';
+  if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg';
+  if (extension === 'png') return 'image/png';
+  if (extension === 'webp') return 'image/webp';
+  if (extension === 'gif') return 'image/gif';
+  return null;
 }
 
 function formatBytes(bytes: number): string {

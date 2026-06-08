@@ -112,6 +112,7 @@ const step = ref<'login' | 'profile'>('login');
 const nicknameInput = ref('');
 const selectedAvatarUrl = ref('');
 const pendingSession = ref<AuthSession | null>(null);
+const pendingLoginMethod = ref<'wechat' | 'dev'>('wechat');
 const isAgreementChecked = ref(false);
 const isSubmitting = ref(false);
 const lastError = ref('');
@@ -176,12 +177,13 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
   };
 };
 
-const finishLogin = (session: AuthSession): void => {
+const finishLogin = (session: AuthSession, loginMethod: 'wechat' | 'dev' = 'wechat'): void => {
   setUserSession({
     user: session.user,
     token: session.jwt,
   });
-  showToast(session.role === 'guest' ? '微信登录成功，请完成农大邮箱认证' : '微信登录成功');
+  const prefix = loginMethod === 'dev' ? '开发测试登录成功' : '微信登录成功';
+  showToast(session.role === 'guest' ? `${prefix}，请完成农大邮箱认证` : prefix);
   const redirect = getRedirectParam();
   if (session.role === 'guest') {
     void uni.redirectTo({
@@ -196,6 +198,9 @@ const handleDevLogin = async (): Promise<void> => {
   if (isSubmitting.value) {
     return;
   }
+  // Intentionally skip the agreement checkbox check — this is a dev-only
+  // tool, not a real user login flow. Production builds exclude this code
+  // entirely via APP_CONFIG.showDevLogin tree-shaking.
   lastError.value = '';
   const userId = Number(devUserId.value);
   if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -208,6 +213,7 @@ const handleDevLogin = async (): Promise<void> => {
     const response = await authApi.loginWithDevIdentity(userId);
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
+      pendingLoginMethod.value = 'dev';
       nicknameInput.value = isUsableNickname(response.data.user.nickname)
         ? response.data.user.nickname
         : '';
@@ -220,7 +226,7 @@ const handleDevLogin = async (): Promise<void> => {
       user: response.data.user,
       token: response.data.jwt,
     });
-    finishLogin(response.data);
+    finishLogin(response.data, 'dev');
   } catch (error) {
     const code = error instanceof Error ? error.message : 'network_error';
     if (code === 'not_found') {
@@ -254,6 +260,7 @@ const handleWechatLogin = async (): Promise<void> => {
     const response = await authApi.loginWithWechat(code);
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
+      pendingLoginMethod.value = 'wechat';
       nicknameInput.value = isUsableNickname(response.data.user.nickname)
         ? response.data.user.nickname
         : '';
@@ -302,7 +309,7 @@ const handleProfileSubmit = async (): Promise<void> => {
     );
     const finalSession = await syncProfileInput(sessionWithProfile, nicknameInput.value);
     pendingSession.value = null;
-    finishLogin(finalSession);
+    finishLogin(finalSession, pendingLoginMethod.value);
   } catch {
     lastError.value = '资料保存失败，请稍后重试';
     showToast(lastError.value, 'warning');

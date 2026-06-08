@@ -47,6 +47,7 @@ import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
+import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
 import type { OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
@@ -79,6 +80,7 @@ const goTo = (url: string): void => {
 };
 
 onMounted(() => {
+  if (!ensureVerifiedUser(undefined, { replace: true })) return;
   role.value = resolveRole();
   void fetchOrders();
 });

@@ -1,4 +1,5 @@
 export type UserRole = 'buyer' | 'seller' | 'admin';
+export type UserAuthRole = 'guest' | 'user';
 export type UserStatus = 'active' | 'banned';
 export type ItemStatus =
   | 'pending_review'
@@ -33,6 +34,7 @@ export type UserProfile = {
   avatar: string;
   contact: string;
   roles: UserRole[];
+  auth_role?: UserAuthRole;
   status: UserStatus;
   created_at: number;
 };
@@ -157,6 +159,14 @@ export type AuthSession = {
   jwt: string;
   expires_in: number;
   user: UserProfile;
+  is_new_user?: boolean;
+  role?: UserAuthRole;
+};
+
+export type UserProfileUpdatePayload = {
+  nickname: string;
+  avatar?: string;
+  contact: string;
 };
 
 export type AdminSession = {

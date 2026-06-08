@@ -83,6 +83,7 @@ import { onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
+import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
 import type { OrderDetail, OrderId } from '@/types/models';
@@ -148,6 +149,7 @@ const handleCancelOrder = async (): Promise<void> => {
 };
 
 onMounted(() => {
+  if (!ensureVerifiedUser(undefined, { replace: true })) return;
   void fetchOrder();
 });
 </script>

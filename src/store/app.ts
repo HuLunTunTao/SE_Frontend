@@ -25,11 +25,36 @@ const appState = reactive<AppState>({
   toast: null,
 });
 
+const USER_SESSION_STORAGE_KEY = 'swe_user_session';
+
 export const useAppStore = (): AppState => appState;
 
 export const setUserSession = (payload: { user: UserProfile; token: string }): void => {
   appState.user = payload.user;
   appState.token = payload.token;
+  uni.setStorageSync(USER_SESSION_STORAGE_KEY, payload);
+};
+
+export const restoreUserSession = (): void => {
+  const session = uni.getStorageSync(USER_SESSION_STORAGE_KEY) as
+    | { user?: UserProfile; token?: string }
+    | ''
+    | null;
+  if (
+    session &&
+    typeof session === 'object' &&
+    session.user !== undefined &&
+    typeof session.token === 'string'
+  ) {
+    appState.user = session.user;
+    appState.token = session.token;
+  }
+};
+
+export const clearUserSession = (): void => {
+  appState.user = null;
+  appState.token = '';
+  uni.removeStorageSync(USER_SESSION_STORAGE_KEY);
 };
 
 export const setAdminSession = (payload: { admin: AdminProfile; token: string }): void => {

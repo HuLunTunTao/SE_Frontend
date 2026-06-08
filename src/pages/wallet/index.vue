@@ -18,6 +18,7 @@
 import { onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
+import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
 
 const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
@@ -33,6 +34,7 @@ const fetchWallet = async (): Promise<void> => {
 };
 
 onMounted(() => {
+  if (!ensureVerifiedUser(undefined, { replace: true })) return;
   void fetchWallet();
 });
 </script>

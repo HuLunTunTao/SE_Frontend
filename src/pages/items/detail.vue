@@ -25,6 +25,7 @@ import { computed, onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
+import { ensureVerifiedUser } from '@/services/authGuard';
 import { itemApi, orderApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
 import type { ItemDetail, ItemId } from '@/types/models';
@@ -58,6 +59,7 @@ const buyButtonText = computed(() => {
 
 const handleBuy = async (): Promise<void> => {
   if (!item.value) return;
+  if (!ensureVerifiedUser()) return;
   const [error, response] = await orderApi.createOrder(item.value.item_id);
   if (error) {
     const code = error.message;

@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import { onLaunch } from '@dcloudio/uni-app';
-import { authApi } from '@/services/mockApi';
-import { setUserSession } from '@/store/app';
+import { installAuthNavigationGuard } from '@/services/authGuard';
+import { restoreUserSession } from '@/store/app';
 
 onLaunch(() => {
-  void (async () => {
-    const response = await authApi.getProfile();
-    setUserSession({
-      user: response.data,
-      token: `jwt_${response.data.user_id}`,
-    });
-  })();
+  restoreUserSession();
+  installAuthNavigationGuard();
 });
 </script>
 <style lang="scss">

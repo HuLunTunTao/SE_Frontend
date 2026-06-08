@@ -136,6 +136,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { categoryOptions } from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
+import { ensureVerifiedUser } from '@/services/authGuard';
 import { getLocationCandidates, searchLocationCandidates } from '@/services/location';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { itemApi } from '@/services/mockApi';
@@ -291,6 +292,7 @@ const handleSubmit = async (): Promise<void> => {
 };
 
 onMounted(() => {
+  if (!ensureVerifiedUser(undefined, { replace: true })) return;
   const itemId = getItemId();
   if (itemId) {
     void hydrateForm(itemId);

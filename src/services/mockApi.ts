@@ -32,6 +32,7 @@ import type {
   PasswordLoginPayload,
   SmsLoginPayload,
   UserProfile,
+  UserProfileUpdatePayload,
   UserStatus,
 } from '@/types/models';
 import { buildRequestId, toUnixTimestamp } from '@/utils/format';
@@ -132,19 +133,58 @@ export const authApi = {
       '登录成功',
     );
   },
+  async sendEmailCode(
+    email: string,
+  ): Promise<ApiResponse<{ email: string; cooldown_seconds: number; expires_in: number }>> {
+    await delay();
+    return buildResponse({ email, cooldown_seconds: 60, expires_in: 600 }, '验证码已发送');
+  },
+  async verifyEmailCode(
+    email: string,
+    code: string,
+  ): Promise<
+    ApiResponse<{
+      jwt: string;
+      expires_in: number;
+      user_id: string;
+      role: 'user';
+      email: string;
+      email_verified_at: number;
+    }>
+  > {
+    await delay();
+    if (!/^\d{6}$/.test(code)) {
+      throw new Error('conflict');
+    }
+    const activeUser = mockUsers[0];
+    activeUser.auth_role = 'user';
+    return buildResponse(
+      {
+        jwt: `jwt_verified_${activeUser.user_id}`,
+        expires_in: 7200,
+        user_id: activeUser.user_id,
+        role: 'user',
+        email,
+        email_verified_at: toUnixTimestamp(),
+      },
+      '邮箱已验证',
+    );
+  },
   async getProfile(): Promise<ApiResponse<UserProfile>> {
     await delay();
     return buildResponse(getCurrentUser());
   },
-  async updateProfile(payload: {
-    nickname: string;
-    contact: string;
-  }): Promise<ApiResponse<UserProfile>> {
+  async updateProfile(payload: UserProfileUpdatePayload): Promise<ApiResponse<UserProfile>> {
     await delay();
     const target = getCurrentUser();
     target.nickname = payload.nickname;
+    target.avatar = payload.avatar ?? target.avatar;
     target.contact = payload.contact;
     return buildResponse(target, '资料已更新');
+  },
+  async logout(): Promise<ApiResponse<{ success: boolean }>> {
+    await delay();
+    return buildResponse({ success: true }, '已退出登录');
   },
 };
 

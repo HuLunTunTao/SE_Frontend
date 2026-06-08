@@ -44,6 +44,7 @@ import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
+import { ensureVerifiedUser } from '@/services/authGuard';
 import { itemApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
 import type { ItemId, ItemSummary } from '@/types/models';
@@ -73,6 +74,7 @@ const handleOffShelf = async (itemId: ItemId): Promise<void> => {
 };
 
 onMounted(() => {
+  if (!ensureVerifiedUser(undefined, { replace: true })) return;
   void fetchItems();
 });
 </script>

@@ -161,6 +161,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { categoryOptions, itemStatusLabelMap } from '@/constants/options';
+import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
 import { itemApi } from '@/services/mockApi';
 import { showToast, useAppStore } from '@/store/app';
 import type { ItemSummary } from '@/types/models';
@@ -295,7 +296,20 @@ const toggleMoreFilter = (value: MoreFilter): void => {
     : [...selectedMoreFilters.value, value];
 };
 
+const requiresVerifiedUser = (url: string): boolean =>
+  url.startsWith('/pages/seller/') ||
+  url.startsWith('/pages/orders/') ||
+  url.startsWith('/pages/wallet/');
+
+const requiresLoggedIn = (url: string): boolean => url.startsWith('/pages/profile/');
+
 const goTo = (url: string): void => {
+  if (requiresVerifiedUser(url) && !ensureVerifiedUser(url)) {
+    return;
+  }
+  if (requiresLoggedIn(url) && !ensureLoggedIn(url)) {
+    return;
+  }
   void uni.navigateTo({ url });
 };
 

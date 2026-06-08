@@ -47,7 +47,7 @@ const configMap: Record<AppEnv, RawAppConfig> = {
     apiBaseUrl: 'https://swe.hltt.online/api/v1',
     useMockApi: false,
     showDevLogin: false,
-    showDevTools: false,
+    showDevTools: true,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,
   },
 };

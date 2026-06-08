@@ -165,7 +165,7 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
     nickname: normalizeNickname(nickname),
     contact: session.user.contact,
   };
-  if (shouldUploadImagePath(selectedAvatarUrl.value)) {
+  if (session.user.auth_role !== 'guest' && shouldUploadImagePath(selectedAvatarUrl.value)) {
     const avatarResponse = await imageApi.uploadImage(selectedAvatarUrl.value);
     updatePayload.avatar_image_id = avatarResponse.data.image_id;
   }

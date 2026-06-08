@@ -308,9 +308,9 @@ const buildQuery = (params: Record<string, string | number | null>): string => {
   if (entries.length === 0) {
     return '';
   }
-  const search = new URLSearchParams(
-    entries.map(([key, value]) => [key, String(value)]),
-  ).toString();
+  const search = entries
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&');
   return `?${search}`;
 };
 

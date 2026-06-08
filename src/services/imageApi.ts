@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { useAppStore } from '@/store/app';
+import { request } from '@/services/request';
 import type { ApiResponse } from '@/types/api';
 import type { ImageId } from '@/types/models';
 
@@ -12,60 +12,137 @@ export type UploadedImage = {
   size: number;
 };
 
+export type ImageUploadDiagnostics = {
+  originalPath: string;
+  preparedPath: string;
+  mime: string;
+  originalSize: number;
+  preparedSize: number;
+  wasCompressed: boolean;
+};
+
+export type ImageUploadWithDiagnostics = {
+  response: ApiResponse<UploadedImage>;
+  diagnostics: ImageUploadDiagnostics;
+};
+
+type UploadPolicy = {
+  upload_url: string;
+  method: 'POST';
+  storage_key: string;
+  form_fields: Record<string, string>;
+  expires_at: string;
+};
+
 export const uploadImage = async (localPath: string): Promise<ApiResponse<UploadedImage>> => {
-  const preparedPath = await prepareImageForUpload(localPath);
+  return (await uploadImageWithDiagnostics(localPath)).response;
+};
+
+export const uploadImageWithDiagnostics = async (
+  localPath: string,
+): Promise<ImageUploadWithDiagnostics> => {
+  const prepared = await prepareImageForUpload(localPath);
 
   if (APP_CONFIG.useMockApi) {
     return {
-      code: 200,
-      message: '上传成功',
-      request_id: `mock_upload_${Date.now().toString()}`,
-      data: {
-        image_id: Date.now() as ImageId,
-        url: preparedPath,
-        mime: 'image/mock',
-        size: 0,
+      diagnostics: prepared,
+      response: {
+        code: 200,
+        message: '上传成功',
+        request_id: `mock_upload_${Date.now().toString()}`,
+        data: {
+          image_id: Date.now() as ImageId,
+          url: prepared.preparedPath,
+          mime: prepared.mime,
+          size: prepared.preparedSize,
+        },
       },
     };
   }
 
-  const token = useAppStore().token;
-  return await new Promise<ApiResponse<UploadedImage>>((resolve, reject) => {
+  const policy = await createUploadPolicy(prepared.mime, prepared.preparedSize);
+  const etag = await uploadPreparedImageToCos(policy, prepared.preparedPath);
+  const response = await confirmUploadedImage(policy.storage_key, etag);
+  return { response, diagnostics: prepared };
+};
+
+export const getImageUploadStrategy = (): typeof IMAGE_UPLOAD_CONFIG => IMAGE_UPLOAD_CONFIG;
+
+async function createUploadPolicy(mime: string, size: number): Promise<UploadPolicy> {
+  try {
+    const response = await request<UploadPolicy>({
+      url: '/image/upload-policy',
+      method: 'POST',
+      data: { mime, size },
+    });
+    return response.data;
+  } catch (err) {
+    showImageFailureModal('上传授权失败', resolveUploadErrorMessage((err as Error).message));
+    throw err;
+  }
+}
+
+async function uploadPreparedImageToCos(
+  policy: UploadPolicy,
+  filePath: string,
+): Promise<string | null> {
+  return await new Promise<string | null>((resolve, reject) => {
     uni.uploadFile({
-      url: `${APP_CONFIG.apiBaseUrl}/image/upload`,
-      filePath: preparedPath,
+      url: policy.upload_url,
+      filePath,
       name: 'file',
-      header: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      formData: policy.form_fields,
       success: (response) => {
-        let body: Partial<ApiResponse<UploadedImage>>;
-        try {
-          body = JSON.parse(response.data) as Partial<ApiResponse<UploadedImage>>;
-        } catch {
-          showImageFailureModal('图片上传失败', '服务端返回异常，请稍后重试。');
-          reject(new Error('network_error'));
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          showImageFailureModal('COS 上传失败', resolveCosUploadErrorMessage(response.statusCode));
+          reject(new Error('cos_upload_failed'));
           return;
         }
-        if (response.statusCode < 200 || response.statusCode >= 300 || body.code !== 200) {
-          showImageFailureModal('图片上传失败', resolveUploadErrorMessage(body.message));
-          reject(new Error(typeof body.message === 'string' ? body.message : 'network_error'));
-          return;
-        }
-        resolve(body as ApiResponse<UploadedImage>);
+        resolve(readResponseHeader(response.header, 'etag'));
       },
       fail: () => {
-        showImageFailureModal('图片上传失败', '网络异常，请检查网络后重试。');
-        reject(new Error('network_error'));
+        showImageFailureModal('COS 上传失败', '网络异常或对象存储跨域配置不正确，请检查后重试。');
+        reject(new Error('cos_upload_failed'));
       },
     });
   });
-};
+}
 
-async function prepareImageForUpload(localPath: string): Promise<string> {
+async function confirmUploadedImage(
+  storageKey: string,
+  etag: string | null,
+): Promise<ApiResponse<UploadedImage>> {
+  try {
+    return await request<UploadedImage>({
+      url: '/image/confirm',
+      method: 'POST',
+      data: {
+        storage_key: storageKey,
+        ...(etag === null ? {} : { etag }),
+      },
+    });
+  } catch (err) {
+    showImageFailureModal('图片确认失败', resolveUploadErrorMessage((err as Error).message));
+    throw err;
+  }
+}
+
+async function prepareImageForUpload(localPath: string): Promise<ImageUploadDiagnostics> {
+  const mime = inferImageMime(localPath);
+  if (mime === null) {
+    showImageFailureModal('图片格式不支持', '请上传 JPEG、PNG、WebP 或 GIF 图片。');
+    throw new Error('unsupported_media_type');
+  }
   const originalSize = await getLocalFileSize(localPath);
   if (originalSize <= IMAGE_UPLOAD_CONFIG.directUploadMaxBytes) {
-    return localPath;
+    return {
+      originalPath: localPath,
+      preparedPath: localPath,
+      mime,
+      originalSize,
+      preparedSize: originalSize,
+      wasCompressed: false,
+    };
   }
 
   if (originalSize > IMAGE_UPLOAD_CONFIG.compressInputMaxBytes) {
@@ -85,7 +162,14 @@ async function prepareImageForUpload(localPath: string): Promise<string> {
     );
     throw new Error('image_compressed_too_large');
   }
-  return compressedPath;
+  return {
+    originalPath: localPath,
+    preparedPath: compressedPath,
+    mime,
+    originalSize,
+    preparedSize: compressedSize,
+    wasCompressed: true,
+  };
 }
 
 async function compressToAllowedSize(localPath: string): Promise<string> {
@@ -158,6 +242,36 @@ function resolveUploadErrorMessage(message: unknown): string {
     return '当前账号暂不能上传图片。';
   }
   return '请稍后重试。';
+}
+
+function resolveCosUploadErrorMessage(statusCode: number): string {
+  if (statusCode === 403) {
+    return '对象存储拒绝上传，可能是图片超过后端策略限制或签名已过期。';
+  }
+  return `对象存储返回 ${String(statusCode)}，请稍后重试。`;
+}
+
+function readResponseHeader(header: unknown, name: string): string | null {
+  if (typeof header !== 'object' || header === null) {
+    return null;
+  }
+  const headers = header as Record<string, unknown>;
+  const target = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === target && typeof value === 'string') {
+      return value;
+    }
+  }
+  return null;
+}
+
+function inferImageMime(localPath: string): string | null {
+  const cleanPath = localPath.split('?')[0]?.toLowerCase() ?? '';
+  if (cleanPath.endsWith('.jpg') || cleanPath.endsWith('.jpeg')) return 'image/jpeg';
+  if (cleanPath.endsWith('.png')) return 'image/png';
+  if (cleanPath.endsWith('.webp')) return 'image/webp';
+  if (cleanPath.endsWith('.gif')) return 'image/gif';
+  return 'image/jpeg';
 }
 
 function formatBytes(bytes: number): string {

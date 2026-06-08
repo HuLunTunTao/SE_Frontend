@@ -65,6 +65,12 @@
       "style": {
         "navigationBarTitleText": "模拟钱包"
       }
+    },
+    {
+      "path": "pages/dev/image-upload-test",
+      "style": {
+        "navigationBarTitleText": "图片上传测试"
+      }
     }
   ],
   "globalStyle": {

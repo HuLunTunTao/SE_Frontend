@@ -27,6 +27,12 @@
     </view>
 
     <view class="card">
+      <text class="section-title">测试页面</text>
+      <text class="hint">用于验证 COS 图片直传、压缩阈值和上传后图片展示。</text>
+      <button class="button" @click="goToImageUploadTest">图片上传测试</button>
+    </view>
+
+    <view class="card">
       <text class="section-title">账号</text>
       <button class="button logout-button" @click="handleLogout">退出登录</button>
     </view>
@@ -107,6 +113,11 @@ const handleSave = async (): Promise<void> => {
 const goToWallet = (): void => {
   if (!ensureVerifiedUser()) return;
   void uni.navigateTo({ url: '/pages/wallet/index' });
+};
+
+const goToImageUploadTest = (): void => {
+  if (!ensureVerifiedUser()) return;
+  void uni.navigateTo({ url: '/pages/dev/image-upload-test' });
 };
 
 const handleLogout = async (): Promise<void> => {

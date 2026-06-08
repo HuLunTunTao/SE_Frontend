@@ -1,6 +1,7 @@
 import { APP_CONFIG } from '@/config/app';
 import * as mock from '@/services/mockApi';
 import * as real from '@/services/realApi';
+import { uploadImage } from '@/services/imageApi';
 
 export const authApi = {
   loginWithWechat: APP_CONFIG.useMockApi
@@ -21,6 +22,9 @@ export const authApi = {
   updateProfile: APP_CONFIG.useMockApi ? mock.authApi.updateProfile : real.authApi.updateProfile,
   logout: APP_CONFIG.useMockApi ? mock.authApi.logout : real.authApi.logout,
 };
-export const itemApi = mock.itemApi;
+export const itemApi = APP_CONFIG.useMockApi ? mock.itemApi : real.itemApi;
+export const imageApi = {
+  uploadImage,
+};
 export const orderApi = mock.orderApi;
 export const adminApi = mock.adminApi;

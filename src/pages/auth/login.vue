@@ -100,9 +100,9 @@ import { computed, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
-import { authApi } from '@/services/api';
+import { authApi, imageApi } from '@/services/api';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
-import type { AuthSession } from '@/types/models';
+import type { AuthSession, ImageId } from '@/types/models';
 
 const DEFAULT_WECHAT_NICKNAMES = new Set(['微信用户', '微信用户1', '微信用户2']);
 
@@ -125,6 +125,9 @@ const isUsableNickname = (value: string): boolean => {
   const nickname = normalizeNickname(value);
   return nickname.length > 0 && !DEFAULT_WECHAT_NICKNAMES.has(nickname);
 };
+
+const shouldUploadImagePath = (value: string): boolean =>
+  value.length > 0 && !/^https?:\/\//i.test(value);
 
 const getWechatLoginCode = async (): Promise<string> => {
   const loginResult = await uni.login({ provider: 'weixin' });
@@ -158,19 +161,20 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
     user: session.user,
     token: session.jwt,
   });
-  const updatePayload: { nickname: string; avatar?: string; contact: string } = {
+  const updatePayload: { nickname: string; avatar_image_id?: ImageId; contact: string } = {
     nickname: normalizeNickname(nickname),
     contact: session.user.contact,
   };
-  if (session.user.avatar) {
-    updatePayload.avatar = session.user.avatar;
+  if (shouldUploadImagePath(selectedAvatarUrl.value)) {
+    const avatarResponse = await imageApi.uploadImage(selectedAvatarUrl.value);
+    updatePayload.avatar_image_id = avatarResponse.data.image_id;
   }
   const response = await authApi.updateProfile(updatePayload);
   return {
     ...session,
     user: {
       ...response.data,
-      avatar: session.user.avatar,
+      avatar: response.data.avatar || selectedAvatarUrl.value || session.user.avatar,
       auth_role: session.user.auth_role,
       roles: session.user.roles,
     },

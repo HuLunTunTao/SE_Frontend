@@ -2,6 +2,15 @@
   <app-shell title="个人中心" subtitle="完善资料与账号信息">
     <view class="card">
       <text class="section-title">基础资料</text>
+      <button class="avatar-picker" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
+        <image
+          v-if="avatarPreview"
+          class="avatar-picker__image"
+          :src="avatarPreview"
+          mode="aspectFill"
+        />
+        <text v-else class="hint">选择头像</text>
+      </button>
       <input v-model="nickname" class="input" placeholder="昵称" />
       <input v-model="contact" class="input" placeholder="联系方式" />
       <button class="button button--primary" @click="handleSave">保存资料</button>
@@ -28,13 +37,16 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
-import { authApi, orderApi } from '@/services/api';
+import { authApi, imageApi, orderApi } from '@/services/api';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
+import type { ImageId } from '@/types/models';
 
 const store = useAppStore();
 const user = computed(() => store.user);
 const nickname = ref(user.value?.nickname ?? '');
 const contact = ref(user.value?.contact ?? '');
+const avatarPreview = ref(user.value?.avatar ?? '');
+const selectedAvatarPath = ref('');
 
 const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
   null,
@@ -45,6 +57,7 @@ watch(
   (value) => {
     nickname.value = value?.nickname ?? '';
     contact.value = value?.contact ?? '';
+    avatarPreview.value = selectedAvatarPath.value || value?.avatar || '';
   },
   { immediate: true },
 );
@@ -61,17 +74,33 @@ const fetchWallet = async (): Promise<void> => {
   wallet.value = response.data;
 };
 
+const handleChooseAvatar = (event: { detail?: { avatarUrl?: string } }): void => {
+  selectedAvatarPath.value = event.detail?.avatarUrl ?? '';
+  avatarPreview.value = selectedAvatarPath.value || user.value?.avatar || '';
+};
+
+const shouldUploadImagePath = (value: string): boolean =>
+  value.length > 0 && !/^https?:\/\//i.test(value);
+
 const handleSave = async (): Promise<void> => {
   if (!ensureLoggedIn()) return;
-  const updatePayload: { nickname: string; avatar?: string; contact: string } = {
+  const updatePayload: { nickname: string; avatar_image_id?: ImageId; contact: string } = {
     nickname: nickname.value,
     contact: contact.value,
   };
-  if (user.value?.avatar) {
-    updatePayload.avatar = user.value.avatar;
+  if (shouldUploadImagePath(selectedAvatarPath.value)) {
+    const avatarResponse = await imageApi.uploadImage(selectedAvatarPath.value);
+    updatePayload.avatar_image_id = avatarResponse.data.image_id;
   }
   const response = await authApi.updateProfile(updatePayload);
-  setUserSession({ user: response.data, token: store.token });
+  setUserSession({
+    user: {
+      ...response.data,
+      avatar: response.data.avatar || selectedAvatarPath.value || user.value?.avatar || '',
+    },
+    token: store.token,
+  });
+  selectedAvatarPath.value = '';
   showToast('资料已更新');
 };
 
@@ -100,6 +129,25 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.avatar-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 144rpx;
+  height: 144rpx;
+  padding: 0;
+  margin-bottom: 20rpx;
+  overflow: hidden;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 12rpx;
+}
+
+.avatar-picker__image {
+  width: 100%;
+  height: 100%;
+}
+
 .logout-button {
   color: #dc2626;
   border-color: #fecaca;

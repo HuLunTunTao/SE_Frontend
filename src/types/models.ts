@@ -26,6 +26,7 @@ export type UserId = string & { readonly __brand: 'UserId' };
 export type ItemId = string & { readonly __brand: 'ItemId' };
 export type OrderId = string & { readonly __brand: 'OrderId' };
 export type AdminId = string & { readonly __brand: 'AdminId' };
+export type ImageId = number & { readonly __brand: 'ImageId' };
 
 export type UserProfile = {
   user_id: UserId;
@@ -56,6 +57,7 @@ export type ItemSummary = {
 export type ItemDetail = ItemSummary & {
   description: string;
   images: string[];
+  image_ids?: ImageId[];
   contact: string;
   delivery_method: DeliveryMethod;
   shipping_fee_type: ShippingFeeType;
@@ -165,7 +167,7 @@ export type AuthSession = {
 
 export type UserProfileUpdatePayload = {
   nickname: string;
-  avatar?: string;
+  avatar_image_id?: ImageId | null;
   contact: string;
 };
 
@@ -191,13 +193,19 @@ export type ItemForm = {
   condition: string;
   price: number;
   description: string;
-  images: string[];
+  images: ItemFormImage[];
   delivery_method: DeliveryMethod;
   shipping_fee_type: ShippingFeeType;
   location: string;
   latitude: number | null;
   longitude: number | null;
   address_detail: string;
+};
+
+export type ItemFormImage = {
+  image_id: ImageId;
+  url: string;
+  local_path?: string;
 };
 
 export type LocationCandidate = {

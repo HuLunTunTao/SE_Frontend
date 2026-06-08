@@ -16,10 +16,10 @@
         <view class="image-grid">
           <view
             v-for="image in form.images"
-            :key="image"
+            :key="image.image_id"
             class="image-grid__item image-grid__preview"
           >
-            <image class="image-grid__image" mode="aspectFill" :src="image" />
+            <image class="image-grid__image" mode="aspectFill" :src="image.url" />
             <button class="image-grid__remove" @click="removeImage(image)">×</button>
           </view>
           <button
@@ -137,11 +137,17 @@ import AppShell from '@/components/app-shell.vue';
 import { categoryOptions } from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
+import { imageApi, itemApi } from '@/services/api';
 import { getLocationCandidates, searchLocationCandidates } from '@/services/location';
 import { chooseImages, type ImageSource } from '@/services/media';
-import { itemApi } from '@/services/mockApi';
 import { showToast } from '@/store/app';
-import type { ItemForm, ItemId, LocationCandidate, ShippingFeeType } from '@/types/models';
+import type {
+  ItemForm,
+  ItemFormImage,
+  ItemId,
+  LocationCandidate,
+  ShippingFeeType,
+} from '@/types/models';
 
 const MAX_IMAGE_COUNT = 6;
 
@@ -195,7 +201,10 @@ const hydrateForm = async (itemId: ItemId): Promise<void> => {
   form.condition = response.data.condition;
   form.price = response.data.price;
   form.description = response.data.description;
-  form.images = [...response.data.images];
+  form.images = response.data.images.map((url, index) => ({
+    image_id: response.data.image_ids?.[index] ?? ((index + 1) as ItemFormImage['image_id']),
+    url,
+  }));
   form.delivery_method = response.data.delivery_method;
   form.shipping_fee_type = response.data.shipping_fee_type;
   form.location = response.data.location;
@@ -216,11 +225,26 @@ const handleChooseImages = async (source: ImageSource): Promise<void> => {
     showToast(error.message, 'warning');
     return;
   }
-  form.images = [...form.images, ...images].slice(0, MAX_IMAGE_COUNT);
+  for (const imagePath of images) {
+    try {
+      const response = await imageApi.uploadImage(imagePath);
+      form.images = [
+        ...form.images,
+        {
+          image_id: response.data.image_id,
+          url: response.data.url,
+          local_path: imagePath,
+        },
+      ].slice(0, MAX_IMAGE_COUNT);
+    } catch {
+      showToast('图片上传失败，请重试', 'warning');
+      return;
+    }
+  }
 };
 
-const removeImage = (image: string): void => {
-  form.images = form.images.filter((currentImage) => currentImage !== image);
+const removeImage = (image: ItemFormImage): void => {
+  form.images = form.images.filter((currentImage) => currentImage.image_id !== image.image_id);
 };
 
 const handleAiWrite = async (): Promise<void> => {
@@ -265,6 +289,10 @@ const validateForm = (): boolean => {
   }
   if (!form.description.trim()) {
     showToast('请填写商品描述', 'warning');
+    return false;
+  }
+  if (form.images.length === 0) {
+    showToast('请至少上传一张图片', 'warning');
     return false;
   }
   if (Number(priceInput.value || '0') <= 0) {

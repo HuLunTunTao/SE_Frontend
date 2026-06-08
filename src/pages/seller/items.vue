@@ -45,7 +45,7 @@ import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
-import { itemApi } from '@/services/mockApi';
+import { itemApi } from '@/services/api';
 import { showToast } from '@/store/app';
 import type { ItemId, ItemSummary } from '@/types/models';
 import { formatPrice } from '@/utils/format';

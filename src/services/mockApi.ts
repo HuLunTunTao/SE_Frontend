@@ -182,7 +182,9 @@ export const authApi = {
     await delay();
     const target = getCurrentUser();
     target.nickname = payload.nickname;
-    target.avatar = payload.avatar ?? target.avatar;
+    if (payload.avatar_image_id !== undefined && payload.avatar_image_id !== null) {
+      target.avatar = `mock-avatar-${String(payload.avatar_image_id)}`;
+    }
     target.contact = payload.contact;
     return buildResponse(target, '资料已更新');
   },
@@ -229,8 +231,8 @@ export const itemApi = {
       existing.condition = form.condition;
       existing.price = form.price;
       existing.description = form.description;
-      existing.images = form.images;
-      existing.cover = form.images[0] ?? existing.cover;
+      existing.images = form.images.map((image) => image.url);
+      existing.cover = form.images[0]?.url ?? existing.cover;
       existing.delivery_method = form.delivery_method;
       existing.shipping_fee_type = form.shipping_fee_type;
       existing.location = form.location;
@@ -248,8 +250,8 @@ export const itemApi = {
       condition: form.condition,
       price: form.price,
       description: form.description,
-      images: form.images,
-      cover: form.images[0] ?? 'https://dummyimage.com/600x400/cfd9df/ffffff.png&text=ITEM',
+      images: form.images.map((image) => image.url),
+      cover: form.images[0]?.url ?? 'https://dummyimage.com/600x400/cfd9df/ffffff.png&text=ITEM',
       status: 'on_sale',
       review_status: 'pending_review',
       created_at: now,

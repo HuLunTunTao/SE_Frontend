@@ -26,7 +26,7 @@ import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
-import { itemApi, orderApi } from '@/services/mockApi';
+import { itemApi, orderApi } from '@/services/api';
 import { showToast } from '@/store/app';
 import type { ItemDetail, ItemId } from '@/types/models';
 import { formatPrice } from '@/utils/format';

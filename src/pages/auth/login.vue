@@ -127,11 +127,14 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
     user: session.user,
     token: session.jwt,
   });
-  const response = await authApi.updateProfile({
+  const updatePayload: { nickname: string; avatar?: string; contact: string } = {
     nickname: normalizeNickname(nickname),
-    avatar: '',
     contact: session.user.contact,
-  });
+  };
+  if (session.user.avatar) {
+    updatePayload.avatar = session.user.avatar;
+  }
+  const response = await authApi.updateProfile(updatePayload);
   return {
     ...session,
     user: {
@@ -173,10 +176,6 @@ const handleWechatLogin = async (): Promise<void> => {
   try {
     const code = await getWechatLoginCode();
     const response = await authApi.loginWithWechat(code);
-    setUserSession({
-      user: response.data.user,
-      token: response.data.jwt,
-    });
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
       nicknameInput.value = isUsableNickname(response.data.user.nickname)
@@ -187,6 +186,10 @@ const handleWechatLogin = async (): Promise<void> => {
       showToast('微信登录成功，请完善资料');
       return;
     }
+    setUserSession({
+      user: response.data.user,
+      token: response.data.jwt,
+    });
     finishLogin(response.data);
   } catch (error) {
     const code = error instanceof Error ? error.message : 'network_error';

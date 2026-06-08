@@ -1,4 +1,3 @@
-import { APP_CONFIG } from '@/config/app';
 import { showToast, useAppStore } from '@/store/app';
 
 type AuthRedirectOptions = {
@@ -83,10 +82,7 @@ export const ensureVerifiedUser = (
   if (!ensureLoggedIn(redirectUrl, options)) {
     return false;
   }
-  if (
-    store.user?.auth_role === 'user' ||
-    (APP_CONFIG.useMockApi && store.user?.auth_role === undefined)
-  ) {
+  if (store.user?.auth_role === 'user') {
     return true;
   }
   showToast('请先完成邮箱认证', 'warning');

@@ -63,11 +63,14 @@ const fetchWallet = async (): Promise<void> => {
 
 const handleSave = async (): Promise<void> => {
   if (!ensureLoggedIn()) return;
-  const response = await authApi.updateProfile({
+  const updatePayload: { nickname: string; avatar?: string; contact: string } = {
     nickname: nickname.value,
-    avatar: user.value?.avatar ?? '',
     contact: contact.value,
-  });
+  };
+  if (user.value?.avatar) {
+    updatePayload.avatar = user.value.avatar;
+  }
+  const response = await authApi.updateProfile(updatePayload);
   setUserSession({ user: response.data, token: store.token });
   showToast('资料已更新');
 };

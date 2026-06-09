@@ -95,7 +95,15 @@ const mockAppeals: VerificationAppeal[] = [];
 const getMockImageUrl = (imageId: ImageId): string =>
   `https://dummyimage.com/640x420/e0f2fe/075985.png&text=appeal-${String(imageId)}`;
 
-const MOCK_ALLOWED_EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@cau\.edu\.cn$/i;
+const getMockEmailAddressError = (email: string): string | null => {
+  const normalized = email.trim().toLowerCase();
+  if (normalized.length === 0) return 'email_required';
+  const atIndex = normalized.lastIndexOf('@');
+  if (atIndex <= 0 || normalized.slice(atIndex + 1) !== 'cau.edu.cn') {
+    return 'email_domain_not_allowed';
+  }
+  return null;
+};
 
 export const authApi = {
   async loginWithWechat(code: string): Promise<ApiResponse<AuthSession>> {
@@ -151,8 +159,9 @@ export const authApi = {
     email: string,
   ): Promise<ApiResponse<{ email: string; cooldown_seconds: number; expires_in: number }>> {
     await delay();
-    if (!MOCK_ALLOWED_EMAIL_PATTERN.test(email.trim())) {
-      throw new Error('invalid_params');
+    const addressError = getMockEmailAddressError(email);
+    if (addressError !== null) {
+      throw new Error(addressError);
     }
     return buildResponse({ email, cooldown_seconds: 60, expires_in: 600 }, '验证码已发送');
   },
@@ -296,7 +305,7 @@ export const appealApi = {
     evidence_image_ids: ImageId[];
   }): Promise<ApiResponse<VerificationAppealSubmitted>> {
     await delay();
-    if (!/@cau\.edu\.cn$/i.test(payload.email) || MOCK_ALLOWED_EMAIL_PATTERN.test(payload.email)) {
+    if (getMockEmailAddressError(payload.email) !== null) {
       throw new Error('invalid_params');
     }
     if (payload.description.trim().length < 10 || payload.evidence_image_ids.length === 0) {

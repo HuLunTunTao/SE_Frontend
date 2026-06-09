@@ -65,8 +65,8 @@ const removeImage = (index: number): void => {
 };
 
 const validate = (): boolean => {
-  if (!isCauEmailDomain(email.value)) {
-    showToast('请使用农大邮箱', 'warning');
+  if (email.value.trim().length === 0) {
+    showToast('请输入申诉邮箱', 'warning');
     return false;
   }
   const textLength = description.value.trim().length;
@@ -79,15 +79,6 @@ const validate = (): boolean => {
     return false;
   }
   return true;
-};
-
-const isCauEmailDomain = (value: string): boolean => {
-  const normalized = value.trim().toLowerCase();
-  const atIndex = normalized.lastIndexOf('@');
-  if (atIndex <= 0 || atIndex === normalized.length - 1) {
-    return false;
-  }
-  return normalized.slice(atIndex + 1) === 'cau.edu.cn';
 };
 
 const submit = async (): Promise<void> => {

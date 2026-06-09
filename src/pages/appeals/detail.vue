@@ -18,7 +18,7 @@
         />
       </view>
       <view v-if="appeal.admin_note" class="note">
-        <text class="hint">管理员备注</text>
+        <text class="hint">{{ appeal.status === 'rejected' ? '驳回原因' : '管理员备注' }}</text>
         <text class="body-text">{{ appeal.admin_note }}</text>
       </view>
       <button v-if="appeal.status === 'rejected'" class="button" @click="resubmit">重新提交</button>

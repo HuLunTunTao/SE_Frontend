@@ -2,7 +2,10 @@
   <app-shell title="邮箱认证" subtitle="完成校内身份认证后即可发布和交易">
     <view class="card">
       <text class="section-title">农大邮箱</text>
-      <input v-model="email" class="input" placeholder="请输入 @cau.edu.cn 邮箱" />
+      <text class="hint verification-notice">
+        仅支持“学工号@cau.edu.cn”，不能使用姓名、昵称等别名邮箱。
+      </text>
+      <input v-model="email" class="input" placeholder="请输入学工号@cau.edu.cn" />
       <view class="sms-input">
         <input
           v-model="code"
@@ -22,7 +25,11 @@
       >
         {{ isVerifying ? '认证中...' : '完成认证' }}
       </button>
-      <button v-if="showAppealButton" class="button" @click="goToAppeal">提交邮箱异常申诉</button>
+      <view class="appeal-actions">
+        <button class="button" @click="goToAppeal">提交邮箱异常申诉</button>
+        <button class="button" @click="goToAppealProgress">查看申诉进度</button>
+      </view>
+      <text v-if="latestAppealStatus" class="hint">最近申诉：{{ latestAppealStatus }}</text>
       <text class="hint">认证成功后，账号将从游客升级为认证用户。</text>
     </view>
   </app-shell>
@@ -32,9 +39,10 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { getRedirectParam } from '@/services/authGuard';
-import { authApi } from '@/services/api';
+import { appealApi, authApi } from '@/services/api';
 import { navigate, replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
+import type { VerificationAppeal } from '@/types/models';
 
 const CODE_PATTERN = /^\d{6}$/;
 
@@ -43,7 +51,7 @@ const email = ref('');
 const code = ref('');
 const isSending = ref(false);
 const isVerifying = ref(false);
-const showAppealButton = ref(false);
+const latestAppeal = ref<VerificationAppeal | null>(null);
 const countdown = ref(0);
 let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -67,42 +75,31 @@ const startCountdown = (seconds: number): void => {
   }, 1000);
 };
 
-const validateEmail = (): boolean => {
-  if (!isCauEmailDomain(email.value)) {
-    showAppealButton.value = false;
-    showToast('请输入农大邮箱', 'warning');
-    return false;
-  }
-  return true;
-};
-
 const appealUrl = computed(() => {
   const redirect = encodeURIComponent(getRedirectParam());
   const appealEmail = encodeURIComponent(email.value.trim());
   return `/pages/appeals/create?email=${appealEmail}&redirect=${redirect}`;
 });
 
+const latestAppealStatus = computed(() => {
+  if (latestAppeal.value?.status === 'pending') return '待审核';
+  if (latestAppeal.value?.status === 'approved') return '已通过';
+  if (latestAppeal.value?.status === 'rejected') return '已驳回';
+  return '';
+});
+
 const sendCode = async (): Promise<void> => {
-  if (!validateEmail() || isSending.value || countdown.value > 0) {
+  if (isSending.value || countdown.value > 0) {
     return;
   }
   isSending.value = true;
-  showAppealButton.value = false;
   try {
     const response = await authApi.sendEmailCode(email.value);
     startCountdown(response.data.cooldown_seconds || 60);
     showToast('验证码已发送');
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
-    if (message === 'invalid_params' && isCauEmailDomain(email.value)) {
-      showAppealButton.value = true;
-      showToast('邮箱格式暂不能自动验证，可提交申诉', 'warning');
-      return;
-    }
-    showToast(
-      message === 'conflict' ? '该邮箱已被绑定或请求过于频繁' : '验证码发送失败',
-      'warning',
-    );
+    showToast(resolveEmailErrorMessage(message, '验证码发送失败'), 'warning');
   } finally {
     isSending.value = false;
   }
@@ -112,19 +109,35 @@ const goToAppeal = (): void => {
   navigate(appealUrl.value);
 };
 
-const isCauEmailDomain = (value: string): boolean => {
-  const normalized = value.trim().toLowerCase();
-  const atIndex = normalized.lastIndexOf('@');
-  if (atIndex <= 0 || atIndex === normalized.length - 1) {
+const fetchLatestAppeal = async (): Promise<boolean> => {
+  try {
+    const response = await appealApi.getLatestAppeal();
+    latestAppeal.value = response.data;
+    return true;
+  } catch {
+    latestAppeal.value = null;
     return false;
   }
-  return normalized.slice(atIndex + 1) === 'cau.edu.cn';
+};
+
+const goToAppealProgress = async (): Promise<void> => {
+  const loaded = await fetchLatestAppeal();
+  if (!loaded) {
+    showToast('申诉进度加载失败，请稍后重试', 'warning');
+    return;
+  }
+  if (!latestAppeal.value) {
+    showToast('暂无邮箱申诉记录', 'warning');
+    return;
+  }
+  navigate(
+    `/pages/appeals/detail?appeal_id=${encodeURIComponent(
+      String(latestAppeal.value.appeal_id),
+    )}&redirect=${encodeURIComponent(getRedirectParam())}`,
+  );
 };
 
 const verify = async (): Promise<void> => {
-  if (!validateEmail()) {
-    return;
-  }
   if (!CODE_PATTERN.test(code.value)) {
     showToast('请输入 6 位验证码', 'warning');
     return;
@@ -144,10 +157,7 @@ const verify = async (): Promise<void> => {
     replace(getRedirectParam());
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
-    showToast(
-      message === 'not_found' || message === 'conflict' ? '验证码错误或已过期' : '认证失败',
-      'warning',
-    );
+    showToast(resolveEmailErrorMessage(message, '认证失败'), 'warning');
   } finally {
     isVerifying.value = false;
   }
@@ -160,7 +170,9 @@ onMounted(() => {
   }
   if (store.user.auth_role !== 'guest') {
     replace(getRedirectParam());
+    return;
   }
+  void fetchLatestAppeal();
 });
 
 onUnmounted(() => {
@@ -168,4 +180,31 @@ onUnmounted(() => {
     clearInterval(timer);
   }
 });
+
+const resolveEmailErrorMessage = (message: string, fallback: string): string => {
+  const messages: Record<string, string> = {
+    email_required: '请输入学工号邮箱',
+    email_domain_not_allowed: '仅支持学工号@cau.edu.cn，不能使用其他邮箱',
+    email_identity_format_not_allowed: '该邮箱不符合学工号规则，如确为本人邮箱可提交申诉',
+    email_already_verified: '当前账号已完成邮箱认证',
+    email_already_bound: '该邮箱已被其他账号绑定',
+    email_rate_limited: '发送过于频繁，请稍后再试',
+    email_send_failed: '邮件服务发送失败，请稍后重试',
+    not_found: '请先发送验证码',
+    conflict: '验证码错误或已过期',
+    network_error: '网络连接失败，请稍后重试',
+  };
+  return messages[message] ?? fallback;
+};
 </script>
+
+<style scoped>
+.verification-notice {
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.appeal-actions {
+  margin-top: 16rpx;
+}
+</style>

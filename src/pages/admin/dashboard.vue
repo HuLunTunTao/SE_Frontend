@@ -1,240 +1,358 @@
 <template>
-  <app-shell title="管理端" subtitle="用户治理、商品审核、订单关闭">
-    <view v-if="!admin" class="card form">
-      <input v-model="username" class="input" placeholder="管理员账号" />
-      <input v-model="password" class="input" password placeholder="密码" />
-      <button class="button button--primary" @click="handleLogin">管理员登录</button>
+  <admin-shell title="今日待办">
+    <view v-if="loading" class="admin-loading">
+      <text class="admin-loading__text">加载中...</text>
     </view>
 
-    <view v-else>
-      <view class="card">
-        <text class="section-title">欢迎，{{ admin.username }}</text>
-        <text class="hint">最近登录：{{ formatTimestamp(admin.last_login_at) }}</text>
-        <view class="quick-links quick-links--compact">
-          <button class="button" size="mini" @click="handleLogout">退出登录</button>
-        </view>
-      </view>
-
-      <view v-if="overview" class="overview-grid">
-        <view class="card stat-card">
-          <text class="stat-card__value">{{ overview.new_users }}</text>
-          <text class="stat-card__label">用户数</text>
-        </view>
-        <view class="card stat-card">
-          <text class="stat-card__value">{{ overview.new_items }}</text>
-          <text class="stat-card__label">商品数</text>
-        </view>
-        <view class="card stat-card">
-          <text class="stat-card__value">{{ overview.completed_orders }}</text>
-          <text class="stat-card__label">完成订单</text>
-        </view>
-        <view class="card stat-card">
-          <text class="stat-card__value">{{ formatPrice(overview.gmv) }}</text>
-          <text class="stat-card__label">GMV</text>
-        </view>
-      </view>
-
-      <view class="quick-links">
-        <button class="button" size="mini" @click="tab = 'users'">用户治理</button>
-        <button class="button" size="mini" @click="tab = 'items'">商品治理</button>
-        <button class="button" size="mini" @click="tab = 'orders'">订单治理</button>
-      </view>
-
-      <view v-if="tab === 'users'" class="list">
-        <view v-for="user in users" :key="user.user_id" class="card">
-          <view class="item-card__row">
-            <text class="item-card__title">{{ user.username }}</text>
-            <status-tag
-              :label="user.status === 'active' ? '正常' : '封禁'"
-              :tone="user.status === 'active' ? 'success' : 'danger'"
-            />
-          </view>
-          <text class="item-card__meta">{{ formatTimestamp(user.created_at) }}</text>
-          <view class="quick-links quick-links--compact">
-            <button class="button" size="mini" @click="handleToggleUser(user.user_id, user.status)">
-              {{ user.status === 'active' ? '封禁' : '解封' }}
-            </button>
-            <button class="button" size="mini" @click="viewPunishments(user.user_id)">
-              处罚记录
-            </button>
+    <view v-else class="dashboard">
+      <!-- Date range -->
+      <view class="dashboard__range card">
+        <text class="dashboard__range-label">统计区间</text>
+        <view class="dashboard__range-options">
+          <view
+            v-for="opt in rangeOptions"
+            :key="opt.value"
+            class="dashboard__range-opt"
+            :class="{ 'dashboard__range-opt--active': selectedRange === opt.value }"
+            @click="setRange(opt.value)"
+          >
+            <text class="dashboard__range-opt-text">{{ opt.label }}</text>
           </view>
         </view>
       </view>
 
-      <view v-if="tab === 'items'" class="list">
-        <view v-for="item in adminItems" :key="item.item_id" class="card">
-          <view class="item-card__row">
-            <text class="item-card__title">{{ item.name }}</text>
-            <status-tag
-              :label="item.review_status"
-              :tone="
-                item.review_status === 'approved'
-                  ? 'success'
-                  : item.review_status === 'rejected'
-                    ? 'danger'
-                    : 'warning'
-              "
-            />
+      <!-- Overview stats -->
+      <view v-if="overview" class="dashboard__stats">
+        <admin-stat-card :value="overview.new_users" label="新增用户" />
+        <admin-stat-card :value="overview.new_items" label="新增商品" />
+        <admin-stat-card :value="overview.completed_orders" label="完成订单" />
+        <admin-stat-card :value="formatPrice(overview.gmv)" label="GMV" />
+      </view>
+
+      <!-- Pending items -->
+      <view class="dashboard__pending card">
+        <text class="card__title">待处理事项</text>
+        <view class="dashboard__pending-grid">
+          <view class="dashboard__pending-item" @click="goTo('/pages/admin/items/index')">
+            <text class="dashboard__pending-count">{{ pendingCounts.items }}</text>
+            <text class="dashboard__pending-label">待审核商品</text>
+            <text class="dashboard__pending-arrow">进入队列 →</text>
           </view>
-          <text class="item-card__meta"> {{ item.category }} · {{ formatPrice(item.price) }} </text>
-          <view class="quick-links quick-links--compact">
-            <button class="button" size="mini" @click="handleReview(item.item_id, 'approve')">
-              通过
-            </button>
-            <button class="button" size="mini" @click="handleReview(item.item_id, 'reject')">
-              拒绝
-            </button>
-            <button class="button" size="mini" @click="handleOffShelf(item.item_id)">下架</button>
-            <button class="button" size="mini" @click="handleRestore(item.item_id)">恢复</button>
+          <view class="dashboard__pending-item" @click="goTo('/pages/admin/cases/index')">
+            <text class="dashboard__pending-count">{{ pendingCounts.appeals }}</text>
+            <text class="dashboard__pending-label">待处理申诉</text>
+            <text class="dashboard__pending-arrow">进入队列 →</text>
+          </view>
+          <view class="dashboard__pending-item" @click="goTo('/pages/admin/cases/index')">
+            <text class="dashboard__pending-count">{{ pendingCounts.reports }}</text>
+            <text class="dashboard__pending-label">待处理举报</text>
+            <text class="dashboard__pending-arrow">进入队列 →</text>
+          </view>
+          <view class="dashboard__pending-item" @click="goTo('/pages/admin/orders/index')">
+            <text class="dashboard__pending-count">{{ pendingCounts.disputedOrders }}</text>
+            <text class="dashboard__pending-label">争议订单</text>
+            <text class="dashboard__pending-arrow">进入队列 →</text>
           </view>
         </view>
       </view>
 
-      <view v-if="tab === 'orders'" class="list">
-        <view v-for="entry in adminOrders" :key="entry.order_id" class="card">
-          <view class="item-card__row">
-            <text class="item-card__title">{{ entry.item_name }}</text>
-            <status-tag
-              :label="orderStatusLabelMap[entry.status]"
-              :tone="
-                entry.status === 'completed'
-                  ? 'success'
-                  : entry.status === 'closed'
-                    ? 'danger'
-                    : 'warning'
-              "
-            />
-          </view>
-          <text class="item-card__meta">{{ formatPrice(entry.price) }}</text>
-          <button class="button" size="mini" @click="handleCloseOrder(entry.order_id)">
-            关闭订单
-          </button>
+      <!-- Quick links -->
+      <view class="dashboard__quick-links card">
+        <text class="card__title">快速入口</text>
+        <view class="dashboard__links-row">
+          <button class="button" size="mini" @click="goTo('/pages/admin/items/index')">商品审核</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/users/index')">用户检索</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/cases/index')">申诉与争议</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/logs/index')">操作日志</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/admins/index')">管理员</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/analytics/index')">统计分析</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/settings/index')">系统设置</button>
         </view>
       </view>
 
-      <view v-if="punishments.length > 0" class="card">
-        <text class="section-title">处罚记录</text>
-        <view v-for="record in punishments" :key="record.punishment_id" class="list-row">
-          <text>{{ record.reason }}</text>
-          <text>{{ record.duration }} 天</text>
+      <!-- Recent logs -->
+      <view class="dashboard__logs card">
+        <view class="card__header">
+          <text class="card__title">最近操作日志</text>
+          <text class="card__more" @click="goTo('/pages/admin/logs/index')">查看全部 →</text>
+        </view>
+        <admin-empty-state
+          v-if="recentLogs.length === 0"
+          message="暂无操作记录"
+        />
+        <view v-for="log in recentLogs" :key="log.log_id" class="dashboard__log-row">
+          <view class="dashboard__log-main">
+            <text class="dashboard__log-op">{{ log.operation }}</text>
+            <text class="dashboard__log-target">{{ log.target_type }} #{{ log.target_id }}</text>
+          </view>
+          <text class="dashboard__log-time">{{ formatTimestamp(log.created_at) }}</text>
         </view>
       </view>
     </view>
-  </app-shell>
+  </admin-shell>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import AppShell from '@/components/app-shell.vue';
-import StatusTag from '@/components/status-tag.vue';
-import { orderStatusLabelMap } from '@/constants/options';
+import AdminShell from '@/components/admin/admin-shell.vue';
+import AdminStatCard from '@/components/admin/admin-stat-card.vue';
+import AdminEmptyState from '@/components/admin/admin-empty-state.vue';
 import { adminApi } from '@/services/api';
-import { setAdminSession, showToast, useAppStore } from '@/store/app';
+import { restoreAdminSession, useAppStore } from '@/store/app';
 import type {
-  AdminItemSummary,
-  AdminOrderSummary,
+  AdminOperationLog,
   AdminOverview,
-  AdminProfile,
-  AdminPunishment,
-  AdminUserSummary,
-  ItemId,
-  OrderId,
-  UserId,
-  UserStatus,
 } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
 const store = useAppStore();
-const admin = ref<AdminProfile | null>(store.admin);
+const loading = ref(true);
 const overview = ref<AdminOverview | null>(null);
-const users = ref<AdminUserSummary[]>([]);
-const adminItems = ref<AdminItemSummary[]>([]);
-const adminOrders = ref<AdminOrderSummary[]>([]);
-const punishments = ref<AdminPunishment[]>([]);
-const username = ref('admin');
-const password = ref('password');
-const tab = ref<'users' | 'items' | 'orders'>('users');
+const recentLogs = ref<AdminOperationLog[]>([]);
+const pendingCounts = ref({
+  items: 0,
+  appeals: 0,
+  reports: 0,
+  disputedOrders: 0,
+});
+const selectedRange = ref('30d');
 
-const fetchDashboard = async (): Promise<void> => {
+const rangeOptions = [
+  { label: '近7天', value: '7d' },
+  { label: '近30天', value: '30d' },
+  { label: '近90天', value: '90d' },
+];
+
+const getRangeTimestamps = (): { start_date: number; end_date: number } => {
   const now = Math.floor(Date.now() / 1000);
-  const thirtyDaysAgo = now - 30 * 86400;
-  const [overviewResponse, usersResponse, itemsResponse, ordersResponse] = await Promise.all([
-    adminApi.getOverview({ start_date: thirtyDaysAgo, end_date: now }),
-    adminApi.getUsers(),
-    adminApi.getItems(),
-    adminApi.getOrders(),
-  ]);
-  overview.value = overviewResponse.data;
-  users.value = usersResponse.data.list;
-  adminItems.value = itemsResponse.data.list;
-  adminOrders.value = ordersResponse.data.list;
+  const days = selectedRange.value === '7d' ? 7 : selectedRange.value === '90d' ? 90 : 30;
+  return { start_date: now - days * 86400, end_date: now };
 };
 
-const handleLogin = async (): Promise<void> => {
-  const response = await adminApi.login(username.value, password.value);
-  setAdminSession({
-    admin: response.data.profile,
-    token: response.data.jwt,
-  });
-  admin.value = response.data.profile;
-  showToast('管理员登录成功');
-  await fetchDashboard();
+const setRange = async (value: string): Promise<void> => {
+  selectedRange.value = value;
+  await loadOverview();
 };
 
-const handleToggleUser = async (userId: string, status: UserStatus): Promise<void> => {
-  if (status === 'active') {
-    await adminApi.banUser(userId as UserId, { reason: '管理员手动处理', duration: -1 });
-  } else {
-    await adminApi.unbanUser(userId as UserId);
+const loadDashboard = async (): Promise<void> => {
+  loading.value = true;
+  try {
+    const range = getRangeTimestamps();
+    const [overviewRes, itemsRes, appealsRes, reportsRes, ordersRes, logsRes] =
+      await Promise.all([
+        adminApi.getOverview(range),
+        adminApi.getItems({ status: 'pending_review', page_size: 1 }),
+        adminApi.getAppeals({ status: 'pending', page_size: 1 }),
+        adminApi.getReports({ status: 'pending', page_size: 1 }),
+        adminApi.getOrders({ status: 'disputed', page_size: 1 }),
+        adminApi.getOperationLogs({ page_size: 5 }),
+      ]);
+    overview.value = overviewRes.data;
+    pendingCounts.value = {
+      items: itemsRes.data.pagination.total,
+      appeals: appealsRes.data.pagination.total,
+      reports: reportsRes.data.pagination.total,
+      disputedOrders: ordersRes.data.pagination.total,
+    };
+    recentLogs.value = logsRes.data.list;
+  } catch {
+    // Silently handle errors — pages without data still render
+  } finally {
+    loading.value = false;
   }
-  showToast(status === 'active' ? '用户已封禁' : '用户已解封');
-  await fetchDashboard();
 };
 
-const viewPunishments = async (userId: string): Promise<void> => {
-  const response = await adminApi.getUserPunishments(userId as UserId);
-  punishments.value = response.data.list;
+const loadOverview = async (): Promise<void> => {
+  try {
+    const range = getRangeTimestamps();
+    const res = await adminApi.getOverview(range);
+    overview.value = res.data;
+  } catch {
+    // Keep previous overview on error
+  }
 };
 
-const handleReview = async (itemId: ItemId, action: 'approve' | 'reject'): Promise<void> => {
-  await adminApi.reviewItem(itemId, { action });
-  showToast(action === 'approve' ? '审核已通过' : '商品已拒绝');
-  await fetchDashboard();
-};
-
-const handleOffShelf = async (itemId: ItemId): Promise<void> => {
-  await adminApi.offShelfItem(itemId);
-  showToast('商品已下架');
-  await fetchDashboard();
-};
-
-const handleRestore = async (itemId: ItemId): Promise<void> => {
-  await adminApi.restoreItem(itemId);
-  showToast('商品已恢复');
-  await fetchDashboard();
-};
-
-const handleCloseOrder = async (orderId: OrderId): Promise<void> => {
-  await adminApi.closeOrder(orderId, '管理员关闭订单');
-  showToast('订单已关闭');
-  await fetchDashboard();
-};
-
-const handleLogout = (): void => {
-  admin.value = null;
-  store.admin = null;
-  store.adminToken = '';
-  overview.value = null;
-  users.value = [];
-  adminItems.value = [];
-  adminOrders.value = [];
-  punishments.value = [];
-  showToast('管理员已退出');
+const goTo = (url: string): void => {
+  uni.navigateTo({ url });
 };
 
 onMounted(() => {
-  if (admin.value) {
-    void fetchDashboard();
+  restoreAdminSession();
+  if (!store.admin || !store.adminToken) {
+    uni.redirectTo({ url: '/pages/admin/login' });
+    return;
   }
+  void loadDashboard();
 });
 </script>
+
+<style scoped>
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.admin-loading__text {
+  font-size: 14px;
+  color: #736b61;
+}
+
+.card {
+  background: #fdfbf6;
+  border: 1px solid #e5e0d6;
+  border-radius: 4px;
+  padding: 14px 14px;
+}
+
+.card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1c1c1c;
+  font-family: Songti SC, STSong, serif;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.card__header .card__title {
+  margin-bottom: 0;
+}
+
+.card__more {
+  font-size: 12px;
+  color: #00873c;
+}
+
+.dashboard__range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard__range-label {
+  font-size: 13px;
+  color: #3b352e;
+  font-weight: 500;
+}
+
+.dashboard__range-options {
+  display: flex;
+  gap: 6px;
+}
+
+.dashboard__range-opt {
+  padding: 4px 10px;
+  border: 1px solid #e5e0d6;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.dashboard__range-opt--active {
+  background: #e8f3ec;
+  border-color: #00873c;
+}
+
+.dashboard__range-opt-text {
+  font-size: 12px;
+  color: #3b352e;
+}
+
+.dashboard__range-opt--active .dashboard__range-opt-text {
+  color: #00873c;
+  font-weight: 600;
+}
+
+.dashboard__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dashboard__pending-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dashboard__pending-item {
+  padding: 12px;
+  border: 1px solid #e5e0d6;
+  border-radius: 4px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dashboard__pending-count {
+  font-size: 20px;
+  font-weight: 700;
+  color: #a2622a;
+}
+
+.dashboard__pending-label {
+  font-size: 12px;
+  color: #3b352e;
+}
+
+.dashboard__pending-arrow {
+  font-size: 11px;
+  color: #00873c;
+  margin-top: 2px;
+}
+
+.dashboard__links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dashboard__log-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f1e8;
+}
+
+.dashboard__log-row:last-child {
+  border-bottom: none;
+}
+
+.dashboard__log-main {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.dashboard__log-op {
+  font-size: 13px;
+  color: #1c1c1c;
+}
+
+.dashboard__log-target {
+  font-size: 11px;
+  color: #736b61;
+  background: #f3f1e8;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.dashboard__log-time {
+  font-size: 11px;
+  color: #736b61;
+}
+</style>

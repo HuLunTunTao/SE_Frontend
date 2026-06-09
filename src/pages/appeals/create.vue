@@ -34,6 +34,7 @@ import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '@/components/app-shell.vue';
 import { appealApi, imageApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
+import { replace } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { ImageId } from '@/types/models';
 
@@ -106,11 +107,11 @@ const submit = async (): Promise<void> => {
       evidence_image_ids: imageIds,
     });
     showToast('申诉已提交');
-    void uni.redirectTo({
-      url: `/pages/appeals/detail?appeal_id=${encodeURIComponent(
+    replace(
+      `/pages/appeals/detail?appeal_id=${encodeURIComponent(
         String(response.data.appeal_id),
       )}&redirect=${encodeURIComponent(redirect.value)}`,
-    });
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     showToast(message === 'conflict' ? '已有待审核申诉，请勿重复提交' : '申诉提交失败', 'warning');
@@ -120,6 +121,7 @@ const submit = async (): Promise<void> => {
 };
 
 onLoad((query) => {
+  if (!ensureLoggedIn(undefined, { replace: true })) return;
   const rawEmail = typeof query?.email === 'string' ? query.email : '';
   const rawRedirect = typeof query?.redirect === 'string' ? query.redirect : '';
   email.value = rawEmail ? decodeURIComponent(rawEmail) : '';

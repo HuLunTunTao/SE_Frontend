@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onLaunch } from '@dcloudio/uni-app';
 import { installAuthNavigationGuard } from '@/services/authGuard';
-import { restoreUserSession } from '@/store/app';
+import { restoreAdminSession, restoreUserSession } from '@/store/app';
 
 onLaunch(() => {
   restoreUserSession();
+  restoreAdminSession();
   installAuthNavigationGuard();
 });
 </script>

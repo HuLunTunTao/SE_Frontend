@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { adminApi } from '@/services/api';
+import { relaunch, replace } from '@/services/router';
 import { setAdminSession, showToast, useAppStore } from '@/store/app';
 
 const store = useAppStore();
@@ -74,7 +75,7 @@ const handleLogin = async (): Promise<void> => {
       token: response.data.jwt,
     });
     showToast('管理员登录成功');
-    uni.redirectTo({ url: '/pages/admin/dashboard' });
+    replace('/pages/admin/dashboard');
   } catch (error) {
     const message =
       error instanceof Error ? (errorLabels[error.message] ?? error.message) : '登录失败';
@@ -85,12 +86,12 @@ const handleLogin = async (): Promise<void> => {
 };
 
 const goToHome = (): void => {
-  uni.switchTab({ url: '/pages/index/index' });
+  relaunch('/pages/index/index');
 };
 
 onMounted(() => {
   if (store.admin && store.adminToken) {
-    uni.redirectTo({ url: '/pages/admin/dashboard' });
+    replace('/pages/admin/dashboard');
   }
 });
 </script>
@@ -124,7 +125,10 @@ onMounted(() => {
   font-size: 24px;
   font-weight: 700;
   color: #1c1c1c;
-  font-family: Songti SC, STSong, serif;
+  font-family:
+    Songti SC,
+    STSong,
+    serif;
   margin-bottom: 8px;
 }
 

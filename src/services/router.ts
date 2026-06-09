@@ -1,0 +1,214 @@
+import { showToast, useAppStore } from '@/store/app';
+
+export type AccessLevel = 'public' | 'logged_in' | 'verified' | 'admin';
+export type NavigationMode = 'push' | 'replace' | 'relaunch' | 'tab';
+
+type RouteDefinition = {
+  access: AccessLevel;
+};
+
+type NavigationOptions = {
+  mode?: NavigationMode;
+};
+
+const DEFAULT_ROUTE = '/pages/index/index';
+const LOGIN_ROUTE = '/pages/auth/login';
+const EMAIL_VERIFY_ROUTE = '/pages/auth/email-verify';
+const ADMIN_LOGIN_ROUTE = '/pages/admin/login';
+
+export const ROUTES = {
+  home: DEFAULT_ROUTE,
+  itemDetail: '/pages/items/detail',
+  login: LOGIN_ROUTE,
+  emailVerify: EMAIL_VERIFY_ROUTE,
+  appealCreate: '/pages/appeals/create',
+  appealDetail: '/pages/appeals/detail',
+  profile: '/pages/profile/index',
+  sellerItems: '/pages/seller/items',
+  sellerEdit: '/pages/seller/edit',
+  orderList: '/pages/orders/list',
+  orderDetail: '/pages/orders/detail',
+  wallet: '/pages/wallet/index',
+  imageUploadTest: '/pages/dev/image-upload-test',
+  adminLogin: ADMIN_LOGIN_ROUTE,
+  adminDashboard: '/pages/admin/dashboard',
+} as const;
+
+const routeDefinitions: Record<string, RouteDefinition> = {
+  [ROUTES.home]: { access: 'public' },
+  [ROUTES.itemDetail]: { access: 'public' },
+  [ROUTES.login]: { access: 'public' },
+  [ROUTES.emailVerify]: { access: 'logged_in' },
+  [ROUTES.appealCreate]: { access: 'logged_in' },
+  [ROUTES.appealDetail]: { access: 'logged_in' },
+  [ROUTES.profile]: { access: 'logged_in' },
+  [ROUTES.sellerItems]: { access: 'verified' },
+  [ROUTES.sellerEdit]: { access: 'verified' },
+  [ROUTES.orderList]: { access: 'verified' },
+  [ROUTES.orderDetail]: { access: 'verified' },
+  [ROUTES.wallet]: { access: 'verified' },
+  [ROUTES.imageUploadTest]: { access: 'verified' },
+  [ROUTES.adminLogin]: { access: 'public' },
+  [ROUTES.adminDashboard]: { access: 'admin' },
+};
+
+const stripQuery = (url: string): string => url.split('?')[0] ?? url;
+
+const encodeQueryValue = (value: string): string => encodeURIComponent(value);
+
+const buildCurrentUrl = (): string => {
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1] as {
+    route?: string;
+    options?: Record<string, string>;
+  };
+  const route = current.route ? `/${current.route}` : DEFAULT_ROUTE;
+  const query = Object.entries(current.options ?? {})
+    .map(([key, value]) => `${encodeQueryValue(key)}=${encodeQueryValue(value)}`)
+    .join('&');
+  return query ? `${route}?${query}` : route;
+};
+
+const buildAuthUrl = (path: string, redirectUrl: string): string =>
+  `${path}?redirect=${encodeURIComponent(redirectUrl)}`;
+
+const hasAccess = (access: AccessLevel): boolean => {
+  const store = useAppStore();
+  if (access === 'public') return true;
+  if (access === 'admin') return Boolean(store.admin && store.adminToken);
+  if (!store.user || !store.token) return false;
+  if (access === 'logged_in') return true;
+  return store.user.auth_role === 'user';
+};
+
+const resolveDeniedRoute = (access: AccessLevel, redirectUrl: string): string => {
+  const store = useAppStore();
+  if (access === 'admin') {
+    showToast('请先登录管理端', 'warning');
+    return buildAuthUrl(ADMIN_LOGIN_ROUTE, redirectUrl);
+  }
+  if (!store.user || !store.token) {
+    showToast('请先登录', 'warning');
+    return buildAuthUrl(LOGIN_ROUTE, redirectUrl);
+  }
+  showToast('请先完成邮箱认证', 'warning');
+  return buildAuthUrl(EMAIL_VERIFY_ROUTE, redirectUrl);
+};
+
+const checkNavigation = (url: string): { allowed: boolean; redirect?: string } => {
+  const path = stripQuery(url);
+  const definition = routeDefinitions[path];
+  if (!definition) {
+    showToast('页面暂未实现', 'warning');
+    return { allowed: false };
+  }
+  if (hasAccess(definition.access)) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    redirect: resolveDeniedRoute(definition.access, url),
+  };
+};
+
+const invokeNavigation = (url: string, mode: NavigationMode): void => {
+  if (mode === 'replace') {
+    void uni.redirectTo({ url });
+    return;
+  }
+  if (mode === 'relaunch') {
+    void uni.reLaunch({ url });
+    return;
+  }
+  if (mode === 'tab') {
+    void uni.switchTab({ url });
+    return;
+  }
+  void uni.navigateTo({ url });
+};
+
+export const navigate = (url: string, options: NavigationOptions = {}): boolean => {
+  const result = checkNavigation(url);
+  if (result.allowed) {
+    invokeNavigation(url, options.mode ?? 'push');
+    return true;
+  }
+  if (result.redirect) {
+    invokeNavigation(result.redirect, options.mode === 'relaunch' ? 'relaunch' : 'replace');
+  }
+  return false;
+};
+
+export const replace = (url: string): boolean => navigate(url, { mode: 'replace' });
+
+export const relaunch = (url: string): boolean => navigate(url, { mode: 'relaunch' });
+
+export const back = (delta = 1): void => {
+  void uni.navigateBack({ delta });
+};
+
+export const getRedirectParam = (): string => {
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1] as {
+    options?: Record<string, string>;
+  };
+  const redirect = current.options?.redirect;
+  return redirect ? decodeURIComponent(redirect) : DEFAULT_ROUTE;
+};
+
+export const goToRedirect = (): boolean => replace(getRedirectParam());
+
+export const ensureLoggedIn = (
+  redirectUrl = buildCurrentUrl(),
+  options: { replace?: boolean } = {},
+): boolean => {
+  if (hasAccess('logged_in')) {
+    return true;
+  }
+  const target = resolveDeniedRoute('logged_in', redirectUrl);
+  invokeNavigation(target, options.replace ? 'replace' : 'push');
+  return false;
+};
+
+export const ensureVerifiedUser = (
+  redirectUrl = buildCurrentUrl(),
+  options: { replace?: boolean } = {},
+): boolean => {
+  if (hasAccess('verified')) {
+    return true;
+  }
+  const target = resolveDeniedRoute('verified', redirectUrl);
+  invokeNavigation(target, options.replace ? 'replace' : 'push');
+  return false;
+};
+
+export const ensureAdmin = (
+  redirectUrl = buildCurrentUrl(),
+  options: { replace?: boolean } = {},
+): boolean => {
+  if (hasAccess('admin')) {
+    return true;
+  }
+  const target = resolveDeniedRoute('admin', redirectUrl);
+  invokeNavigation(target, options.replace ? 'replace' : 'push');
+  return false;
+};
+
+const navigationInterceptor = {
+  invoke(args: { url?: string }) {
+    if (!args.url) return true;
+    const result = checkNavigation(args.url);
+    if (result.allowed) return true;
+    if (result.redirect) {
+      invokeNavigation(result.redirect, 'replace');
+    }
+    return false;
+  },
+};
+
+export const installNavigationGuards = (): void => {
+  uni.addInterceptor('navigateTo', navigationInterceptor);
+  uni.addInterceptor('redirectTo', navigationInterceptor);
+  uni.addInterceptor('reLaunch', navigationInterceptor);
+  uni.addInterceptor('switchTab', navigationInterceptor);
+};

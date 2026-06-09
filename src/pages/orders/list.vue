@@ -49,6 +49,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
+import { navigate } from '@/services/router';
 import type { OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
@@ -76,7 +77,7 @@ const switchRole = (nextRole: 'buyer' | 'seller'): void => {
 };
 
 const goTo = (url: string): void => {
-  void uni.navigateTo({ url });
+  navigate(url);
 };
 
 onMounted(() => {

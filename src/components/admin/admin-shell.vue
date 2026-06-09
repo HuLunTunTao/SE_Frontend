@@ -30,6 +30,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { replace } from '@/services/router';
 import { clearAdminSession, showToast, useAppStore } from '@/store/app';
 
 defineProps<{
@@ -56,17 +57,16 @@ const navItems: NavItem[] = [
 ];
 
 const navigateTo = (key: string): void => {
-  activeNav.value = key;
   const item = navItems.find((n) => n.key === key);
-  if (item) {
-    uni.redirectTo({ url: item.path });
+  if (item && replace(item.path)) {
+    activeNav.value = key;
   }
 };
 
 const handleLogout = (): void => {
   clearAdminSession();
   showToast('管理员已退出');
-  uni.redirectTo({ url: '/pages/admin/login' });
+  replace('/pages/admin/login');
 };
 </script>
 
@@ -100,7 +100,10 @@ const handleLogout = (): void => {
   font-size: 13px;
   font-weight: 600;
   color: #00873c;
-  font-family: Songti SC, STSong, serif;
+  font-family:
+    Songti SC,
+    STSong,
+    serif;
 }
 
 .admin-shell__page-title {

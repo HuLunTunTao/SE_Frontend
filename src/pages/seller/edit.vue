@@ -138,6 +138,7 @@ import { categoryOptions } from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { imageApi, itemApi } from '@/services/api';
+import { back } from '@/services/router';
 import { getLocationCandidates, searchLocationCandidates } from '@/services/location';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { showToast } from '@/store/app';
@@ -316,7 +317,7 @@ const handleSubmit = async (): Promise<void> => {
   }
   await itemApi.saveItem(form);
   showToast(form.item_id ? '商品已更新' : '商品已发布');
-  void uni.navigateBack();
+  back();
 };
 
 onMounted(() => {

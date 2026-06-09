@@ -60,13 +60,27 @@
       <view class="dashboard__quick-links card">
         <text class="card__title">快速入口</text>
         <view class="dashboard__links-row">
-          <button class="button" size="mini" @click="goTo('/pages/admin/items/index')">商品审核</button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/users/index')">用户检索</button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/cases/index')">申诉与争议</button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/logs/index')">操作日志</button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/admins/index')">管理员</button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/analytics/index')">统计分析</button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/settings/index')">系统设置</button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/items/index')">
+            商品审核
+          </button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/users/index')">
+            用户检索
+          </button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/cases/index')">
+            申诉与争议
+          </button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/logs/index')">
+            操作日志
+          </button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/admins/index')">
+            管理员
+          </button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/analytics/index')">
+            统计分析
+          </button>
+          <button class="button" size="mini" @click="goTo('/pages/admin/settings/index')">
+            系统设置
+          </button>
         </view>
       </view>
 
@@ -76,10 +90,7 @@
           <text class="card__title">最近操作日志</text>
           <text class="card__more" @click="goTo('/pages/admin/logs/index')">查看全部 →</text>
         </view>
-        <admin-empty-state
-          v-if="recentLogs.length === 0"
-          message="暂无操作记录"
-        />
+        <admin-empty-state v-if="recentLogs.length === 0" message="暂无操作记录" />
         <view v-for="log in recentLogs" :key="log.log_id" class="dashboard__log-row">
           <view class="dashboard__log-main">
             <text class="dashboard__log-op">{{ log.operation }}</text>
@@ -98,14 +109,11 @@ import AdminShell from '@/components/admin/admin-shell.vue';
 import AdminStatCard from '@/components/admin/admin-stat-card.vue';
 import AdminEmptyState from '@/components/admin/admin-empty-state.vue';
 import { adminApi } from '@/services/api';
-import { restoreAdminSession, useAppStore } from '@/store/app';
-import type {
-  AdminOperationLog,
-  AdminOverview,
-} from '@/types/models';
+import { ensureAdmin, navigate } from '@/services/router';
+import { restoreAdminSession } from '@/store/app';
+import type { AdminOperationLog, AdminOverview } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
-const store = useAppStore();
 const loading = ref(true);
 const overview = ref<AdminOverview | null>(null);
 const recentLogs = ref<AdminOperationLog[]>([]);
@@ -138,15 +146,14 @@ const loadDashboard = async (): Promise<void> => {
   loading.value = true;
   try {
     const range = getRangeTimestamps();
-    const [overviewRes, itemsRes, appealsRes, reportsRes, ordersRes, logsRes] =
-      await Promise.all([
-        adminApi.getOverview(range),
-        adminApi.getItems({ status: 'pending_review', page_size: 1 }),
-        adminApi.getAppeals({ status: 'pending', page_size: 1 }),
-        adminApi.getReports({ status: 'pending', page_size: 1 }),
-        adminApi.getOrders({ status: 'disputed', page_size: 1 }),
-        adminApi.getOperationLogs({ page_size: 5 }),
-      ]);
+    const [overviewRes, itemsRes, appealsRes, reportsRes, ordersRes, logsRes] = await Promise.all([
+      adminApi.getOverview(range),
+      adminApi.getItems({ status: 'pending_review', page_size: 1 }),
+      adminApi.getAppeals({ status: 'pending', page_size: 1 }),
+      adminApi.getReports({ status: 'pending', page_size: 1 }),
+      adminApi.getOrders({ status: 'disputed', page_size: 1 }),
+      adminApi.getOperationLogs({ page_size: 5 }),
+    ]);
     overview.value = overviewRes.data;
     pendingCounts.value = {
       items: itemsRes.data.pagination.total,
@@ -173,15 +180,12 @@ const loadOverview = async (): Promise<void> => {
 };
 
 const goTo = (url: string): void => {
-  uni.navigateTo({ url });
+  navigate(url);
 };
 
 onMounted(() => {
   restoreAdminSession();
-  if (!store.admin || !store.adminToken) {
-    uni.redirectTo({ url: '/pages/admin/login' });
-    return;
-  }
+  if (!ensureAdmin(undefined, { replace: true })) return;
   void loadDashboard();
 });
 </script>
@@ -215,7 +219,10 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 600;
   color: #1c1c1c;
-  font-family: Songti SC, STSong, serif;
+  font-family:
+    Songti SC,
+    STSong,
+    serif;
   display: block;
   margin-bottom: 10px;
 }

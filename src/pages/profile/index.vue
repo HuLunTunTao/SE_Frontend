@@ -58,8 +58,9 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { APP_CONFIG } from '@/config/app';
-import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
+import { ensureLoggedIn } from '@/services/authGuard';
 import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
+import { navigate, replace } from '@/services/router';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
 import type { ImageId, VerificationAppeal } from '@/types/models';
 
@@ -150,35 +151,27 @@ const handleSave = async (): Promise<void> => {
 };
 
 const goToWallet = (): void => {
-  if (!ensureVerifiedUser()) return;
-  void uni.navigateTo({ url: '/pages/wallet/index' });
+  navigate('/pages/wallet/index');
 };
 
 const goToEmailVerify = (): void => {
-  if (!ensureLoggedIn()) return;
-  void uni.navigateTo({
-    url: `/pages/auth/email-verify?redirect=${encodeURIComponent('/pages/profile/index')}`,
-  });
+  navigate(`/pages/auth/email-verify?redirect=${encodeURIComponent('/pages/profile/index')}`);
 };
 
 const goToAppealEntry = (): void => {
-  if (!ensureLoggedIn()) return;
   if (latestAppeal.value) {
-    void uni.navigateTo({
-      url: `/pages/appeals/detail?appeal_id=${encodeURIComponent(
+    navigate(
+      `/pages/appeals/detail?appeal_id=${encodeURIComponent(
         String(latestAppeal.value.appeal_id),
       )}&redirect=${encodeURIComponent('/pages/profile/index')}`,
-    });
+    );
     return;
   }
-  void uni.navigateTo({
-    url: `/pages/appeals/create?redirect=${encodeURIComponent('/pages/profile/index')}`,
-  });
+  navigate(`/pages/appeals/create?redirect=${encodeURIComponent('/pages/profile/index')}`);
 };
 
 const goToImageUploadTest = (): void => {
-  if (!ensureVerifiedUser()) return;
-  void uni.navigateTo({ url: '/pages/dev/image-upload-test' });
+  navigate('/pages/dev/image-upload-test');
 };
 
 const handleLogout = async (): Promise<void> => {
@@ -191,7 +184,7 @@ const handleLogout = async (): Promise<void> => {
   clearUserSession();
   wallet.value = null;
   showToast('已退出登录');
-  void uni.redirectTo({ url: '/pages/index/index' });
+  replace('/pages/index/index');
 };
 
 onMounted(() => {

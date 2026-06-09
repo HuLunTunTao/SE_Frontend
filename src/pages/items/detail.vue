@@ -27,6 +27,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { itemApi, orderApi } from '@/services/api';
+import { navigate } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { ItemDetail, ItemId } from '@/types/models';
 import { formatPrice } from '@/utils/format';
@@ -73,14 +74,14 @@ const handleBuy = async (): Promise<void> => {
       showToast('不能购买自己的商品', 'warning');
     } else if (code === 'unauthorized') {
       showToast('未登录，请先登录', 'warning');
-      void uni.navigateTo({ url: '/pages/auth/login' });
+      navigate('/pages/auth/login');
     } else {
       showToast('下单失败', 'warning');
     }
     return;
   }
   showToast('下单成功');
-  void uni.navigateTo({ url: `/pages/orders/detail?id=${response.data.order_id}&role=buyer` });
+  navigate(`/pages/orders/detail?id=${response.data.order_id}&role=buyer`);
 };
 
 onMounted(() => {

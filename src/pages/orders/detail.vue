@@ -85,6 +85,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
+import { back } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { OrderDetail, OrderId } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
@@ -109,7 +110,7 @@ const fetchOrder = async (): Promise<void> => {
   const [error, response] = await orderApi.getOrderDetail(params.id);
   if (error) {
     showToast('订单不存在', 'warning');
-    void uni.navigateBack();
+    back();
     return;
   }
   order.value = response.data;

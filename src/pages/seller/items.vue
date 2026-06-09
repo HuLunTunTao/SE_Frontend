@@ -46,6 +46,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { itemStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { itemApi } from '@/services/api';
+import { navigate } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { ItemId, ItemSummary } from '@/types/models';
 import { formatPrice } from '@/utils/format';
@@ -64,7 +65,7 @@ const fetchItems = async (): Promise<void> => {
 };
 
 const goTo = (url: string): void => {
-  void uni.navigateTo({ url });
+  navigate(url);
 };
 
 const handleOffShelf = async (itemId: ItemId): Promise<void> => {

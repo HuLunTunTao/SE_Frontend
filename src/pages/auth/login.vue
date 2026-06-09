@@ -101,6 +101,7 @@ import AppShell from '@/components/app-shell.vue';
 import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi, imageApi } from '@/services/api';
+import { replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 import type { AuthSession, ImageId } from '@/types/models';
 
@@ -190,12 +191,10 @@ const finishLogin = (session: AuthSession, loginMethod: 'wechat' | 'dev' = 'wech
   showToast(session.role === 'guest' ? `${prefix}，请完成农大邮箱认证` : prefix);
   const redirect = getRedirectParam();
   if (session.role === 'guest') {
-    void uni.redirectTo({
-      url: `/pages/auth/email-verify?redirect=${encodeURIComponent(redirect)}`,
-    });
+    replace(`/pages/auth/email-verify?redirect=${encodeURIComponent(redirect)}`);
     return;
   }
-  void uni.redirectTo({ url: redirect });
+  replace(redirect);
 };
 
 const handleDevLogin = async (): Promise<void> => {

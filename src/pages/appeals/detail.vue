@@ -43,6 +43,7 @@ import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { appealApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
+import { replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 import type { AppealId, VerificationAppeal } from '@/types/models';
 
@@ -95,7 +96,7 @@ const claim = async (): Promise<void> => {
       token: response.data.jwt,
     });
     showToast('账号已完成认证');
-    void uni.redirectTo({ url: redirect.value });
+    replace(redirect.value);
   } catch {
     showToast('认证状态刷新失败，请重新登录', 'warning');
   } finally {
@@ -105,11 +106,11 @@ const claim = async (): Promise<void> => {
 
 const resubmit = (): void => {
   if (!appeal.value) return;
-  void uni.redirectTo({
-    url: `/pages/appeals/create?email=${encodeURIComponent(
+  replace(
+    `/pages/appeals/create?email=${encodeURIComponent(
       appeal.value.email,
     )}&redirect=${encodeURIComponent(redirect.value)}`,
-  });
+  );
 };
 
 const preview = (url: string): void => {

@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { chooseImages, type ImageSource } from '@/services/media';
@@ -138,6 +138,10 @@ const previewUploaded = (): void => {
   if (uploaded.value === null) return;
   void uni.previewImage({ urls: [uploaded.value.url], current: uploaded.value.url });
 };
+
+onMounted(() => {
+  ensureVerifiedUser(undefined, { replace: true });
+});
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {

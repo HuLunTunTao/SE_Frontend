@@ -33,6 +33,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi } from '@/services/api';
+import { navigate, replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 
 const CODE_PATTERN = /^\d{6}$/;
@@ -108,7 +109,7 @@ const sendCode = async (): Promise<void> => {
 };
 
 const goToAppeal = (): void => {
-  void uni.navigateTo({ url: appealUrl.value });
+  navigate(appealUrl.value);
 };
 
 const isCauEmailDomain = (value: string): boolean => {
@@ -129,7 +130,7 @@ const verify = async (): Promise<void> => {
     return;
   }
   if (!store.user) {
-    void uni.redirectTo({ url: '/pages/auth/login' });
+    replace('/pages/auth/login');
     return;
   }
   isVerifying.value = true;
@@ -140,7 +141,7 @@ const verify = async (): Promise<void> => {
       token: response.data.jwt,
     });
     showToast('邮箱认证成功');
-    void uni.redirectTo({ url: getRedirectParam() });
+    replace(getRedirectParam());
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     showToast(
@@ -154,13 +155,11 @@ const verify = async (): Promise<void> => {
 
 onMounted(() => {
   if (!store.user || !store.token) {
-    void uni.redirectTo({
-      url: `/pages/auth/login?redirect=${encodeURIComponent(getRedirectParam())}`,
-    });
+    replace(`/pages/auth/login?redirect=${encodeURIComponent(getRedirectParam())}`);
     return;
   }
   if (store.user.auth_role !== 'guest') {
-    void uni.redirectTo({ url: getRedirectParam() });
+    replace(getRedirectParam());
   }
 });
 

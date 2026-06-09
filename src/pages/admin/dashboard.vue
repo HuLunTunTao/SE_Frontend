@@ -139,6 +139,7 @@ import type {
   AdminUserSummary,
   ItemId,
   OrderId,
+  UserId,
   UserStatus,
 } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
@@ -155,8 +156,10 @@ const password = ref('password');
 const tab = ref<'users' | 'items' | 'orders'>('users');
 
 const fetchDashboard = async (): Promise<void> => {
+  const now = Math.floor(Date.now() / 1000);
+  const thirtyDaysAgo = now - 30 * 86400;
   const [overviewResponse, usersResponse, itemsResponse, ordersResponse] = await Promise.all([
-    adminApi.getOverview(),
+    adminApi.getOverview({ start_date: thirtyDaysAgo, end_date: now }),
     adminApi.getUsers(),
     adminApi.getItems(),
     adminApi.getOrders(),
@@ -179,18 +182,22 @@ const handleLogin = async (): Promise<void> => {
 };
 
 const handleToggleUser = async (userId: string, status: UserStatus): Promise<void> => {
-  await adminApi.setUserStatus(userId, status === 'active' ? 'banned' : 'active');
+  if (status === 'active') {
+    await adminApi.banUser(userId as UserId, { reason: '管理员手动处理', duration: -1 });
+  } else {
+    await adminApi.unbanUser(userId as UserId);
+  }
   showToast(status === 'active' ? '用户已封禁' : '用户已解封');
   await fetchDashboard();
 };
 
 const viewPunishments = async (userId: string): Promise<void> => {
-  const response = await adminApi.getPunishments(userId);
+  const response = await adminApi.getUserPunishments(userId as UserId);
   punishments.value = response.data.list;
 };
 
 const handleReview = async (itemId: ItemId, action: 'approve' | 'reject'): Promise<void> => {
-  await adminApi.reviewItem(itemId, action);
+  await adminApi.reviewItem(itemId, { action });
   showToast(action === 'approve' ? '审核已通过' : '商品已拒绝');
   await fetchDashboard();
 };
@@ -208,7 +215,7 @@ const handleRestore = async (itemId: ItemId): Promise<void> => {
 };
 
 const handleCloseOrder = async (orderId: OrderId): Promise<void> => {
-  await adminApi.closeOrder(orderId);
+  await adminApi.closeOrder(orderId, '管理员关闭订单');
   showToast('订单已关闭');
   await fetchDashboard();
 };

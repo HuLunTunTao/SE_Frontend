@@ -35,7 +35,6 @@ import type {
   SmsLoginPayload,
   UserProfile,
   UserProfileUpdatePayload,
-  UserStatus,
   VerificationAppeal,
   VerificationAppealSubmitted,
 } from '@/types/models';
@@ -510,6 +509,7 @@ export const orderApi = {
   },
 };
 
+/* eslint-disable no-unused-vars */
 export const adminApi = {
   async login(username: string, password: string): Promise<ApiResponse<AdminSession>> {
     await delay();
@@ -522,11 +522,38 @@ export const adminApi = {
       '登录成功',
     );
   },
-  async getOverview(): Promise<ApiResponse<ReturnType<typeof toAdminOverview>>> {
+  async logout(): Promise<ApiResponse<null>> {
     await delay();
-    return buildResponse(toAdminOverview());
+    return buildResponse(null, '已退出');
   },
-  async getUsers(): Promise<ApiResponse<PagedList<AdminUserSummary>>> {
+  async getProfile(): Promise<ApiResponse<typeof mockAdminProfile>> {
+    await delay();
+    return buildResponse(mockAdminProfile);
+  },
+  async changePassword(_payload: {
+    old_password: string;
+    new_password: string;
+  }): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null, '密码已修改');
+  },
+  async registerAdmin(_payload: {
+    username: string;
+    password: string;
+  }): Promise<ApiResponse<{ admin_id: number; username: string; created_at: number }>> {
+    await delay();
+    return buildResponse({ admin_id: 2, username: _payload.username, created_at: Date.now() }, '管理员已创建');
+  },
+  async deleteAdmin(_adminId: string): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null, '管理员已删除');
+  },
+  async getUsers(_query?: {
+    status?: string;
+    keyword?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<AdminUserSummary>>> {
     await delay();
     const list = mockUsers.map((user) => ({
       user_id: user.user_id,
@@ -541,21 +568,39 @@ export const adminApi = {
     const target = mockUsers.find((user) => user.user_id === userId) ?? mockUsers[0];
     return buildResponse(toAdminUserDetail(target));
   },
-  async setUserStatus(userId: string, status: UserStatus): Promise<ApiResponse<AdminUserDetail>> {
+  async banUser(
+    userId: string,
+    _payload: { reason: string; duration: number },
+  ): Promise<ApiResponse<{ user_id: number; status: 'banned'; banned_until: number | null }>> {
     await delay();
-    const target = mockUsers.find((user) => user.user_id === userId) ?? mockUsers[0];
-    target.status = status;
-    return buildResponse(
-      toAdminUserDetail(target),
-      status === 'banned' ? '用户已封禁' : '用户已解封',
-    );
+    const target = mockUsers.find((user) => user.user_id === userId);
+    if (target) target.status = 'banned';
+    return buildResponse({
+      user_id: Number(userId),
+      status: 'banned' as const,
+      banned_until: _payload.duration === -1 ? null : Date.now() + _payload.duration * 86400,
+    });
   },
-  async getPunishments(userId: string): Promise<ApiResponse<PagedList<AdminPunishment>>> {
+  async unbanUser(
+    userId: string,
+  ): Promise<ApiResponse<{ user_id: number; status: 'active' }>> {
+    await delay();
+    const target = mockUsers.find((user) => user.user_id === userId);
+    if (target) target.status = 'active';
+    return buildResponse({ user_id: Number(userId), status: 'active' as const });
+  },
+  async getUserPunishments(
+    userId: string,
+    _query?: { page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<AdminPunishment>>> {
     await delay();
     const list = mockPunishments[userId] ?? [];
     return buildResponse(paginate(list));
   },
-  async getItems(): Promise<ApiResponse<PagedList<AdminItemSummary>>> {
+  async getUserItems(
+    _userId: string,
+    _query?: { status?: string; keyword?: string; page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<AdminItemSummary>>> {
     await delay();
     const list = mockItems.map((item) => ({
       item_id: item.item_id,
@@ -568,31 +613,88 @@ export const adminApi = {
     }));
     return buildResponse(paginate(list));
   },
+  async getUserOrders(
+    _userId: string,
+    _query?: { role?: string; page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<import('@/types/models').AdminUserOrderSummary>>> {
+    await delay();
+    const list = mockOrders.map((order) => ({
+      order_id: order.order_id,
+      item_id: order.item_id,
+      item_name: order.item_name,
+      role: 'buyer' as const,
+      status: order.status,
+      price: order.price,
+      created_at: order.created_at,
+    }));
+    return buildResponse(paginate(list));
+  },
+  async getItems(_query?: {
+    status?: string;
+    category?: string;
+    keyword?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<AdminItemSummary>>> {
+    await delay();
+    const list = mockItems.map((item) => ({
+      item_id: item.item_id,
+      name: item.name,
+      status: item.status,
+      review_status: item.review_status,
+      category: item.category,
+      price: item.price,
+      created_at: item.created_at,
+    }));
+    return buildResponse(paginate(list));
+  },
+  async getItemDetail(
+    itemId: string,
+  ): Promise<ApiResponse<import('@/types/models').AdminItemDetail>> {
+    await delay();
+    const target = mockItems.find((item) => item.item_id === itemId) ?? mockItems[0];
+    const result: import('@/types/models').AdminItemDetail = {
+      item_id: target.item_id,
+      name: target.name,
+      status: target.status,
+      review_status: target.review_status,
+      category: target.category,
+      price: target.price,
+      created_at: target.created_at,
+      seller_id: '1' as import('@/types/models').UserId,
+      description: 'mock description',
+      images: [],
+      condition: '全新',
+      reviewed_by_admin_id: null,
+    };
+    return buildResponse(result);
+  },
   async reviewItem(
-    itemId: ItemId,
-    action: 'approve' | 'reject',
-  ): Promise<ApiResponse<{ item_id: ItemId }>> {
+    itemId: string,
+    payload: { action: 'approve' | 'reject'; reason?: string },
+  ): Promise<ApiResponse<null>> {
     await delay();
-    updateItemReviewStatus(itemId, action === 'approve' ? 'approved' : 'rejected');
-    return buildResponse({ item_id: itemId }, '审核已提交');
+    updateItemReviewStatus(itemId as ItemId, payload.action === 'approve' ? 'approved' : 'rejected');
+    return buildResponse(null, '审核已提交');
   },
-  async offShelfItem(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
-    await delay();
-    const target = mockItems.find((item) => item.item_id === itemId);
-    if (target) {
-      target.status = 'off_shelf';
-    }
-    return buildResponse({ item_id: itemId }, '商品已下架');
-  },
-  async restoreItem(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
+  async offShelfItem(itemId: string, _reason?: string): Promise<ApiResponse<null>> {
     await delay();
     const target = mockItems.find((item) => item.item_id === itemId);
-    if (target && target.review_status !== 'rejected') {
-      target.status = 'on_sale';
-    }
-    return buildResponse({ item_id: itemId }, '商品已恢复');
+    if (target) target.status = 'off_shelf';
+    return buildResponse(null, '商品已下架');
   },
-  async getOrders(): Promise<ApiResponse<PagedList<AdminOrderSummary>>> {
+  async restoreItem(itemId: string): Promise<ApiResponse<null>> {
+    await delay();
+    const target = mockItems.find((item) => item.item_id === itemId);
+    if (target && target.review_status !== 'rejected') target.status = 'on_sale';
+    return buildResponse(null, '商品已恢复');
+  },
+  async getOrders(_query?: {
+    status?: string;
+    keyword?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<AdminOrderSummary>>> {
     await delay();
     const list = mockOrders.map((order) => ({
       order_id: order.order_id,
@@ -604,16 +706,136 @@ export const adminApi = {
     }));
     return buildResponse(paginate(list));
   },
-  async closeOrder(orderId: OrderId): Promise<ApiResponse<{ order_id: OrderId }>> {
+  async getOrderDetail(
+    orderId: string,
+  ): Promise<ApiResponse<import('@/types/models').AdminOrderDetail>> {
+    await delay();
+    const target = mockOrders.find((order) => order.order_id === orderId) ?? mockOrders[0];
+    const result: import('@/types/models').AdminOrderDetail = {
+      order_id: target.order_id,
+      item_id: target.item_id,
+      item_name: target.item_name,
+      buyer_id: '2' as import('@/types/models').UserId,
+      seller_id: '1' as import('@/types/models').UserId,
+      status: target.status,
+      price: target.price,
+      created_at: target.created_at,
+      closed_reason: null,
+      closed_by_admin_id: null,
+    };
+    return buildResponse(result);
+  },
+  async closeOrder(orderId: string, _reason: string): Promise<ApiResponse<null>> {
     await delay();
     const target = mockOrders.find((order) => order.order_id === orderId);
-    if (target) {
-      target.status = 'closed';
-    }
+    if (target) target.status = 'closed';
     const item = mockItems.find((entry) => entry.item_id === target?.item_id);
-    if (item) {
-      item.status = 'on_sale';
-    }
-    return buildResponse({ order_id: orderId }, '订单已关闭');
+    if (item) item.status = 'on_sale';
+    return buildResponse(null, '订单已关闭');
+  },
+  async getReports(_query?: {
+    status?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<import('@/types/models').AdminReportSummary>>> {
+    await delay();
+    return buildResponse(paginate([]));
+  },
+  async getReportDetail(
+    reportId: string,
+  ): Promise<ApiResponse<import('@/types/models').AdminReportDetail>> {
+    await delay();
+    const result: import('@/types/models').AdminReportDetail = {
+      report_id: reportId as import('@/types/models').ReportId,
+      item_id: '1' as import('@/types/models').ItemId,
+      item_name: 'mock item',
+      reporter_id: '2' as import('@/types/models').UserId,
+      reporter_nickname: 'mock reporter',
+      reason: 'mock reason',
+      status: 'pending' as const,
+      created_at: Date.now(),
+      handled_by_admin_id: null,
+      handled_at: null,
+      admin_note: null,
+      updated_at: Date.now(),
+    };
+    return buildResponse(result);
+  },
+  async handleReport(
+    _reportId: string,
+    _payload: { action: 'accept' | 'reject'; note?: string },
+  ): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null, '举报已处理');
+  },
+  async getAppeals(_query?: {
+    status?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<import('@/types/models').AdminAppealSummary>>> {
+    await delay();
+    return buildResponse(paginate([]));
+  },
+  async getAppealDetail(
+    appealId: string,
+  ): Promise<ApiResponse<import('@/types/models').AdminAppealDetail>> {
+    await delay();
+    const result: import('@/types/models').AdminAppealDetail = {
+      appeal_id: appealId as import('@/types/models').AppealId,
+      user_id: '1' as import('@/types/models').UserId,
+      user_nickname: 'mock user',
+      email: 'mock@example.com',
+      status: 'pending' as const,
+      created_at: Date.now(),
+      description: 'mock description',
+      evidence_image_ids: [],
+      evidence_images: [],
+      handled_by_admin_id: null,
+      handled_at: null,
+      admin_note: null,
+      updated_at: Date.now(),
+    };
+    return buildResponse(result);
+  },
+  async handleAppeal(
+    _appealId: string,
+    _payload: { action: 'approve' | 'reject'; admin_note?: string },
+  ): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null, '申诉已处理');
+  },
+  async getOperationLogs(_query?: {
+    action?: string;
+    target_type?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<import('@/types/models').AdminOperationLog>>> {
+    await delay();
+    return buildResponse(paginate([]));
+  },
+  async getOverview(range: {
+    start_date: number;
+    end_date: number;
+  }): Promise<ApiResponse<ReturnType<typeof toAdminOverview>>> {
+    void range;
+    await delay();
+    return buildResponse(toAdminOverview());
+  },
+  async getTrends(_query: {
+    metric: string;
+    granularity: string;
+    start_date: number;
+    end_date: number;
+  }): Promise<ApiResponse<import('@/types/models').AdminTrendPoint[]>> {
+    await delay();
+    return buildResponse([]);
+  },
+  async getCategories(_query: {
+    start_date: number;
+    end_date: number;
+    limit?: number;
+  }): Promise<ApiResponse<import('@/types/models').AdminCategoryStat[]>> {
+    await delay();
+    return buildResponse([]);
   },
 };

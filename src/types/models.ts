@@ -28,7 +28,10 @@ export type OrderId = string & { readonly __brand: 'OrderId' };
 export type AdminId = string & { readonly __brand: 'AdminId' };
 export type ImageId = number & { readonly __brand: 'ImageId' };
 export type AppealId = string & { readonly __brand: 'AppealId' };
+export type ReportId = string & { readonly __brand: 'ReportId' };
+export type LogId = string & { readonly __brand: 'LogId' };
 export type AppealStatus = 'pending' | 'approved' | 'rejected';
+export type ReportStatus = 'pending' | 'accepted' | 'rejected';
 
 export type UserProfile = {
   user_id: UserId;
@@ -105,8 +108,13 @@ export type AdminUserSummary = {
 };
 
 export type AdminUserDetail = AdminUserSummary & {
+  open_id: string;
+  avatar: string | null;
+  contact: string | null;
   banned_reason: string | null;
   banned_until: number | null;
+  last_login_at: number | null;
+  updated_at: number | null;
   on_sale_amount: number;
   sold_amount: number;
   total_sales: number;
@@ -236,4 +244,90 @@ export type LocationCandidate = {
   address: string;
   latitude: number;
   longitude: number;
+};
+
+// ─── Admin extended types ───────────────────────────────────────────────
+
+export type AdminOperationLog = {
+  log_id: LogId;
+  admin_id: AdminId;
+  operation: string;
+  target_type: string;
+  target_id: number;
+  meta: Record<string, unknown> | null;
+  created_at: number;
+};
+
+export type AdminReportSummary = {
+  report_id: ReportId;
+  item_id: ItemId;
+  item_name: string;
+  reporter_id: UserId;
+  reporter_nickname: string;
+  reason: string;
+  status: ReportStatus;
+  created_at: number;
+};
+
+export type AdminReportDetail = AdminReportSummary & {
+  handled_by_admin_id: AdminId | null;
+  handled_at: number | null;
+  admin_note: string | null;
+  updated_at: number;
+};
+
+export type AdminAppealSummary = {
+  appeal_id: AppealId;
+  user_id: UserId;
+  user_nickname: string;
+  email: string;
+  status: AppealStatus;
+  created_at: number;
+};
+
+export type AdminAppealDetail = AdminAppealSummary & {
+  description: string;
+  evidence_image_ids: ImageId[];
+  evidence_images: string[];
+  handled_by_admin_id: AdminId | null;
+  handled_at: number | null;
+  admin_note: string | null;
+  updated_at: number;
+};
+
+export type AdminTrendPoint = {
+  ts: number;
+  value: number;
+};
+
+export type AdminCategoryStat = {
+  category: string;
+  item_count: number;
+  gmv: number;
+};
+
+export type AdminItemDetail = AdminItemSummary & {
+  seller_id: UserId;
+  category: string;
+  description: string;
+  images: string[];
+  condition: string;
+  reviewed_by_admin_id: AdminId | null;
+};
+
+export type AdminOrderDetail = AdminOrderSummary & {
+  buyer_id: UserId;
+  seller_id: UserId;
+  closed_reason: string | null;
+  closed_by_admin_id: AdminId | null;
+};
+
+export type AdminUserOrderSummary = {
+  order_id: OrderId;
+  item_id: ItemId;
+  item_name: string;
+  role: 'buyer' | 'seller';
+  status: OrderStatus;
+  price: number;
+  created_at: number;
 };

@@ -26,6 +26,7 @@ const appState = reactive<AppState>({
 });
 
 const USER_SESSION_STORAGE_KEY = 'swe_user_session';
+const ADMIN_SESSION_STORAGE_KEY = 'swe_admin_session';
 
 export const useAppStore = (): AppState => appState;
 
@@ -60,11 +61,29 @@ export const clearUserSession = (): void => {
 export const setAdminSession = (payload: { admin: AdminProfile; token: string }): void => {
   appState.admin = payload.admin;
   appState.adminToken = payload.token;
+  uni.setStorageSync(ADMIN_SESSION_STORAGE_KEY, payload);
+};
+
+export const restoreAdminSession = (): void => {
+  const session = uni.getStorageSync(ADMIN_SESSION_STORAGE_KEY) as
+    | { admin?: AdminProfile; token?: string }
+    | ''
+    | null;
+  if (
+    session &&
+    typeof session === 'object' &&
+    session.admin !== undefined &&
+    typeof session.token === 'string'
+  ) {
+    appState.admin = session.admin;
+    appState.adminToken = session.token;
+  }
 };
 
 export const clearAdminSession = (): void => {
   appState.admin = null;
   appState.adminToken = '';
+  uni.removeStorageSync(ADMIN_SESSION_STORAGE_KEY);
 };
 
 export const showToast = (text: string, type: 'success' | 'warning' = 'success'): void => {

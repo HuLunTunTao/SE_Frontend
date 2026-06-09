@@ -22,6 +22,7 @@
       >
         {{ isVerifying ? '认证中...' : '完成认证' }}
       </button>
+      <button v-if="showAppealButton" class="button" @click="goToAppeal">提交邮箱异常申诉</button>
       <text class="hint">认证成功后，账号将从游客升级为认证用户。</text>
     </view>
   </app-shell>
@@ -34,7 +35,6 @@ import { getRedirectParam } from '@/services/authGuard';
 import { authApi } from '@/services/api';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 
-const EMAIL_PATTERN = /^[^@\s]+@cau\.edu\.cn$/i;
 const CODE_PATTERN = /^\d{6}$/;
 
 const store = useAppStore();
@@ -42,6 +42,7 @@ const email = ref('');
 const code = ref('');
 const isSending = ref(false);
 const isVerifying = ref(false);
+const showAppealButton = ref(false);
 const countdown = ref(0);
 let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -66,24 +67,37 @@ const startCountdown = (seconds: number): void => {
 };
 
 const validateEmail = (): boolean => {
-  if (!EMAIL_PATTERN.test(email.value)) {
+  if (!isCauEmailDomain(email.value)) {
+    showAppealButton.value = false;
     showToast('请输入农大邮箱', 'warning');
     return false;
   }
   return true;
 };
 
+const appealUrl = computed(() => {
+  const redirect = encodeURIComponent(getRedirectParam());
+  const appealEmail = encodeURIComponent(email.value.trim());
+  return `/pages/appeals/create?email=${appealEmail}&redirect=${redirect}`;
+});
+
 const sendCode = async (): Promise<void> => {
   if (!validateEmail() || isSending.value || countdown.value > 0) {
     return;
   }
   isSending.value = true;
+  showAppealButton.value = false;
   try {
     const response = await authApi.sendEmailCode(email.value);
     startCountdown(response.data.cooldown_seconds || 60);
     showToast('验证码已发送');
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
+    if (message === 'invalid_params' && isCauEmailDomain(email.value)) {
+      showAppealButton.value = true;
+      showToast('邮箱格式暂不能自动验证，可提交申诉', 'warning');
+      return;
+    }
     showToast(
       message === 'conflict' ? '该邮箱已被绑定或请求过于频繁' : '验证码发送失败',
       'warning',
@@ -91,6 +105,19 @@ const sendCode = async (): Promise<void> => {
   } finally {
     isSending.value = false;
   }
+};
+
+const goToAppeal = (): void => {
+  void uni.navigateTo({ url: appealUrl.value });
+};
+
+const isCauEmailDomain = (value: string): boolean => {
+  const normalized = value.trim().toLowerCase();
+  const atIndex = normalized.lastIndexOf('@');
+  if (atIndex <= 0 || atIndex === normalized.length - 1) {
+    return false;
+  }
+  return normalized.slice(atIndex + 1) === 'cau.edu.cn';
 };
 
 const verify = async (): Promise<void> => {

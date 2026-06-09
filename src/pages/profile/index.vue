@@ -26,6 +26,21 @@
       <button class="button" @click="goToWallet">查看钱包流水</button>
     </view>
 
+    <view class="card">
+      <text class="section-title">校内认证</text>
+      <text class="hint">{{ certificationText }}</text>
+      <button v-if="user?.auth_role === 'guest'" class="button" @click="goToEmailVerify">
+        邮箱验证码认证
+      </button>
+      <button
+        v-if="user?.auth_role === 'guest' || latestAppeal"
+        class="button"
+        @click="goToAppealEntry"
+      >
+        {{ appealEntryText }}
+      </button>
+    </view>
+
     <view v-if="APP_CONFIG.showDevTools" class="card">
       <text class="section-title">测试页面</text>
       <text class="hint">用于验证 COS 图片直传、压缩阈值和上传后图片展示。</text>
@@ -44,9 +59,9 @@ import { computed, ref, watch, onMounted } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { APP_CONFIG } from '@/config/app';
 import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
-import { authApi, imageApi, orderApi } from '@/services/api';
+import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
-import type { ImageId } from '@/types/models';
+import type { ImageId, VerificationAppeal } from '@/types/models';
 
 const store = useAppStore();
 const user = computed(() => store.user);
@@ -54,10 +69,24 @@ const nickname = ref(user.value?.nickname ?? '');
 const contact = ref(user.value?.contact ?? '');
 const avatarPreview = ref(user.value?.avatar ?? '');
 const selectedAvatarPath = ref('');
+const latestAppeal = ref<VerificationAppeal | null>(null);
 
 const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
   null,
 );
+
+const certificationText = computed(() => {
+  if (user.value?.auth_role === 'user') return '已完成认证';
+  if (latestAppeal.value?.status === 'pending') return '申诉待审核';
+  if (latestAppeal.value?.status === 'rejected') return '申诉已驳回';
+  if (latestAppeal.value?.status === 'approved') return '申诉已通过，请刷新认证状态';
+  return '未认证';
+});
+
+const appealEntryText = computed(() => {
+  if (latestAppeal.value) return '查看申诉状态';
+  return '邮箱异常申诉';
+});
 
 watch(
   user,
@@ -79,6 +108,15 @@ const fetchWallet = async (): Promise<void> => {
     return;
   }
   wallet.value = response.data;
+};
+
+const fetchLatestAppeal = async (): Promise<void> => {
+  try {
+    const response = await appealApi.getLatestAppeal();
+    latestAppeal.value = response.data;
+  } catch {
+    latestAppeal.value = null;
+  }
 };
 
 const handleChooseAvatar = (event: { detail?: { avatarUrl?: string } }): void => {
@@ -116,6 +154,28 @@ const goToWallet = (): void => {
   void uni.navigateTo({ url: '/pages/wallet/index' });
 };
 
+const goToEmailVerify = (): void => {
+  if (!ensureLoggedIn()) return;
+  void uni.navigateTo({
+    url: `/pages/auth/email-verify?redirect=${encodeURIComponent('/pages/profile/index')}`,
+  });
+};
+
+const goToAppealEntry = (): void => {
+  if (!ensureLoggedIn()) return;
+  if (latestAppeal.value) {
+    void uni.navigateTo({
+      url: `/pages/appeals/detail?appeal_id=${encodeURIComponent(
+        String(latestAppeal.value.appeal_id),
+      )}&redirect=${encodeURIComponent('/pages/profile/index')}`,
+    });
+    return;
+  }
+  void uni.navigateTo({
+    url: `/pages/appeals/create?redirect=${encodeURIComponent('/pages/profile/index')}`,
+  });
+};
+
 const goToImageUploadTest = (): void => {
   if (!ensureVerifiedUser()) return;
   void uni.navigateTo({ url: '/pages/dev/image-upload-test' });
@@ -137,6 +197,7 @@ const handleLogout = async (): Promise<void> => {
 onMounted(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;
   void fetchWallet();
+  void fetchLatestAppeal();
 });
 </script>
 

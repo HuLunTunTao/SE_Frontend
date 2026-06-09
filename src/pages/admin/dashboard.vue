@@ -128,7 +128,7 @@ import { onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import { orderStatusLabelMap } from '@/constants/options';
-import { adminApi } from '@/services/mockApi';
+import { adminApi } from '@/services/api';
 import { setAdminSession, showToast, useAppStore } from '@/store/app';
 import type {
   AdminItemSummary,

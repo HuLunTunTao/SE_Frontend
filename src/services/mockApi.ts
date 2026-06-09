@@ -20,7 +20,9 @@ import type {
   AdminSession,
   AdminUserDetail,
   AdminUserSummary,
+  AppealId,
   AuthSession,
+  ImageId,
   ItemDetail,
   ItemFilter,
   ItemForm,
@@ -34,6 +36,8 @@ import type {
   UserProfile,
   UserProfileUpdatePayload,
   UserStatus,
+  VerificationAppeal,
+  VerificationAppealSubmitted,
 } from '@/types/models';
 import { buildRequestId, toUnixTimestamp } from '@/utils/format';
 
@@ -86,6 +90,13 @@ const sortItems = (list: ItemSummary[], sortBy: ItemFilter['sortBy']): ItemSumma
 };
 
 const getCurrentUser = (): UserProfile => mockUsers[0];
+
+const mockAppeals: VerificationAppeal[] = [];
+
+const getMockImageUrl = (imageId: ImageId): string =>
+  `https://dummyimage.com/640x420/e0f2fe/075985.png&text=appeal-${String(imageId)}`;
+
+const MOCK_ALLOWED_EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@cau\.edu\.cn$/i;
 
 export const authApi = {
   async loginWithWechat(code: string): Promise<ApiResponse<AuthSession>> {
@@ -141,6 +152,9 @@ export const authApi = {
     email: string,
   ): Promise<ApiResponse<{ email: string; cooldown_seconds: number; expires_in: number }>> {
     await delay();
+    if (!MOCK_ALLOWED_EMAIL_PATTERN.test(email.trim())) {
+      throw new Error('invalid_params');
+    }
     return buildResponse({ email, cooldown_seconds: 60, expires_in: 600 }, '验证码已发送');
   },
   async verifyEmailCode(
@@ -273,6 +287,86 @@ export const itemApi = {
       target.status = 'off_shelf';
     }
     return buildResponse({ item_id: itemId }, '商品已下架');
+  },
+};
+
+export const appealApi = {
+  async submitAppeal(payload: {
+    email: string;
+    description: string;
+    evidence_image_ids: ImageId[];
+  }): Promise<ApiResponse<VerificationAppealSubmitted>> {
+    await delay();
+    if (!/@cau\.edu\.cn$/i.test(payload.email) || MOCK_ALLOWED_EMAIL_PATTERN.test(payload.email)) {
+      throw new Error('invalid_params');
+    }
+    if (payload.description.trim().length < 10 || payload.evidence_image_ids.length === 0) {
+      throw new Error('invalid_params');
+    }
+    if (mockAppeals.some((appeal) => appeal.status === 'pending')) {
+      throw new Error('conflict');
+    }
+    const now = toUnixTimestamp();
+    const created: VerificationAppeal = {
+      appeal_id: `appeal_${mockAppeals.length + 1}` as AppealId,
+      email: payload.email.trim().toLowerCase(),
+      description: payload.description.trim(),
+      evidence_image_ids: payload.evidence_image_ids,
+      evidence_images: payload.evidence_image_ids.map(getMockImageUrl),
+      status: 'pending',
+      handled_by_admin_id: null,
+      handled_at: null,
+      admin_note: null,
+      created_at: now,
+      updated_at: now,
+    };
+    mockAppeals.unshift(created);
+    return buildResponse(
+      {
+        appeal_id: created.appeal_id,
+        status: 'pending',
+        created_at: created.created_at,
+      },
+      '申诉已提交',
+    );
+  },
+  async getAppealDetail(appealId: AppealId): Promise<ApiResponse<VerificationAppeal>> {
+    await delay();
+    const appeal = mockAppeals.find((entry) => entry.appeal_id === appealId);
+    if (!appeal) {
+      throw new Error('not_found');
+    }
+    return buildResponse(appeal);
+  },
+  async getLatestAppeal(): Promise<ApiResponse<VerificationAppeal | null>> {
+    await delay();
+    return buildResponse(mockAppeals[0] ?? null);
+  },
+  async claimAppeal(appealId: AppealId): Promise<
+    ApiResponse<{
+      jwt: string;
+      expires_in: number;
+      user_id: string;
+      role: 'user';
+      email: string;
+      email_verified_at: number;
+    }>
+  > {
+    await delay();
+    const appeal = mockAppeals.find((entry) => entry.appeal_id === appealId);
+    if (!appeal || appeal.status !== 'approved') {
+      throw new Error('conflict');
+    }
+    const activeUser = getCurrentUser();
+    activeUser.auth_role = 'user';
+    return buildResponse({
+      jwt: `jwt_appeal_${activeUser.user_id}`,
+      expires_in: 7200,
+      user_id: activeUser.user_id,
+      role: 'user',
+      email: appeal.email,
+      email_verified_at: appeal.handled_at ?? toUnixTimestamp(),
+    });
   },
 };
 

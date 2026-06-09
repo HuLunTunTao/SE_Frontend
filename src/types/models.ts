@@ -27,6 +27,8 @@ export type ItemId = string & { readonly __brand: 'ItemId' };
 export type OrderId = string & { readonly __brand: 'OrderId' };
 export type AdminId = string & { readonly __brand: 'AdminId' };
 export type ImageId = number & { readonly __brand: 'ImageId' };
+export type AppealId = string & { readonly __brand: 'AppealId' };
+export type AppealStatus = 'pending' | 'approved' | 'rejected';
 
 export type UserProfile = {
   user_id: UserId;
@@ -133,6 +135,26 @@ export type AdminOrderSummary = {
   item_name: string;
   status: OrderStatus;
   price: number;
+  created_at: number;
+};
+
+export type VerificationAppeal = {
+  appeal_id: AppealId;
+  email: string;
+  description: string;
+  evidence_image_ids: ImageId[];
+  evidence_images: string[];
+  status: AppealStatus;
+  handled_by_admin_id: AdminId | null;
+  handled_at: number | null;
+  admin_note: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+export type VerificationAppealSubmitted = {
+  appeal_id: AppealId;
+  status: Extract<AppealStatus, 'pending'>;
   created_at: number;
 };
 

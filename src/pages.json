@@ -25,6 +25,18 @@
       }
     },
     {
+      "path": "pages/appeals/create",
+      "style": {
+        "navigationBarTitleText": "邮箱异常申诉"
+      }
+    },
+    {
+      "path": "pages/appeals/detail",
+      "style": {
+        "navigationBarTitleText": "申诉状态"
+      }
+    },
+    {
       "path": "pages/profile/index",
       "style": {
         "navigationBarTitleText": "个人中心"

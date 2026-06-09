@@ -3,17 +3,32 @@ import { useAppStore } from '@/store/app';
 import type { ApiResponse } from '@/types/api';
 import type {
   AuthSession,
+  AdminId,
+  AdminItemSummary,
+  AdminOrderSummary,
+  AdminOverview,
+  AdminProfile,
+  AdminPunishment,
+  AdminSession,
+  AdminUserDetail,
+  AdminUserSummary,
+  AppealId,
+  AppealStatus,
   ImageId,
   ItemDetail,
   ItemFilter,
   ItemForm,
   ItemId,
   ItemSummary,
+  OrderId,
   PasswordLoginPayload,
   SmsLoginPayload,
   UserId,
   UserProfile,
   UserProfileUpdatePayload,
+  UserStatus,
+  VerificationAppeal,
+  VerificationAppealSubmitted,
 } from '@/types/models';
 import { buildRequestId } from '@/utils/format';
 import type { PagedList } from '@/types/api';
@@ -53,6 +68,26 @@ type EmailVerifyResponse = {
   email_verified_at: number;
 };
 
+type VerificationAppealResponse = {
+  appeal_id: number;
+  email: string;
+  description: string;
+  evidence_image_ids: number[];
+  evidence_images: string[];
+  status: AppealStatus;
+  handled_by_admin_id: number | null;
+  handled_at: number | null;
+  admin_note: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+type VerificationAppealSubmittedResponse = {
+  appeal_id: number;
+  status: Extract<AppealStatus, 'pending'>;
+  created_at: number;
+};
+
 type BuyerItemListItemResponse = {
   item_id: number;
   name: string;
@@ -83,6 +118,66 @@ type BuyerItemDetailResponse = {
   };
   created_at: number;
   updated_at: number;
+};
+
+type AdminProfileResponse = {
+  admin_id: number;
+  username: string;
+  created_at: number;
+  last_login_at: number | null;
+};
+
+type AdminLoginResponse = {
+  jwt: string;
+  expires_in: number;
+};
+
+type AdminOverviewResponse = {
+  new_users: number;
+  new_items: number;
+  completed_orders: number;
+  gmv: number;
+};
+
+type AdminUserSummaryResponse = {
+  user_id: number;
+  nickname?: string;
+  username?: string;
+  status: UserStatus;
+  created_at: number;
+};
+
+type AdminUserDetailResponse = AdminUserSummaryResponse & {
+  banned_reason: string | null;
+  banned_until: number | null;
+  on_sale_amount: number;
+  sold_amount: number;
+  total_sales: number;
+};
+
+type AdminItemSummaryResponse = {
+  item_id: number;
+  name: string;
+  status: ItemSummary['status'];
+  price: number;
+  created_at: number;
+  category?: string;
+};
+
+type AdminOrderSummaryResponse = {
+  order_id: number;
+  item_id: number;
+  item_name: string;
+  status: AdminOrderSummary['status'];
+  price: number;
+  created_at: number;
+};
+
+type AdminPunishmentResponse = {
+  punishment_id: number;
+  reason: string;
+  duration: number;
+  created_at: number;
 };
 
 type MyItemListItemResponse = {
@@ -124,6 +219,85 @@ const toUserProfile = (profile: UserProfileResponse, role: UserAuthRole): UserPr
   status: profile.status,
   created_at: profile.created_at,
   auth_role: role,
+});
+
+const toAppeal = (appeal: VerificationAppealResponse): VerificationAppeal => ({
+  appeal_id: String(appeal.appeal_id) as AppealId,
+  email: appeal.email,
+  description: appeal.description,
+  evidence_image_ids: appeal.evidence_image_ids.map((imageId) => imageId as ImageId),
+  evidence_images: appeal.evidence_images,
+  status: appeal.status,
+  handled_by_admin_id:
+    appeal.handled_by_admin_id === null ? null : (String(appeal.handled_by_admin_id) as AdminId),
+  handled_at: appeal.handled_at,
+  admin_note: appeal.admin_note,
+  created_at: appeal.created_at,
+  updated_at: appeal.updated_at,
+});
+
+const toSubmittedAppeal = (
+  appeal: VerificationAppealSubmittedResponse,
+): VerificationAppealSubmitted => ({
+  appeal_id: String(appeal.appeal_id) as AppealId,
+  status: appeal.status,
+  created_at: appeal.created_at,
+});
+
+const getAdminToken = (): string => useAppStore().adminToken;
+
+const toAdminProfile = (profile: AdminProfileResponse): AdminProfile => ({
+  admin_id: String(profile.admin_id) as AdminId,
+  username: profile.username,
+  created_at: profile.created_at,
+  last_login_at: profile.last_login_at ?? 0,
+});
+
+const toAdminUserSummary = (user: AdminUserSummaryResponse): AdminUserSummary => ({
+  user_id: String(user.user_id) as UserId,
+  username: user.username ?? user.nickname ?? '',
+  status: user.status,
+  created_at: user.created_at,
+});
+
+const toAdminUserDetail = (user: AdminUserDetailResponse): AdminUserDetail => ({
+  ...toAdminUserSummary(user),
+  banned_reason: user.banned_reason,
+  banned_until: user.banned_until,
+  on_sale_amount: user.on_sale_amount,
+  sold_amount: user.sold_amount,
+  total_sales: user.total_sales,
+});
+
+const toAdminItemSummary = (item: AdminItemSummaryResponse): AdminItemSummary => ({
+  item_id: String(item.item_id) as ItemId,
+  name: item.name,
+  status: item.status,
+  review_status:
+    item.status === 'pending_review'
+      ? 'pending_review'
+      : item.status === 'rejected'
+        ? 'rejected'
+        : 'approved',
+  category: item.category ?? '',
+  price: item.price,
+  created_at: item.created_at,
+});
+
+const toAdminOrderSummary = (order: AdminOrderSummaryResponse): AdminOrderSummary => ({
+  order_id: String(order.order_id) as OrderId,
+  item_id: String(order.item_id) as ItemId,
+  item_name: order.item_name,
+  status: order.status,
+  price: order.price,
+  created_at: order.created_at,
+});
+
+const toAdminPunishment = (record: AdminPunishmentResponse): AdminPunishment => ({
+  punishment_id: String(record.punishment_id),
+  reason: record.reason,
+  duration: record.duration,
+  created_at: record.created_at,
 });
 
 export const authApi = {
@@ -222,6 +396,53 @@ export const authApi = {
   async logout(): Promise<ApiResponse<{ success: boolean }>> {
     return await request<{ success: boolean }>({
       url: '/user/logout',
+      method: 'POST',
+    });
+  },
+};
+
+export const appealApi = {
+  async submitAppeal(payload: {
+    email: string;
+    description: string;
+    evidence_image_ids: ImageId[];
+  }): Promise<ApiResponse<VerificationAppealSubmitted>> {
+    const response = await request<VerificationAppealSubmittedResponse>({
+      url: '/user/appeals',
+      method: 'POST',
+      data: payload,
+    });
+    return { ...response, data: toSubmittedAppeal(response.data) };
+  },
+  async getAppealDetail(appealId: AppealId): Promise<ApiResponse<VerificationAppeal>> {
+    const response = await request<VerificationAppealResponse>({
+      url: `/user/appeals/${String(appealId)}`,
+      method: 'GET',
+    });
+    return { ...response, data: toAppeal(response.data) };
+  },
+  async getLatestAppeal(): Promise<ApiResponse<VerificationAppeal | null>> {
+    try {
+      const response = await request<VerificationAppealResponse>({
+        url: '/user/appeals/latest',
+        method: 'GET',
+      });
+      return { ...response, data: toAppeal(response.data) };
+    } catch (error) {
+      if (error instanceof Error && error.message === 'not_found') {
+        return {
+          code: 200,
+          message: 'ok',
+          request_id: buildRequestId(),
+          data: null,
+        };
+      }
+      throw error;
+    }
+  },
+  async claimAppeal(appealId: AppealId): Promise<ApiResponse<EmailVerifyResponse>> {
+    return await request<EmailVerifyResponse>({
+      url: `/user/appeals/${String(appealId)}/claim`,
       method: 'POST',
     });
   },
@@ -394,5 +615,159 @@ export const itemApi = {
       method: 'POST',
     });
     return { ...response, data: { item_id: String(response.data.item_id) as ItemId } };
+  },
+};
+
+export const adminApi = {
+  async login(username: string, password: string): Promise<ApiResponse<AdminSession>> {
+    const loginResponse = await request<AdminLoginResponse>({
+      url: '/admin/login',
+      method: 'POST',
+      data: { username, password },
+      token: null,
+    });
+    const profileResponse = await request<AdminProfileResponse>({
+      url: '/admin/profile',
+      method: 'GET',
+      token: loginResponse.data.jwt,
+    });
+    return {
+      code: 200,
+      message: '登录成功',
+      request_id: loginResponse.request_id || buildRequestId(),
+      data: {
+        jwt: loginResponse.data.jwt,
+        expires_in: loginResponse.data.expires_in,
+        profile: toAdminProfile(profileResponse.data),
+      },
+    };
+  },
+  async getOverview(): Promise<ApiResponse<AdminOverview>> {
+    const response = await request<AdminOverviewResponse>({
+      url: '/admin/statistics/overview',
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return { ...response, data: response.data };
+  },
+  async getUsers(): Promise<ApiResponse<PagedList<AdminUserSummary>>> {
+    const response = await request<PagedList<AdminUserSummaryResponse>>({
+      url: '/admin/users',
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return {
+      ...response,
+      data: { ...response.data, list: response.data.list.map(toAdminUserSummary) },
+    };
+  },
+  async getUserDetail(userId: string): Promise<ApiResponse<AdminUserDetail>> {
+    const response = await request<AdminUserDetailResponse>({
+      url: `/admin/users/${encodeURIComponent(userId)}`,
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return { ...response, data: toAdminUserDetail(response.data) };
+  },
+  async setUserStatus(userId: string, status: UserStatus): Promise<ApiResponse<AdminUserDetail>> {
+    const action = status === 'banned' ? 'ban' : 'unban';
+    await request<{ user_id: number; status: UserStatus }>({
+      url: `/admin/users/${encodeURIComponent(userId)}/${action}`,
+      method: 'POST',
+      data: action === 'ban' ? { reason: '管理员手动处理', duration: -1 } : {},
+      token: getAdminToken(),
+    });
+    return await this.getUserDetail(userId);
+  },
+  async getPunishments(userId: string): Promise<ApiResponse<PagedList<AdminPunishment>>> {
+    const response = await request<PagedList<AdminPunishmentResponse>>({
+      url: `/admin/users/${encodeURIComponent(userId)}/punishments`,
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return {
+      ...response,
+      data: { ...response.data, list: response.data.list.map(toAdminPunishment) },
+    };
+  },
+  async getItems(): Promise<ApiResponse<PagedList<AdminItemSummary>>> {
+    const response = await request<PagedList<AdminItemSummaryResponse>>({
+      url: '/admin/items',
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return {
+      ...response,
+      data: { ...response.data, list: response.data.list.map(toAdminItemSummary) },
+    };
+  },
+  async reviewItem(
+    itemId: ItemId,
+    action: 'approve' | 'reject',
+  ): Promise<ApiResponse<{ item_id: ItemId }>> {
+    await request<null>({
+      url: `/admin/items/${String(itemId)}/review`,
+      method: 'POST',
+      data: { action },
+      token: getAdminToken(),
+    });
+    return {
+      code: 200,
+      message: '审核已提交',
+      request_id: buildRequestId(),
+      data: { item_id: itemId },
+    };
+  },
+  async offShelfItem(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
+    await request<null>({
+      url: `/admin/items/${String(itemId)}/off_shelf`,
+      method: 'POST',
+      data: { reason: '管理员下架' },
+      token: getAdminToken(),
+    });
+    return {
+      code: 200,
+      message: '商品已下架',
+      request_id: buildRequestId(),
+      data: { item_id: itemId },
+    };
+  },
+  async restoreItem(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
+    await request<null>({
+      url: `/admin/items/${String(itemId)}/restore`,
+      method: 'POST',
+      token: getAdminToken(),
+    });
+    return {
+      code: 200,
+      message: '商品已恢复',
+      request_id: buildRequestId(),
+      data: { item_id: itemId },
+    };
+  },
+  async getOrders(): Promise<ApiResponse<PagedList<AdminOrderSummary>>> {
+    const response = await request<PagedList<AdminOrderSummaryResponse>>({
+      url: '/admin/orders',
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return {
+      ...response,
+      data: { ...response.data, list: response.data.list.map(toAdminOrderSummary) },
+    };
+  },
+  async closeOrder(orderId: OrderId): Promise<ApiResponse<{ order_id: OrderId }>> {
+    await request<null>({
+      url: `/admin/orders/${String(orderId)}/close`,
+      method: 'POST',
+      data: { reason: '管理员关闭订单' },
+      token: getAdminToken(),
+    });
+    return {
+      code: 200,
+      message: '订单已关闭',
+      request_id: buildRequestId(),
+      data: { order_id: orderId },
+    };
   },
 };

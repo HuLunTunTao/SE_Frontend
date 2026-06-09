@@ -23,8 +23,9 @@ export const authApi = {
   logout: APP_CONFIG.useMockApi ? mock.authApi.logout : real.authApi.logout,
 };
 export const itemApi = APP_CONFIG.useMockApi ? mock.itemApi : real.itemApi;
+export const appealApi = APP_CONFIG.useMockApi ? mock.appealApi : real.appealApi;
 export const imageApi = {
   uploadImage,
 };
 export const orderApi = mock.orderApi;
-export const adminApi = mock.adminApi;
+export const adminApi = APP_CONFIG.useMockApi ? mock.adminApi : real.adminApi;

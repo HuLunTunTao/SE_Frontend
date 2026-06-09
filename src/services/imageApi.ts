@@ -26,6 +26,12 @@ export type ImageUploadWithDiagnostics = {
   diagnostics: ImageUploadDiagnostics;
 };
 
+export type ImageUploadPurpose = 'default' | 'appeal_evidence';
+
+export type ImageUploadOptions = {
+  purpose?: ImageUploadPurpose;
+};
+
 type UploadPolicy = {
   upload_url: string;
   method: 'POST';
@@ -34,13 +40,18 @@ type UploadPolicy = {
   expires_at: string;
 };
 
-export const uploadImage = async (localPath: string): Promise<ApiResponse<UploadedImage>> => {
-  return (await uploadImageWithDiagnostics(localPath)).response;
+export const uploadImage = async (
+  localPath: string,
+  options: ImageUploadOptions = {},
+): Promise<ApiResponse<UploadedImage>> => {
+  return (await uploadImageWithDiagnostics(localPath, options)).response;
 };
 
 export const uploadImageWithDiagnostics = async (
   localPath: string,
+  options: ImageUploadOptions = {},
 ): Promise<ImageUploadWithDiagnostics> => {
+  const purpose = options.purpose ?? 'default';
   const prepared = await prepareImageForUpload(localPath);
 
   if (APP_CONFIG.useMockApi) {
@@ -60,20 +71,24 @@ export const uploadImageWithDiagnostics = async (
     };
   }
 
-  const policy = await createUploadPolicy(prepared.mime, prepared.preparedSize);
+  const policy = await createUploadPolicy(prepared.mime, prepared.preparedSize, purpose);
   const etag = await uploadPreparedImageToCos(policy, prepared.preparedPath);
-  const response = await confirmUploadedImage(policy.storage_key, etag);
+  const response = await confirmUploadedImage(policy.storage_key, etag, purpose);
   return { response, diagnostics: prepared };
 };
 
 export const getImageUploadStrategy = (): typeof IMAGE_UPLOAD_CONFIG => IMAGE_UPLOAD_CONFIG;
 
-async function createUploadPolicy(mime: string, size: number): Promise<UploadPolicy> {
+async function createUploadPolicy(
+  mime: string,
+  size: number,
+  purpose: ImageUploadPurpose,
+): Promise<UploadPolicy> {
   try {
     const response = await request<UploadPolicy>({
       url: '/image/upload-policy',
       method: 'POST',
-      data: { mime, size },
+      data: { mime, size, purpose },
     });
     return response.data;
   } catch (err) {
@@ -111,6 +126,7 @@ async function uploadPreparedImageToCos(
 async function confirmUploadedImage(
   storageKey: string,
   etag: string | null,
+  purpose: ImageUploadPurpose,
 ): Promise<ApiResponse<UploadedImage>> {
   try {
     return await request<UploadedImage>({
@@ -119,6 +135,7 @@ async function confirmUploadedImage(
       data: {
         storage_key: storageKey,
         ...(etag === null ? {} : { etag }),
+        purpose,
       },
     });
   } catch (err) {

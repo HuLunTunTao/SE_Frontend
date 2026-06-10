@@ -1,11 +1,21 @@
 import type { ItemForm } from '@/types/models';
+import { request } from './request';
 
 export const generateItemDescription = async (form: ItemForm): Promise<string> => {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 180);
+  const body: Record<string, unknown> = {
+    category: form.category || undefined,
+    name: form.name || undefined,
+    condition: form.condition || undefined,
+    price: form.price != null ? String(form.price) : undefined,
+    description: form.description || undefined,
+  };
+  if (form.images && form.images.length > 0) {
+    body.image_ids = form.images.map((img) => img.image_id);
+  }
+  const res = await request<{ suggestion: string }>({
+    url: '/user/items/ai-suggest',
+    method: 'POST',
+    data: body,
   });
-
-  const condition = form.condition || '成色良好';
-  const locationText = form.trade_locations.length > 0 ? '校内' : '校内可约地点';
-  return `${form.name || '这件商品'}${condition}，图片实拍，适合校园内同学自用。${locationText}，欢迎咨询细节。`;
+  return res.data.suggestion;
 };

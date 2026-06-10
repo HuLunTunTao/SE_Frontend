@@ -223,9 +223,17 @@ const removeImage = (image: ItemFormImage): void => {
 const handleAiWrite = async (): Promise<void> => {
   if (isGenerating.value) return;
   isGenerating.value = true;
-  form.description = await generateItemDescription(form);
-  isGenerating.value = false;
-  showToast('AI 描述已生成');
+  uni.showLoading({ title: 'AI 正在生成描述…', mask: true });
+  try {
+    const suggestion = await generateItemDescription(form);
+    form.description = suggestion;
+    showToast('AI 描述已生成');
+  } catch {
+    showToast('AI 生成失败，请手动填写描述', 'warning');
+  } finally {
+    uni.hideLoading();
+    isGenerating.value = false;
+  }
 };
 
 const validateForm = (): boolean => {

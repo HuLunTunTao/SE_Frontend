@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -52,9 +53,14 @@ import { orderApi } from '@/services/mockApi';
 import { navigate } from '@/services/router';
 import type { OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
+import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 const orders = ref<OrderSummary[]>([]);
 const role = ref<'buyer' | 'seller'>('buyer');
+
+onShow(() => {
+  setCustomTabBarSelected(3);
+});
 
 const pageTitle = computed(() => (role.value === 'buyer' ? '我的订单' : '交易请求'));
 

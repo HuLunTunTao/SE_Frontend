@@ -244,7 +244,7 @@
 </template>
 
 <script setup lang="ts">
-import { onReachBottom } from '@dcloudio/uni-app';
+import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
@@ -260,6 +260,7 @@ import { navigate } from '@/services/router';
 import { showToast, useAppStore } from '@/store/app';
 import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
+import { setCustomTabBarHidden, setCustomTabBarSelected } from '@/utils/tabBar';
 
 type FeedType = 'following' | 'recommend';
 type FeedItem = ItemSummary & {
@@ -312,21 +313,6 @@ const rightColumnItems = computed(() => feedItems.value.filter((_, index) => ind
 const parsePrice = (value: string): number | null => {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-};
-
-const setCustomTabBarHidden = (hidden: boolean): void => {
-  const pages = getCurrentPages();
-  const current = pages[pages.length - 1] as {
-    getTabBar?: () => unknown;
-  };
-  const tabBar = current.getTabBar?.();
-  if (typeof tabBar !== 'object' || tabBar === null) {
-    return;
-  }
-  const setData = Reflect.get(tabBar, 'setData');
-  if (typeof setData === 'function') {
-    Reflect.apply(setData, tabBar, [{ hidden }]);
-  }
 };
 
 const fetchBaseItems = async (): Promise<void> => {
@@ -429,6 +415,10 @@ const applyFilterSheet = async (): Promise<void> => {
 const goTo = (url: string): void => {
   navigate(url);
 };
+
+onShow(() => {
+  setCustomTabBarSelected(0);
+});
 
 onReachBottom(() => {
   if (loading.value) {

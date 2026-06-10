@@ -621,10 +621,12 @@ export const authApi = {
       data: toUserProfile(response.data, role),
     };
   },
-  async logout(): Promise<ApiResponse<{ success: boolean }>> {
+  async logout(token?: string): Promise<ApiResponse<{ success: boolean }>> {
     return await request<{ success: boolean }>({
       url: '/user/logout',
       method: 'POST',
+      ...(token === undefined ? {} : { token }),
+      authScope: 'none',
     });
   },
 };

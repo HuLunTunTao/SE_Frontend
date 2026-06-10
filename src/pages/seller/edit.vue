@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { categoryOptions } from '@/constants/options';
@@ -149,8 +150,13 @@ import type {
   LocationCandidate,
   ShippingFeeType,
 } from '@/types/models';
+import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 const MAX_IMAGE_COUNT = 6;
+
+onShow(() => {
+  setCustomTabBarSelected(2);
+});
 
 const shippingOptions: {
   label: string;

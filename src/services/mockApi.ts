@@ -220,7 +220,8 @@ export const authApi = {
     target.contact = payload.contact;
     return buildResponse(target, '资料已更新');
   },
-  async logout(): Promise<ApiResponse<{ success: boolean }>> {
+  async logout(token?: string): Promise<ApiResponse<{ success: boolean }>> {
+    void token;
     await delay();
     return buildResponse({ success: true }, '已退出登录');
   },

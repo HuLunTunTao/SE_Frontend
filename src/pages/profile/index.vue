@@ -55,14 +55,20 @@
 </template>
 
 <script setup lang="ts">
+import { onShow } from '@dcloudio/uni-app';
 import { computed, ref, watch, onMounted } from 'vue';
 import AppShell from '@/components/app-shell.vue';
 import { APP_CONFIG } from '@/config/app';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
-import { navigate, replace } from '@/services/router';
+import { navigate } from '@/services/router';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
 import type { ImageId, VerificationAppeal } from '@/types/models';
+import { setCustomTabBarSelected } from '@/utils/tabBar';
+
+onShow(() => {
+  setCustomTabBarSelected(4);
+});
 
 const store = useAppStore();
 const user = computed(() => store.user);
@@ -176,15 +182,16 @@ const goToImageUploadTest = (): void => {
 
 const handleLogout = async (): Promise<void> => {
   if (!ensureLoggedIn()) return;
-  try {
-    await authApi.logout();
-  } catch {
-    // 本地退出优先，后端登出失败不阻塞用户清理会话。
-  }
+  const token = store.token;
   clearUserSession();
   wallet.value = null;
   showToast('已退出登录');
-  replace('/pages/index/index');
+  void uni.switchTab({ url: '/pages/index/index' });
+  try {
+    await authApi.logout(token);
+  } catch {
+    // 本地退出已完成，后端撤销失败不阻塞用户继续以游客身份浏览。
+  }
 };
 
 onMounted(() => {

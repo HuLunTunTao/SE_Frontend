@@ -20,8 +20,14 @@
 </template>
 
 <script setup lang="ts">
+import { onShow } from '@dcloudio/uni-app';
 import { onMounted } from 'vue';
 import { ensureLoggedIn } from '@/services/authGuard';
+import { setCustomTabBarSelected } from '@/utils/tabBar';
+
+onShow(() => {
+  setCustomTabBarSelected(1);
+});
 
 onMounted(() => {
   ensureLoggedIn(undefined, { replace: true });

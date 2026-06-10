@@ -27,7 +27,7 @@ picker {
 
 .shell {
   min-height: 100vh;
-  padding: 32rpx;
+  padding: 32rpx 32rpx 190rpx;
 }
 
 .shell__header {

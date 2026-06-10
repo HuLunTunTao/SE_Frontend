@@ -108,6 +108,7 @@ type BuyerItemListItemResponse = {
   category: string;
   condition: string;
   price: number;
+  trade_locations?: ItemSummary['trade_locations'];
   cover_image: string | null;
   status: ItemSummary['status'];
   seller_id: number;
@@ -122,6 +123,7 @@ type BuyerItemDetailResponse = {
   condition: string;
   price: number;
   description: string;
+  trade_locations?: ItemSummary['trade_locations'];
   images: string[];
   status: ItemDetail['status'];
   seller: {
@@ -300,6 +302,7 @@ type MyItemListItemResponse = {
   category: string;
   condition: string;
   price: number;
+  trade_locations?: ItemSummary['trade_locations'];
   cover_image: string | null;
   status: ItemSummary['status'];
   created_at: number;
@@ -313,6 +316,7 @@ type MyItemDetailResponse = {
   condition: string;
   price: number;
   description: string;
+  trade_locations?: ItemSummary['trade_locations'];
   images: string[];
   image_ids: number[];
   status: ItemDetail['status'];
@@ -452,9 +456,7 @@ const toAdminOrderDetail = (order: AdminOrderDetailResponse): AdminOrderDetail =
     order.closed_by_admin_id === null ? null : (String(order.closed_by_admin_id) as AdminId),
 });
 
-const toAdminUserOrderSummary = (
-  order: AdminUserOrderListItemResponse,
-): AdminUserOrderSummary => ({
+const toAdminUserOrderSummary = (order: AdminUserOrderListItemResponse): AdminUserOrderSummary => ({
   order_id: String(order.order_id) as OrderId,
   item_id: String(order.item_id) as ItemId,
   item_name: order.item_name,
@@ -682,6 +684,7 @@ const toItemSummaryFromBuyer = (item: BuyerItemListItemResponse): ItemSummary =>
   category: item.category,
   condition: item.condition,
   price: item.price,
+  trade_locations: item.trade_locations ?? [],
   cover: item.cover_image ?? '',
   status: item.status,
   review_status: 'approved',
@@ -700,6 +703,7 @@ const toItemDetailFromBuyer = (item: BuyerItemDetailResponse): ItemDetail => ({
     seller_id: item.seller.user_id,
     seller_nickname: item.seller.nickname,
     created_at: item.created_at,
+    trade_locations: item.trade_locations ?? [],
   }),
   description: item.description,
   images: item.images,
@@ -720,6 +724,7 @@ const toItemSummaryFromSeller = (item: MyItemListItemResponse): ItemSummary => (
   category: item.category,
   condition: item.condition,
   price: item.price,
+  trade_locations: item.trade_locations ?? [],
   cover: item.cover_image ?? '',
   status: item.status,
   review_status: item.status === 'pending_review' ? 'pending_review' : 'approved',
@@ -737,6 +742,7 @@ const toItemDetailFromSeller = (item: MyItemDetailResponse): ItemDetail => ({
     status: item.status,
     created_at: item.created_at,
     updated_at: item.updated_at,
+    trade_locations: item.trade_locations ?? [],
   }),
   description: item.description,
   images: item.images,
@@ -770,6 +776,7 @@ export const itemApi = {
         min_price: filter.minPrice,
         max_price: filter.maxPrice,
         sort: filter.sortBy === 'latest' ? 'newest' : filter.sortBy,
+        trade_location: filter.tradeLocations.length === 0 ? null : filter.tradeLocations.join(','),
       })}`,
       method: 'GET',
       token: null,
@@ -967,9 +974,7 @@ export const adminApi = {
       token: getAdminToken(),
     });
   },
-  async unbanUser(
-    userId: UserId,
-  ): Promise<ApiResponse<{ user_id: number; status: 'active' }>> {
+  async unbanUser(userId: UserId): Promise<ApiResponse<{ user_id: number; status: 'active' }>> {
     return await request<{ user_id: number; status: 'active' }>({
       url: `/admin/users/${String(userId)}/unban`,
       method: 'POST',
@@ -1074,10 +1079,7 @@ export const adminApi = {
       token: getAdminToken(),
     });
   },
-  async offShelfItem(
-    itemId: ItemId,
-    reason?: string,
-  ): Promise<ApiResponse<null>> {
+  async offShelfItem(itemId: ItemId, reason?: string): Promise<ApiResponse<null>> {
     return await request<null>({
       url: `/admin/items/${String(itemId)}/off_shelf`,
       method: 'POST',
@@ -1236,7 +1238,10 @@ export const adminApi = {
   },
 
   // ─── Statistics ────────────────────────────────────────────────────
-  async getOverview(range: { start_date: number; end_date: number }): Promise<ApiResponse<AdminOverview>> {
+  async getOverview(range: {
+    start_date: number;
+    end_date: number;
+  }): Promise<ApiResponse<AdminOverview>> {
     const response = await request<AdminOverviewResponse>({
       url: `/admin/statistics/overview${buildQuery({
         start_date: range.start_date,

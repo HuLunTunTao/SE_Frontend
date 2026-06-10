@@ -22,67 +22,62 @@
             confirm-type="search"
             @confirm="applyFilter"
           />
-          <button class="search-bar__button" @click="applyFilter">搜索</button>
+          <button class="search-bar__button ui-button" @click="applyFilter">搜索</button>
         </view>
 
-        <view class="feed-switch">
-          <button
-            class="feed-switch__item"
-            :class="{ 'feed-switch__item--active': activeFeed === 'recommend' }"
-            @click="activeFeed = 'recommend'"
-          >
-            推荐
-          </button>
-          <button
-            class="feed-switch__item"
-            :class="{ 'feed-switch__item--active': activeFeed === 'following' }"
-            @click="activeFeed = 'following'"
-          >
-            关注
-          </button>
-          <button class="feed-switch__more" @click="isNavExpanded = !isNavExpanded">
-            {{ categoryLabel }}
-          </button>
-        </view>
-
-        <view v-if="isNavExpanded" class="nav-dropdown">
-          <button
-            v-for="category in navCategories"
-            :key="category"
-            class="nav-dropdown__button"
-            :class="{ 'nav-dropdown__button--active': form.category === category }"
-            @click="selectCategory(category)"
-          >
-            {{ category || '全部' }}
-          </button>
-        </view>
-
-        <scroll-view class="filter-strip" scroll-x>
-          <view class="filter-strip__content">
-            <picker :range="sellerCreditLabels" @change="handleSellerCreditChange">
-              <view class="filter-chip"> 卖家信用：{{ sellerCreditLabel }} </view>
-            </picker>
-            <picker :range="publishTimeLabels" @change="handlePublishTimeChange">
-              <view class="filter-chip"> 发布时间：{{ publishTimeLabel }} </view>
-            </picker>
+        <view class="control-row">
+          <view class="feed-switch">
             <button
-              v-for="option in moreFilterOptions"
-              :key="option.value"
-              class="filter-chip"
-              :class="{
-                'filter-chip--active': selectedMoreFilters.includes(option.value),
-              }"
-              @click="toggleMoreFilter(option.value)"
+              class="feed-switch__item ui-button"
+              :class="{ 'feed-switch__item--active': activeFeed === 'recommend' }"
+              @click="activeFeed = 'recommend'"
             >
-              {{ option.label }}
+              推荐
+            </button>
+            <button
+              class="feed-switch__item ui-button"
+              :class="{ 'feed-switch__item--active': activeFeed === 'following' }"
+              @click="activeFeed = 'following'"
+            >
+              关注
             </button>
           </view>
-        </scroll-view>
+          <button class="filter-entry ui-button" @click="openFilterSheet">
+            <text>筛选</text>
+            <text v-if="activeFilterCount > 0" class="filter-entry__count">
+              {{ activeFilterCount }}
+            </text>
+          </button>
+        </view>
+
+        <view class="location-bar">
+          <button
+            class="location-chip ui-button"
+            :class="{ 'location-chip--active': store.itemFilter.tradeLocations.length === 0 }"
+            @click="clearTradeLocations"
+          >
+            全部地点
+          </button>
+          <button
+            v-for="location in directTradeLocations"
+            :key="location.value"
+            class="location-chip ui-button"
+            :class="{
+              'location-chip--active': store.itemFilter.tradeLocations.includes(location.value),
+            }"
+            @click="toggleTradeLocation(location.value)"
+          >
+            {{ location.label }}
+          </button>
+          <button class="location-chip location-chip--more ui-button" @click="openFilterSheet">
+            更多
+          </button>
+        </view>
       </view>
     </view>
 
     <view class="feed-space">
-      <view v-if="loading && feedItems.length === 0" class="loading"> 加载中... </view>
+      <view v-if="loading && feedItems.length === 0" class="loading">加载中...</view>
       <empty-state
         v-else-if="feedItems.length === 0"
         title="暂无商品"
@@ -94,12 +89,18 @@
             v-for="entry in leftColumnItems"
             :key="entry.render_id"
             class="post-card post-card--left"
+            hover-class="post-card--pressed"
             @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
           >
             <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta"> {{ entry.category }} · {{ entry.condition }} </text>
+              <text class="post-card__meta">{{ entry.category }} · {{ entry.condition }}</text>
+              <view class="post-card__locations">
+                <text v-for="location in entry.trade_locations" :key="location">
+                  {{ tradeLocationLabelMap[location] }}
+                </text>
+              </view>
               <view class="post-card__footer">
                 <text class="post-card__price">{{ formatPrice(entry.price) }}</text>
                 <status-tag
@@ -108,8 +109,7 @@
                 />
               </view>
               <text class="post-card__seller">
-                {{ entry.seller_name }} ·
-                {{ formatTimestamp(entry.created_at) }}
+                {{ entry.seller_name }} · {{ formatTimestamp(entry.created_at) }}
               </text>
             </view>
           </view>
@@ -120,12 +120,18 @@
             v-for="entry in rightColumnItems"
             :key="entry.render_id"
             class="post-card post-card--right"
+            hover-class="post-card--pressed"
             @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
           >
             <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta"> {{ entry.category }} · {{ entry.condition }} </text>
+              <text class="post-card__meta">{{ entry.category }} · {{ entry.condition }}</text>
+              <view class="post-card__locations">
+                <text v-for="location in entry.trade_locations" :key="location">
+                  {{ tradeLocationLabelMap[location] }}
+                </text>
+              </view>
               <view class="post-card__footer">
                 <text class="post-card__price">{{ formatPrice(entry.price) }}</text>
                 <status-tag
@@ -134,14 +140,105 @@
                 />
               </view>
               <text class="post-card__seller">
-                {{ entry.seller_name }} ·
-                {{ formatTimestamp(entry.created_at) }}
+                {{ entry.seller_name }} · {{ formatTimestamp(entry.created_at) }}
               </text>
             </view>
           </view>
         </view>
       </view>
-      <view v-if="loading && feedItems.length > 0" class="loading"> 正在加载下一屏... </view>
+      <view v-if="loading && feedItems.length > 0" class="loading">正在加载下一屏...</view>
+    </view>
+
+    <view v-if="isFilterSheetOpen" class="sheet-mask" @click="closeFilterSheet">
+      <view class="filter-sheet" @click.stop>
+        <view class="sheet-handle"></view>
+        <view class="sheet-header">
+          <text class="sheet-title">筛选商品</text>
+          <button class="sheet-close ui-button" @click="closeFilterSheet">关闭</button>
+        </view>
+
+        <view class="sheet-section">
+          <text class="sheet-section__title">分类</text>
+          <view class="option-grid">
+            <button
+              class="option-chip ui-button"
+              :class="{ 'option-chip--active': filterDraft.category === '' }"
+              @click="filterDraft.category = ''"
+            >
+              全部
+            </button>
+            <button
+              v-for="category in categoryOptions"
+              :key="category"
+              class="option-chip ui-button"
+              :class="{ 'option-chip--active': filterDraft.category === category }"
+              @click="filterDraft.category = category"
+            >
+              {{ category }}
+            </button>
+          </view>
+        </view>
+
+        <view class="sheet-section">
+          <text class="sheet-section__title">交易地点</text>
+          <view class="option-grid">
+            <button
+              v-for="location in tradeLocationOptions"
+              :key="location.value"
+              class="option-chip ui-button"
+              :class="{
+                'option-chip--active': filterDraft.tradeLocations.includes(location.value),
+              }"
+              @click="toggleDraftTradeLocation(location.value)"
+            >
+              {{ location.label }}
+            </button>
+          </view>
+        </view>
+
+        <view class="sheet-section">
+          <text class="sheet-section__title">价格区间</text>
+          <view class="price-row">
+            <input
+              v-model="filterDraft.minPrice"
+              class="price-input"
+              type="digit"
+              placeholder="最低价"
+            />
+            <text class="price-row__dash">-</text>
+            <input
+              v-model="filterDraft.maxPrice"
+              class="price-input"
+              type="digit"
+              placeholder="最高价"
+            />
+          </view>
+        </view>
+
+        <view class="sheet-section">
+          <text class="sheet-section__title">排序</text>
+          <view class="option-grid">
+            <button
+              v-for="option in sortOptions"
+              :key="option.value"
+              class="option-chip option-chip--wide ui-button"
+              :class="{ 'option-chip--active': filterDraft.sortBy === option.value }"
+              @click="filterDraft.sortBy = option.value"
+            >
+              {{ option.label }}
+            </button>
+          </view>
+        </view>
+
+        <view class="sheet-actions">
+          <button class="sheet-action sheet-action--secondary ui-button" @click="resetFilterDraft">
+            清空
+          </button>
+          <button class="sheet-action sheet-action--primary ui-button" @click="applyFilterSheet">
+            完成
+          </button>
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -151,19 +248,29 @@ import { onReachBottom } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
-import { categoryOptions, itemStatusLabelMap } from '@/constants/options';
+import {
+  categoryOptions,
+  defaultItemFilter,
+  itemStatusLabelMap,
+  tradeLocationLabelMap,
+  tradeLocationOptions,
+} from '@/constants/options';
 import { itemApi } from '@/services/api';
 import { navigate } from '@/services/router';
 import { showToast, useAppStore } from '@/store/app';
-import type { ItemSummary } from '@/types/models';
+import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
 type FeedType = 'following' | 'recommend';
-type SellerCredit = '' | 'very_good' | 'excellent';
-type PublishTime = '' | '12h' | '24h' | '2days' | '3days';
-type MoreFilter = 'free_shipping' | 'new' | 'mismatch_return';
 type FeedItem = ItemSummary & {
   render_id: string;
+};
+type FilterDraft = {
+  category: string;
+  minPrice: string;
+  maxPrice: string;
+  sortBy: ItemFilter['sortBy'];
+  tradeLocations: TradeLocation[];
 };
 
 const PAGE_SIZE = 8;
@@ -173,66 +280,58 @@ const baseItems = ref<ItemSummary[]>([]);
 const feedItems = ref<FeedItem[]>([]);
 const currentPage = ref(0);
 const activeFeed = ref<FeedType>('recommend');
-const isNavExpanded = ref(false);
-const selectedSellerCredit = ref<SellerCredit>('');
-const selectedPublishTime = ref<PublishTime>('');
-const selectedMoreFilters = ref<MoreFilter[]>([]);
-const sellerCreditLabels = ['不限', '很好', '优秀'];
-const publishTimeLabels = ['不限', '12h', '24h', '2days', '3days'];
-const navCategories = ['', ...categoryOptions];
-const moreFilterOptions: {
-  label: string;
-  value: MoreFilter;
-}[] = [
-  { label: '包邮', value: 'free_shipping' },
-  { label: '全新', value: 'new' },
-  { label: '描述不符包退', value: 'mismatch_return' },
-];
+const isFilterSheetOpen = ref(false);
+const directTradeLocations = tradeLocationOptions.slice(0, 3);
 const form = reactive({
   keyword: store.itemFilter.keyword,
-  category: store.itemFilter.category,
+});
+const sortOptions: { label: string; value: ItemFilter['sortBy'] }[] = [
+  { label: '最新发布', value: 'latest' },
+  { label: '价格从低到高', value: 'price_asc' },
+  { label: '价格从高到低', value: 'price_desc' },
+];
+const filterDraft = reactive<FilterDraft>({
+  category: '',
+  minPrice: '',
+  maxPrice: '',
+  sortBy: 'latest',
+  tradeLocations: [],
 });
 
-const sellerCreditLabel = computed(() => {
-  if (selectedSellerCredit.value === 'very_good') {
-    return '很好';
-  }
-  if (selectedSellerCredit.value === 'excellent') {
-    return '优秀';
-  }
-  return '不限';
+const activeFilterCount = computed(() => {
+  let count = 0;
+  if (store.itemFilter.category.length > 0) count += 1;
+  if (store.itemFilter.minPrice !== null || store.itemFilter.maxPrice !== null) count += 1;
+  if (store.itemFilter.sortBy !== 'latest') count += 1;
+  if (store.itemFilter.tradeLocations.length > 0) count += 1;
+  return count;
 });
-
-const publishTimeLabel = computed(() => {
-  if (selectedPublishTime.value.length === 0) {
-    return '不限';
-  }
-  return selectedPublishTime.value;
-});
-
-const categoryLabel = computed(() => (form.category.length === 0 ? '全部分类' : form.category));
-
-const decoratedItems = computed(() => {
-  const keyword = form.keyword.trim();
-  return baseItems.value.filter((item) => {
-    const keywordMatched =
-      keyword.length === 0 ||
-      item.name.includes(keyword) ||
-      item.category.includes(keyword) ||
-      item.seller_name.includes(keyword);
-    const categoryMatched = form.category.length === 0 || item.category === form.category;
-    return keywordMatched && categoryMatched;
-  });
-});
-
 const leftColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 0));
 const rightColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 1));
+
+const parsePrice = (value: string): number | null => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+};
+
+const setCustomTabBarHidden = (hidden: boolean): void => {
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1] as {
+    getTabBar?: () => unknown;
+  };
+  const tabBar = current.getTabBar?.();
+  if (typeof tabBar !== 'object' || tabBar === null) {
+    return;
+  }
+  const setData = Reflect.get(tabBar, 'setData');
+  if (typeof setData === 'function') {
+    Reflect.apply(setData, tabBar, [{ hidden }]);
+  }
+};
 
 const fetchBaseItems = async (): Promise<void> => {
   loading.value = true;
   try {
-    store.itemFilter.keyword = '';
-    store.itemFilter.category = '';
     const response = await itemApi.getItems(store.itemFilter);
     baseItems.value = response.data.list;
     feedItems.value = [];
@@ -249,14 +348,14 @@ const fetchBaseItems = async (): Promise<void> => {
 };
 
 const appendNextScreen = (): void => {
-  if (decoratedItems.value.length === 0) {
+  if (baseItems.value.length === 0) {
     feedItems.value = [];
     return;
   }
   const nextPage = currentPage.value + 1;
   const nextItems = Array.from({ length: PAGE_SIZE }, (_, index) => {
-    const sourceIndex = (currentPage.value * PAGE_SIZE + index) % decoratedItems.value.length;
-    const source = decoratedItems.value[sourceIndex] ?? decoratedItems.value[0];
+    const sourceIndex = (currentPage.value * PAGE_SIZE + index) % baseItems.value.length;
+    const source = baseItems.value[sourceIndex] ?? baseItems.value[0];
     return {
       ...source,
       render_id: `${source.item_id}_${nextPage}_${index}`,
@@ -266,35 +365,65 @@ const appendNextScreen = (): void => {
   currentPage.value = nextPage;
 };
 
-const applyFilter = (): void => {
-  store.itemFilter.keyword = form.keyword;
-  store.itemFilter.category = form.category;
-  feedItems.value = [];
-  currentPage.value = 0;
-  appendNextScreen();
+const applyFilter = async (): Promise<void> => {
+  store.itemFilter.keyword = form.keyword.trim();
+  await fetchBaseItems();
 };
 
-const selectCategory = (category: string): void => {
-  form.category = category;
-  isNavExpanded.value = false;
-  applyFilter();
+const toggleTradeLocation = async (value: TradeLocation): Promise<void> => {
+  store.itemFilter.tradeLocations = store.itemFilter.tradeLocations.includes(value)
+    ? store.itemFilter.tradeLocations.filter((location) => location !== value)
+    : [...store.itemFilter.tradeLocations, value];
+  await fetchBaseItems();
 };
 
-const handleSellerCreditChange = (event: { detail: { value: string } }): void => {
-  const index = Number(event.detail.value);
-  selectedSellerCredit.value = index === 1 ? 'very_good' : index === 2 ? 'excellent' : '';
+const clearTradeLocations = async (): Promise<void> => {
+  if (store.itemFilter.tradeLocations.length === 0) {
+    return;
+  }
+  store.itemFilter.tradeLocations = [];
+  await fetchBaseItems();
 };
 
-const handlePublishTimeChange = (event: { detail: { value: string } }): void => {
-  const index = Number(event.detail.value);
-  selectedPublishTime.value =
-    index === 1 ? '12h' : index === 2 ? '24h' : index === 3 ? '2days' : index === 4 ? '3days' : '';
+const openFilterSheet = (): void => {
+  filterDraft.category = store.itemFilter.category;
+  filterDraft.minPrice =
+    store.itemFilter.minPrice === null ? '' : String(store.itemFilter.minPrice);
+  filterDraft.maxPrice =
+    store.itemFilter.maxPrice === null ? '' : String(store.itemFilter.maxPrice);
+  filterDraft.sortBy = store.itemFilter.sortBy;
+  filterDraft.tradeLocations = [...store.itemFilter.tradeLocations];
+  isFilterSheetOpen.value = true;
+  setCustomTabBarHidden(true);
 };
 
-const toggleMoreFilter = (value: MoreFilter): void => {
-  selectedMoreFilters.value = selectedMoreFilters.value.includes(value)
-    ? selectedMoreFilters.value.filter((item) => item !== value)
-    : [...selectedMoreFilters.value, value];
+const closeFilterSheet = (): void => {
+  isFilterSheetOpen.value = false;
+  setCustomTabBarHidden(false);
+};
+
+const toggleDraftTradeLocation = (value: TradeLocation): void => {
+  filterDraft.tradeLocations = filterDraft.tradeLocations.includes(value)
+    ? filterDraft.tradeLocations.filter((location) => location !== value)
+    : [...filterDraft.tradeLocations, value];
+};
+
+const resetFilterDraft = (): void => {
+  filterDraft.category = '';
+  filterDraft.minPrice = '';
+  filterDraft.maxPrice = '';
+  filterDraft.sortBy = 'latest';
+  filterDraft.tradeLocations = [];
+};
+
+const applyFilterSheet = async (): Promise<void> => {
+  store.itemFilter.category = filterDraft.category;
+  store.itemFilter.minPrice = parsePrice(filterDraft.minPrice);
+  store.itemFilter.maxPrice = parsePrice(filterDraft.maxPrice);
+  store.itemFilter.sortBy = filterDraft.sortBy;
+  store.itemFilter.tradeLocations = [...filterDraft.tradeLocations];
+  closeFilterSheet();
+  await fetchBaseItems();
 };
 
 const goTo = (url: string): void => {
@@ -313,6 +442,7 @@ onReachBottom(() => {
 });
 
 onMounted(() => {
+  store.itemFilter = { ...defaultItemFilter, ...store.itemFilter };
   void fetchBaseItems();
 });
 </script>
@@ -320,17 +450,20 @@ onMounted(() => {
 <style scoped lang="scss">
 .home-page {
   min-height: 100vh;
-  padding-bottom: 76rpx;
+  padding-bottom: 190rpx;
   background: #f3f1e8;
 }
 
-.home-page button {
+.ui-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   margin: 0;
-  line-height: 1.2;
+  line-height: normal;
 }
 
-.home-page button::after {
+.ui-button::after {
   border: 0;
 }
 
@@ -340,7 +473,6 @@ onMounted(() => {
   z-index: 10;
   padding: 28rpx 30rpx 22rpx;
   background: #f3f1e8;
-  border-bottom: 2rpx solid #e5e0d6;
 }
 
 .home-heading {
@@ -362,22 +494,22 @@ onMounted(() => {
 
 .home-heading__kicker {
   font-size: 22rpx;
-  line-height: 1.4;
+  line-height: 32rpx;
   color: #00873c;
 }
 
 .home-heading__title {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-size: 48rpx;
   font-weight: 800;
-  line-height: 1.16;
+  line-height: 58rpx;
   color: #1c1c1c;
 }
 
 .home-heading__subtitle {
-  margin-top: 10rpx;
+  margin-top: 6rpx;
   font-size: 24rpx;
-  line-height: 1.5;
+  line-height: 34rpx;
   color: #736b61;
 }
 
@@ -400,7 +532,8 @@ onMounted(() => {
   padding: 22rpx;
   background: #fdfbf6;
   border: 2rpx solid #e5e0d6;
-  border-radius: 10rpx;
+  border-radius: 12rpx;
+  box-shadow: 0 10rpx 22rpx rgba(120, 113, 108, 0.1);
 }
 
 .search-bar {
@@ -410,12 +543,13 @@ onMounted(() => {
   padding: 0 10rpx 0 20rpx;
   background: #ffffff;
   border: 2rpx solid #e5e0d6;
-  border-radius: 8rpx;
+  border-radius: 10rpx;
 }
 
 .search-bar__icon {
   width: 42rpx;
   font-size: 32rpx;
+  line-height: 42rpx;
   color: #00873c;
 }
 
@@ -423,39 +557,48 @@ onMounted(() => {
   flex: 1;
   height: 82rpx;
   padding: 0 16rpx;
-  font-size: 27rpx;
+  font-size: 28rpx;
   color: #1c1c1c;
 }
 
 .search-bar__button {
   width: 112rpx;
   height: 58rpx;
-  font-size: 24rpx;
-  line-height: 58rpx;
+  font-size: 25rpx;
+  font-weight: 700;
   color: #ffffff;
   background: #00873c;
   border: 0;
-  border-radius: 6rpx;
+  border-radius: 8rpx;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  margin-top: 18rpx;
 }
 
 .feed-switch {
   display: flex;
-  align-items: center;
-  margin-top: 18rpx;
-  border: 2rpx solid #e5e0d6;
-  border-radius: 8rpx;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 10rpx;
 }
 
-.feed-switch__item,
-.feed-switch__more {
+.feed-switch__item {
   flex: 1;
-  height: 66rpx;
-  font-size: 26rpx;
+  height: 68rpx;
+  font-size: 27rpx;
   color: #3b352e;
-  background: transparent;
+  background: #ffffff;
   border: 0;
   border-radius: 0;
+}
+
+.feed-switch__item + .feed-switch__item {
+  border-left: 2rpx solid #e5e0d6;
 }
 
 .feed-switch__item--active {
@@ -464,70 +607,62 @@ onMounted(() => {
   background: #e8f3ec;
 }
 
-.feed-switch__more {
-  max-width: 180rpx;
-  padding: 0 16rpx;
-  color: #736b61;
-  border-left: 2rpx solid #e5e0d6;
+.filter-entry {
+  position: relative;
+  width: 138rpx;
+  height: 68rpx;
+  margin-left: 14rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1c1c1c;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 10rpx;
 }
 
-.nav-dropdown {
+.filter-entry__count {
+  position: absolute;
+  top: 8rpx;
+  right: 14rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  padding: 0 6rpx;
+  font-size: 18rpx;
+  line-height: 28rpx;
+  color: #ffffff;
+  text-align: center;
+  background: #00873c;
+  border-radius: 999rpx;
+}
+
+.location-bar {
   display: flex;
   flex-wrap: wrap;
-  padding: 14rpx 0 0;
-  margin-right: -12rpx;
-  background: #ffffff;
-  border-top: 2rpx solid #e5e0d6;
   margin-top: 18rpx;
+  margin-right: -10rpx;
+  margin-bottom: -10rpx;
 }
 
-.nav-dropdown__button {
-  min-width: 118rpx;
-  height: 56rpx;
-  margin: 0 12rpx 12rpx 0;
-  font-size: 24rpx;
-  line-height: 56rpx;
-  color: #3b352e;
-  background: #fdfbf6;
-  border: 2rpx solid #e5e0d6;
-  border-radius: 6rpx;
-}
-
-.nav-dropdown__button--active {
-  color: #00873c;
-  background: #e8f3ec;
-  border-color: #c8dcca;
-}
-
-.filter-strip {
-  width: 100%;
-  margin-top: 18rpx;
-  white-space: nowrap;
-}
-
-.filter-strip__content {
-  display: inline-flex;
-  padding-right: 22rpx;
-}
-
-.filter-chip {
-  display: inline-flex;
-  align-items: center;
+.location-chip {
   height: 56rpx;
   padding: 0 18rpx;
-  margin: 0 12rpx 0 0;
-  font-size: 23rpx;
-  line-height: 56rpx;
+  margin: 0 10rpx 10rpx 0;
+  font-size: 24rpx;
   color: #736b61;
   background: #ffffff;
   border: 2rpx solid #e5e0d6;
-  border-radius: 6rpx;
+  border-radius: 999rpx;
 }
 
-.filter-chip--active {
+.location-chip--active {
+  font-weight: 700;
   color: #00873c;
   background: #e8f3ec;
   border-color: #c8dcca;
+}
+
+.location-chip--more {
+  color: #3b352e;
 }
 
 .feed-space {
@@ -561,6 +696,10 @@ onMounted(() => {
   box-shadow: 0 8rpx 18rpx rgba(120, 113, 108, 0.08);
 }
 
+.post-card--pressed {
+  background: #f7f3ea;
+}
+
 .post-card--left:nth-child(2n) {
   transform: translateY(12rpx);
 }
@@ -584,7 +723,7 @@ onMounted(() => {
 .post-card__title {
   font-size: 27rpx;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 38rpx;
   color: #1c1c1c;
 }
 
@@ -592,8 +731,26 @@ onMounted(() => {
 .post-card__seller {
   margin-top: 10rpx;
   font-size: 22rpx;
-  line-height: 1.4;
+  line-height: 32rpx;
   color: #736b61;
+}
+
+.post-card__locations {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8rpx;
+  margin-right: -6rpx;
+  margin-bottom: -6rpx;
+}
+
+.post-card__locations text {
+  padding: 4rpx 10rpx;
+  margin: 0 6rpx 6rpx 0;
+  font-size: 20rpx;
+  line-height: 28rpx;
+  color: #00873c;
+  background: #e8f3ec;
+  border-radius: 6rpx;
 }
 
 .post-card__footer {
@@ -613,5 +770,147 @@ onMounted(() => {
   padding: 36rpx 0;
   color: #736b61;
   text-align: center;
+}
+
+.sheet-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(28, 28, 28, 0.26);
+}
+
+.filter-sheet {
+  width: 100%;
+  max-height: 82vh;
+  padding: 16rpx 30rpx 44rpx;
+  background: #fdfbf6;
+  border-top-left-radius: 24rpx;
+  border-top-right-radius: 24rpx;
+}
+
+.sheet-handle {
+  width: 72rpx;
+  height: 8rpx;
+  margin: 0 auto 18rpx;
+  background: #d8d2c7;
+  border-radius: 999rpx;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  line-height: 46rpx;
+  color: #1c1c1c;
+}
+
+.sheet-close {
+  height: 56rpx;
+  padding: 0 18rpx;
+  font-size: 24rpx;
+  color: #736b61;
+  background: transparent;
+}
+
+.sheet-section {
+  margin-top: 28rpx;
+}
+
+.sheet-section__title {
+  display: block;
+  margin-bottom: 14rpx;
+  font-size: 24rpx;
+  line-height: 34rpx;
+  color: #736b61;
+}
+
+.option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
+}
+
+.option-chip {
+  height: 60rpx;
+  padding: 0 20rpx;
+  margin: 0 12rpx 12rpx 0;
+  font-size: 25rpx;
+  color: #3b352e;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 999rpx;
+}
+
+.option-chip--wide {
+  min-width: 188rpx;
+}
+
+.option-chip--active {
+  font-weight: 700;
+  color: #00873c;
+  background: #e8f3ec;
+  border-color: #c8dcca;
+}
+
+.price-row {
+  display: flex;
+  align-items: center;
+}
+
+.price-input {
+  flex: 1;
+  height: 76rpx;
+  padding: 0 22rpx;
+  font-size: 26rpx;
+  color: #1c1c1c;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 10rpx;
+}
+
+.price-row__dash {
+  width: 52rpx;
+  font-size: 26rpx;
+  color: #736b61;
+  text-align: center;
+}
+
+.sheet-actions {
+  display: flex;
+  margin-top: 34rpx;
+}
+
+.sheet-action {
+  flex: 1;
+  height: 84rpx;
+  font-size: 29rpx;
+  font-weight: 700;
+  border-radius: 12rpx;
+}
+
+.sheet-action + .sheet-action {
+  margin-left: 16rpx;
+}
+
+.sheet-action--secondary {
+  color: #3b352e;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+}
+
+.sheet-action--primary {
+  color: #ffffff;
+  background: #00873c;
 }
 </style>

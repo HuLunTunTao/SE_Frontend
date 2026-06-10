@@ -71,7 +71,17 @@ const matchFilter = (item: ItemDetail, filter: ItemFilter): boolean => {
   const statusMatched = filter.status === 'all' || item.status === filter.status;
   const minPriceMatched = filter.minPrice === null || item.price >= filter.minPrice;
   const maxPriceMatched = filter.maxPrice === null || item.price <= filter.maxPrice;
-  return keywordMatched && categoryMatched && statusMatched && minPriceMatched && maxPriceMatched;
+  const locationMatched =
+    filter.tradeLocations.length === 0 ||
+    filter.tradeLocations.some((location) => item.trade_locations.includes(location));
+  return (
+    keywordMatched &&
+    categoryMatched &&
+    statusMatched &&
+    minPriceMatched &&
+    maxPriceMatched &&
+    locationMatched
+  );
 };
 
 const sortItems = (list: ItemSummary[], sortBy: ItemFilter['sortBy']): ItemSummary[] => {
@@ -255,6 +265,7 @@ export const itemApi = {
       existing.description = form.description;
       existing.images = form.images.map((image) => image.url);
       existing.cover = form.images[0]?.url ?? existing.cover;
+      existing.trade_locations = form.trade_locations;
       existing.delivery_method = form.delivery_method;
       existing.shipping_fee_type = form.shipping_fee_type;
       existing.location = form.location;
@@ -271,6 +282,7 @@ export const itemApi = {
       category: form.category,
       condition: form.condition,
       price: form.price,
+      trade_locations: form.trade_locations,
       description: form.description,
       images: form.images.map((image) => image.url),
       cover: form.images[0]?.url ?? 'https://dummyimage.com/600x400/cfd9df/ffffff.png&text=ITEM',
@@ -551,7 +563,10 @@ export const adminApi = {
     password: string;
   }): Promise<ApiResponse<{ admin_id: number; username: string; created_at: number }>> {
     await delay();
-    return buildResponse({ admin_id: 2, username: _payload.username, created_at: Date.now() }, '管理员已创建');
+    return buildResponse(
+      { admin_id: 2, username: _payload.username, created_at: Date.now() },
+      '管理员已创建',
+    );
   },
   async deleteAdmin(_adminId: string): Promise<ApiResponse<null>> {
     await delay();
@@ -590,9 +605,7 @@ export const adminApi = {
       banned_until: _payload.duration === -1 ? null : Date.now() + _payload.duration * 86400,
     });
   },
-  async unbanUser(
-    userId: string,
-  ): Promise<ApiResponse<{ user_id: number; status: 'active' }>> {
+  async unbanUser(userId: string): Promise<ApiResponse<{ user_id: number; status: 'active' }>> {
     await delay();
     const target = mockUsers.find((user) => user.user_id === userId);
     if (target) target.status = 'active';
@@ -683,7 +696,10 @@ export const adminApi = {
     payload: { action: 'approve' | 'reject'; reason?: string },
   ): Promise<ApiResponse<null>> {
     await delay();
-    updateItemReviewStatus(itemId as ItemId, payload.action === 'approve' ? 'approved' : 'rejected');
+    updateItemReviewStatus(
+      itemId as ItemId,
+      payload.action === 'approve' ? 'approved' : 'rejected',
+    );
     return buildResponse(null, '审核已提交');
   },
   async offShelfItem(itemId: string, _reason?: string): Promise<ApiResponse<null>> {

@@ -1,0 +1,19 @@
+<cover-view wx:if="{{!hidden}}" class="tab-shell">
+  <cover-view class="tab-bar">
+    <cover-view
+      wx:for="{{list}}"
+      wx:key="pagePath"
+      class="tab-item {{selected === index ? 'tab-item--active' : ''}}"
+      data-index="{{index}}"
+      data-path="{{item.pagePath}}"
+      bindtap="switchTab"
+    >
+      <cover-view class="tab-icon tab-icon--{{item.key}}">
+        <cover-view class="tab-icon__part tab-icon__part--a"></cover-view>
+        <cover-view class="tab-icon__part tab-icon__part--b"></cover-view>
+        <cover-view class="tab-icon__part tab-icon__part--c"></cover-view>
+      </cover-view>
+      <cover-view class="tab-label">{{item.text}}</cover-view>
+    </cover-view>
+  </cover-view>
+</cover-view>

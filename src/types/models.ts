@@ -21,6 +21,14 @@ export type OrderStatus =
 export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
 export type DeliveryMethod = 'mail' | 'self_pickup';
 export type ShippingFeeType = 'free_shipping' | 'paid_shipping' | 'no_shipping';
+export type TradeLocation =
+  | 'east_campus'
+  | 'west_campus'
+  | 'online'
+  | 'peili'
+  | 'yantai'
+  | 'sanya'
+  | 'other';
 
 export type UserId = string & { readonly __brand: 'UserId' };
 export type ItemId = string & { readonly __brand: 'ItemId' };
@@ -53,6 +61,7 @@ export type ItemSummary = {
   category: string;
   condition: string;
   price: number;
+  trade_locations: TradeLocation[];
   cover: string;
   status: ItemStatus;
   review_status: ReviewStatus;
@@ -214,6 +223,7 @@ export type ItemFilter = {
   maxPrice: number | null;
   sortBy: 'latest' | 'price_asc' | 'price_desc';
   status: ItemStatus | 'all';
+  tradeLocations: TradeLocation[];
 };
 
 export type ItemForm = {
@@ -223,6 +233,7 @@ export type ItemForm = {
   condition: string;
   price: number;
   description: string;
+  trade_locations: TradeLocation[];
   images: ItemFormImage[];
   delivery_method: DeliveryMethod;
   shipping_fee_type: ShippingFeeType;

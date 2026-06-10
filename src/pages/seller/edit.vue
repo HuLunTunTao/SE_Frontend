@@ -167,6 +167,7 @@ const form = reactive<ItemForm>({
   condition: '',
   price: 0,
   description: '',
+  trade_locations: ['east_campus'],
   images: [],
   delivery_method: 'mail',
   shipping_fee_type: 'free_shipping',
@@ -202,6 +203,8 @@ const hydrateForm = async (itemId: ItemId): Promise<void> => {
   form.condition = response.data.condition;
   form.price = response.data.price;
   form.description = response.data.description;
+  form.trade_locations =
+    response.data.trade_locations.length > 0 ? response.data.trade_locations : ['east_campus'];
   form.images = response.data.images.map((url, index) => ({
     image_id: response.data.image_ids?.[index] ?? ((index + 1) as ItemFormImage['image_id']),
     url,

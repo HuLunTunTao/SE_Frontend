@@ -31,7 +31,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .messages-page {
   min-height: 100vh;
-  padding: 32rpx 30rpx 72rpx;
+  padding: 32rpx 30rpx 190rpx;
   background: #f3f1e8;
 }
 

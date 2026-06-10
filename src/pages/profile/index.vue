@@ -1,5 +1,5 @@
 <template>
-  <page-shell title="个人中心" subtitle="管理资料、认证与交易">
+  <page-shell title="个人中心" subtitle="管理资料、认证与交易" is-tab-page>
     <!-- 用户身份区 -->
     <view class="profile-identity paper-panel">
       <view class="profile-identity__main">

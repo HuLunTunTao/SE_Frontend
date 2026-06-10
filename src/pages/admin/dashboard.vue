@@ -33,54 +33,61 @@
       <view class="dashboard__pending card">
         <text class="card__title">待处理事项</text>
         <view class="dashboard__pending-grid">
-          <view class="dashboard__pending-item" @click="goTo('/pages/admin/items/index')">
+          <view class="dashboard__pending-item dashboard__pending-item--static">
             <text class="dashboard__pending-count">{{ pendingCounts.items }}</text>
             <text class="dashboard__pending-label">待审核商品</text>
-            <text class="dashboard__pending-arrow">进入队列 →</text>
+            <text class="dashboard__pending-status">待接入</text>
           </view>
-          <view class="dashboard__pending-item" @click="goTo('/pages/admin/cases/index')">
+          <view class="dashboard__pending-item dashboard__pending-item--static">
             <text class="dashboard__pending-count">{{ pendingCounts.appeals }}</text>
             <text class="dashboard__pending-label">待处理申诉</text>
-            <text class="dashboard__pending-arrow">进入队列 →</text>
+            <text class="dashboard__pending-status">待接入</text>
           </view>
-          <view class="dashboard__pending-item" @click="goTo('/pages/admin/cases/index')">
+          <view class="dashboard__pending-item dashboard__pending-item--static">
             <text class="dashboard__pending-count">{{ pendingCounts.reports }}</text>
             <text class="dashboard__pending-label">待处理举报</text>
-            <text class="dashboard__pending-arrow">进入队列 →</text>
+            <text class="dashboard__pending-status">待接入</text>
           </view>
-          <view class="dashboard__pending-item" @click="goTo('/pages/admin/orders/index')">
+          <view class="dashboard__pending-item dashboard__pending-item--static">
             <text class="dashboard__pending-count">{{ pendingCounts.disputedOrders }}</text>
             <text class="dashboard__pending-label">争议订单</text>
-            <text class="dashboard__pending-arrow">进入队列 →</text>
+            <text class="dashboard__pending-status">待接入</text>
           </view>
         </view>
       </view>
 
-      <!-- Quick links -->
+      <!-- Quick links -- replaced with status blocks -->
       <view class="dashboard__quick-links card">
-        <text class="card__title">快速入口</text>
-        <view class="dashboard__links-row">
-          <button class="button" size="mini" @click="goTo('/pages/admin/items/index')">
-            商品审核
-          </button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/users/index')">
-            用户检索
-          </button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/cases/index')">
-            申诉与争议
-          </button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/logs/index')">
-            操作日志
-          </button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/admins/index')">
-            管理员
-          </button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/analytics/index')">
-            统计分析
-          </button>
-          <button class="button" size="mini" @click="goTo('/pages/admin/settings/index')">
-            系统设置
-          </button>
+        <text class="card__title">管理功能</text>
+        <view class="dashboard__links-grid">
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">商品审核</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">用户检索</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">申诉与争议</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">操作日志</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">管理员</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">统计分析</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
+          <view class="dashboard__link-item dashboard__link-item--pending">
+            <text class="dashboard__link-label">系统设置</text>
+            <text class="dashboard__link-status">待接入</text>
+          </view>
         </view>
       </view>
 
@@ -88,7 +95,7 @@
       <view class="dashboard__logs card">
         <view class="card__header">
           <text class="card__title">最近操作日志</text>
-          <text class="card__more" @click="goTo('/pages/admin/logs/index')">查看全部 →</text>
+          <text class="card__more card__more--pending">查看全部（待接入）</text>
         </view>
         <admin-empty-state v-if="recentLogs.length === 0" message="暂无操作记录" />
         <view v-for="log in recentLogs" :key="log.log_id" class="dashboard__log-row">
@@ -109,7 +116,7 @@ import AdminShell from '@/components/admin/admin-shell.vue';
 import AdminStatCard from '@/components/admin/admin-stat-card.vue';
 import AdminEmptyState from '@/components/admin/admin-empty-state.vue';
 import { adminApi } from '@/services/api';
-import { ensureAdmin, navigate } from '@/services/router';
+import { ensureAdmin } from '@/services/router';
 import { restoreAdminSession } from '@/store/app';
 import type { AdminOperationLog, AdminOverview } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
@@ -163,7 +170,7 @@ const loadDashboard = async (): Promise<void> => {
     };
     recentLogs.value = logsRes.data.list;
   } catch {
-    // Silently handle errors — pages without data still render
+    // Silently handle errors -- pages without data still render
   } finally {
     loading.value = false;
   }
@@ -177,10 +184,6 @@ const loadOverview = async (): Promise<void> => {
   } catch {
     // Keep previous overview on error
   }
-};
-
-const goTo = (url: string): void => {
-  navigate(url);
 };
 
 onMounted(() => {
@@ -241,6 +244,11 @@ onMounted(() => {
 .card__more {
   font-size: 12px;
   color: #00873c;
+}
+
+.card__more--pending {
+  color: #a2622a;
+  cursor: default;
 }
 
 .dashboard__range {
@@ -319,6 +327,47 @@ onMounted(() => {
   font-size: 11px;
   color: #00873c;
   margin-top: 2px;
+}
+
+.dashboard__pending-item--static {
+  cursor: default;
+}
+
+.dashboard__pending-status {
+  font-size: 11px;
+  color: #a2622a;
+  margin-top: 2px;
+}
+
+.dashboard__links-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dashboard__link-item {
+  padding: 12px;
+  border: 1px solid #e5e0d6;
+  border-radius: 4px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dashboard__link-item--pending {
+  cursor: default;
+  background: #fdfbf6;
+}
+
+.dashboard__link-label {
+  font-size: 13px;
+  color: #3b352e;
+}
+
+.dashboard__link-status {
+  font-size: 11px;
+  color: #a2622a;
 }
 
 .dashboard__links-row {

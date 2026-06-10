@@ -1,103 +1,213 @@
 <template>
-  <app-shell title="订单详情" subtitle="确认、取消与完成">
-    <view v-if="order" class="card detail">
-      <image class="detail__image" :src="order.item_cover" mode="aspectFill" />
-      <view class="detail__title-row">
-        <text class="detail__title">{{ order.item_name }}</text>
-        <status-tag
-          :label="orderStatusLabelMap[order.status]"
-          :tone="
-            order.status === 'completed'
-              ? 'success'
-              : order.status === 'cancelled' || order.status === 'closed'
-                ? 'danger'
-                : 'warning'
-          "
+  <page-shell title="订单详情" subtitle="确认、付款与状态流转">
+    <!-- 加载失败 -->
+    <view v-if="loadError" class="paper-panel">
+      <empty-state title="加载失败" description="无法获取订单信息">
+        <button class="paper-btn" style="margin-top:24rpx;" @click="goBack">返回订单列表</button>
+      </empty-state>
+    </view>
+
+    <!-- 状态板（首屏最重要） -->
+    <view v-if="order" class="order-status-board" :class="`order-status-board--${statusBoardTone}`">
+      <view class="order-status-board__header">
+        <text class="order-status-board__status">{{ orderStatusLabelMap[order.status] }}</text>
+        <text class="order-status-board__role">{{ role === 'buyer' ? '我是买家' : '我是卖家' }}</text>
+      </view>
+      <text class="order-status-board__next">{{ nextStepText }}</text>
+    </view>
+
+    <!-- 合法主操作 -->
+    <view v-if="order && primaryAction" class="paper-panel">
+      <button
+        class="paper-btn paper-btn--primary"
+        style="width:100%"
+        :disabled="isActing"
+        @click="executePrimaryAction"
+      >
+        {{ primaryAction.label }}
+      </button>
+      <text v-if="primaryAction.note" class="paper-hint" style="display:block;margin-top:12rpx;text-align:center;">
+        {{ primaryAction.note }}
+      </text>
+    </view>
+
+    <!-- 模拟钱包/托管说明 -->
+    <view v-if="order" class="wallet-note">
+      <text class="wallet-note__text">模拟钱包 · 模拟托管 · 仅用于课程演示，非真实资金流转</text>
+    </view>
+
+    <!-- 商品摘要 -->
+    <view v-if="order" class="paper-panel">
+      <text class="paper-section-title">商品信息</text>
+      <view class="order-item-row" @click="goToItem">
+        <image
+          v-if="order.item_cover"
+          class="order-item-row__cover"
+          :src="order.item_cover"
+          mode="aspectFill"
         />
+        <view v-else class="order-item-row__cover-placeholder" />
+        <view class="order-item-row__body">
+          <text class="order-item-row__name">{{ order.item_name }}</text>
+          <text class="order-item-row__price">{{ formatPrice(order.price) }}</text>
+        </view>
+        <text class="order-item-row__arrow">›</text>
       </view>
-      <text class="detail__meta">价格：{{ formatPrice(order.price) }}</text>
-      <text class="detail__meta">联系：{{ order.contact }}</text>
-      <text class="detail__meta">更新时间：{{ formatTimestamp(order.updated_at) }}</text>
+    </view>
 
-      <view v-if="order.status === 'pending_payment'" class="status-block">
-        <text class="status-block__title">待付款</text>
-        <text class="status-block__desc">订单金额 {{ formatPrice(order.price) }}</text>
-        <button v-if="role === 'buyer'" class="button button--primary" @click="handlePay">
-          模拟钱包付款
-        </button>
-      </view>
+    <!-- 订单信息账本 -->
+    <view v-if="order" class="paper-panel">
+      <text class="paper-section-title">订单信息</text>
+      <info-row label="订单金额" :value="formatPrice(order.price)" />
+      <info-row label="买家" :value="order.buyer_name" />
+      <info-row label="卖家" :value="order.seller_name" />
+      <info-row label="联系方式" :value="order.contact" />
+      <info-row label="更新时间" :value="formatTimestamp(order.updated_at)" />
+      <info-row v-if="orderItemId" label="商品编号" :value="orderItemId" />
+    </view>
 
-      <view v-else-if="order.status === 'escrowed'" class="status-block">
-        <text class="status-block__title">已托管</text>
-        <text v-if="role === 'buyer'" class="status-block__desc">
-          已付款，平台模拟托管中，等待卖家交付
-        </text>
-        <text v-else class="status-block__desc">买家已付款，请交付</text>
-      </view>
-
-      <view v-else-if="order.status === 'shipped'" class="status-block">
-        <text class="status-block__title">待确认收货</text>
-        <text class="status-block__desc">卖家已交付，等待买家确认</text>
-      </view>
-
-      <view v-else-if="order.status === 'disputed'" class="status-block">
-        <text class="status-block__title">争议处理中</text>
-        <text class="status-block__desc">订单存在争议，平台处理中</text>
-      </view>
-
-      <view v-else-if="order.status === 'completed'" class="status-block">
-        <text class="status-block__title">交易完成</text>
-        <text class="status-block__desc">订单已完成，交易结束</text>
-      </view>
-
-      <view v-else-if="order.status === 'cancelled'" class="status-block">
-        <text class="status-block__title">已取消</text>
-        <text class="status-block__desc">订单已取消，未付款</text>
-      </view>
-
-      <view v-else-if="order.status === 'refunded'" class="status-block">
-        <text class="status-block__title">已退款</text>
-        <text class="status-block__desc">模拟托管金额已退回买家钱包</text>
-      </view>
-
-      <view v-else-if="order.status === 'closed'" class="status-block">
-        <text class="status-block__title">已关闭</text>
-        <text class="status-block__desc">订单已被平台关闭</text>
-      </view>
-
-      <view class="quick-links">
+    <!-- 次级操作与危险操作 -->
+    <view v-if="order && secondaryActions.length > 0" class="paper-panel">
+      <text class="paper-section-title">更多操作</text>
+      <view class="secondary-actions">
         <button
-          v-if="role === 'seller' && order.status === 'pending_payment'"
-          class="button"
-          @click="handleCancelOrder"
+          v-for="action in secondaryActions"
+          :key="action.key"
+          class="paper-btn"
+          :class="{ 'paper-btn--danger': action.danger }"
+          style="width:100%;margin-bottom:12rpx;"
+          :disabled="isActing"
+          @click="executeSecondaryAction(action)"
         >
-          取消订单
+          {{ action.label }}
         </button>
       </view>
     </view>
-  </app-shell>
+
+    <!-- 危险操作确认 -->
+    <confirm-sheet
+      :visible="showConfirmSheet"
+      :title="confirmSheetTitle"
+      :message="confirmSheetMessage"
+      :confirm-text="confirmSheetConfirmText"
+      @confirm="handleConfirmAction"
+      @update:visible="showConfirmSheet = $event"
+    />
+  </page-shell>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import AppShell from '@/components/app-shell.vue';
-import StatusTag from '@/components/status-tag.vue';
+import { computed, onMounted, ref } from 'vue';
+import PageShell from '@/components/user/page-shell.vue';
+import InfoRow from '@/components/user/info-row.vue';
+import EmptyState from '@/components/empty-state.vue';
+import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
-import { back } from '@/services/router';
+import { back, navigate } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { OrderDetail, OrderId } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
+interface OrderAction {
+  key: string;
+  label: string;
+  note?: string;
+  danger?: boolean;
+}
+
 const role = ref<'buyer' | 'seller'>('buyer');
 const order = ref<OrderDetail | null>(null);
+const loadError = ref(false);
+const isActing = ref(false);
+const showConfirmSheet = ref(false);
+const confirmSheetTitle = ref('');
+const confirmSheetMessage = ref('');
+const confirmSheetConfirmText = ref('确认');
+const pendingActionKey = ref('');
+
+const orderItemId = computed(() => order.value?.item_id ?? '');
+
+const nextStepText = computed(() => {
+  if (!order.value) return '';
+  const s = order.value.status;
+  const r = role.value;
+  const steps: Record<string, Record<string, string>> = {
+    pending_payment: {
+      buyer: '请尽快完成付款，付款后资金将进入模拟托管。',
+      seller: '买家尚未付款，请耐心等待。',
+    },
+    escrowed: {
+      buyer: '资金已托管，等待卖家交付商品。',
+      seller: '买家已付款，请尽快交付商品。',
+    },
+    shipped: {
+      buyer: '卖家已交付，请确认收货后完成交易。',
+      seller: '商品已交付，等待买家确认收货。',
+    },
+    disputed: {
+      buyer: '订单存在争议，平台正在处理中。',
+      seller: '订单存在争议，平台正在处理中。',
+    },
+    completed: {
+      buyer: '交易已完成，感谢您的购买。',
+      seller: '交易已完成，资金已结算。',
+    },
+    cancelled: {
+      buyer: '订单已取消，款项未扣除。',
+      seller: '订单已取消。',
+    },
+    refunded: {
+      buyer: '款项已退回您的模拟钱包。',
+      seller: '已退款给买家。',
+    },
+    closed: {
+      buyer: '订单已被平台关闭。',
+      seller: '订单已被平台关闭。',
+    },
+  };
+  return steps[s]?.[r] ?? '';
+});
+
+const statusBoardTone = computed(() => {
+  if (!order.value) return 'info';
+  const s = order.value.status;
+  if (s === 'completed') return 'success';
+  if (s === 'disputed') return 'warning';
+  if (s === 'cancelled' || s === 'closed' || s === 'refunded') return 'danger';
+  return 'info';
+});
+
+const primaryAction = computed<OrderAction | null>(() => {
+  if (!order.value) return null;
+  const s = order.value.status;
+  const r = role.value;
+
+  if (r === 'buyer' && s === 'pending_payment') {
+    return { key: 'pay', label: '模拟钱包付款', note: '资金将进入模拟托管，非真实扣款。' };
+  }
+  // 其他操作（确认收货、标记交付等）接口尚未接入，不在当前展示按钮
+  return null;
+});
+
+const secondaryActions = computed<OrderAction[]>(() => {
+  if (!order.value) return [];
+  const s = order.value.status;
+  const r = role.value;
+  const actions: OrderAction[] = [];
+
+  if (r === 'seller' && s === 'pending_payment') {
+    actions.push({ key: 'cancelOrder', label: '取消订单', danger: true });
+  }
+  // 其他操作为待接入状态，暂不展示按钮
+
+  return actions;
+});
 
 const getPageParams = (): { id: OrderId; role: 'buyer' | 'seller' } => {
   const pages = getCurrentPages();
-  const current = pages[pages.length - 1] as {
-    options?: Record<string, string>;
-  };
+  const current = pages[pages.length - 1] as { options?: Record<string, string> };
   return {
     id: (current.options?.id ?? '') as OrderId,
     role: current.options?.role === 'seller' ? 'seller' : 'buyer',
@@ -105,48 +215,86 @@ const getPageParams = (): { id: OrderId; role: 'buyer' | 'seller' } => {
 };
 
 const fetchOrder = async (): Promise<void> => {
+  loadError.value = false;
   const params = getPageParams();
   role.value = params.role;
   const [error, response] = await orderApi.getOrderDetail(params.id);
   if (error) {
-    showToast('订单不存在', 'warning');
-    back();
+    loadError.value = true;
     return;
   }
   order.value = response.data;
 };
 
-const handlePay = async (): Promise<void> => {
-  if (!order.value) return;
-  const [error] = await orderApi.payOrder(order.value.order_id);
-  if (error) {
-    const code = error.message;
-    if (code === 'insufficient_balance') {
-      showToast('模拟钱包余额不足', 'warning');
-    } else if (code === 'invalid_order_status') {
-      showToast('当前订单状态不可执行该操作', 'warning');
-    } else if (code === 'order_not_found') {
-      showToast('订单不存在', 'warning');
-    } else if (code === 'forbidden') {
-      showToast('无权限操作', 'warning');
-    } else {
-      showToast('付款失败', 'warning');
-    }
-    return;
-  }
-  showToast('模拟付款成功');
-  await fetchOrder();
+const goBack = (): void => {
+  back();
 };
 
-const handleCancelOrder = async (): Promise<void> => {
+const goToItem = (): void => {
   if (!order.value) return;
-  const [error] = await orderApi.cancelOrder(order.value.order_id);
-  if (error) {
-    showToast(error.message, 'warning');
-    return;
+  navigate(`/pages/items/detail?id=${encodeURIComponent(order.value.item_id)}`);
+};
+
+const executePrimaryAction = (): void => {
+  if (!primaryAction.value) return;
+  pendingActionKey.value = primaryAction.value.key;
+  confirmSheetTitle.value = primaryAction.value.label;
+  confirmSheetMessage.value = primaryAction.value.note ?? '';
+  confirmSheetConfirmText.value = primaryAction.value.label;
+  showConfirmSheet.value = true;
+};
+
+const executeSecondaryAction = (action: OrderAction): void => {
+  pendingActionKey.value = action.key;
+  confirmSheetTitle.value = action.label;
+  confirmSheetMessage.value = '此操作不可撤销，请确认。';
+  confirmSheetConfirmText.value = action.label;
+  showConfirmSheet.value = true;
+};
+
+const handleConfirmAction = async (): Promise<void> => {
+  showConfirmSheet.value = false;
+  if (!order.value || isActing.value) return;
+  isActing.value = true;
+
+  try {
+    switch (pendingActionKey.value) {
+      case 'pay': {
+        const [error] = await orderApi.payOrder(order.value.order_id);
+        if (error) {
+          handleActionError(error.message);
+          return;
+        }
+        showToast('模拟付款成功');
+        break;
+      }
+      case 'cancelOrder': {
+        const [error] = await orderApi.cancelOrder(order.value.order_id);
+        if (error) {
+          handleActionError(error.message);
+          return;
+        }
+        showToast('已取消订单');
+        break;
+      }
+      default:
+        showToast('该操作暂未接入', 'warning');
+        break;
+    }
+    await fetchOrder();
+  } finally {
+    isActing.value = false;
   }
-  showToast('已取消订单');
-  await fetchOrder();
+};
+
+const handleActionError = (message: string): void => {
+  const messages: Record<string, string> = {
+    insufficient_balance: '模拟钱包余额不足',
+    invalid_order_status: '当前订单状态不可执行该操作',
+    order_not_found: '订单不存在',
+    forbidden: '无权限操作',
+  };
+  showToast(messages[message] ?? '操作失败', 'warning');
 };
 
 onMounted(() => {
@@ -156,21 +304,129 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.status-block {
-  margin-top: 16px;
-  padding: 12px;
-  background-color: #f5f7fb;
-  border-radius: 8px;
+/* 状态板 */
+.order-status-board {
+  padding: 28rpx;
+  border-radius: 8rpx;
+  margin-bottom: 24rpx;
+  border: 2rpx solid #e5e0d6;
+  background: #fdfbf6;
 }
-.status-block__title {
-  font-size: 16px;
-  font-weight: bold;
-  color: #333;
+
+.order-status-board--info {
+  background: #e8f0f8;
+  border-color: #c8d8e8;
 }
-.status-block__desc {
-  font-size: 14px;
-  color: #666;
-  margin-top: 4px;
+
+.order-status-board--success {
+  background: #e8f3ec;
+  border-color: #b8d8c4;
+}
+
+.order-status-board--warning {
+  background: #f6ebdd;
+  border-color: #e5d5c0;
+}
+
+.order-status-board--danger {
+  background: #fbedeb;
+  border-color: #f5c6c0;
+}
+
+.order-status-board__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10rpx;
+}
+
+.order-status-board__status {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+}
+
+.order-status-board__role {
+  font-size: 24rpx;
+  color: #736b61;
+}
+
+.order-status-board__next {
   display: block;
+  font-size: 26rpx;
+  color: #3b352e;
+  line-height: 1.6;
+}
+
+/* 模拟声明 */
+.wallet-note {
+  background: #e8f0f8;
+  border: 1rpx solid #c8d8e8;
+  border-radius: 6rpx;
+  padding: 14rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.wallet-note__text {
+  font-size: 22rpx;
+  color: #0f4c81;
+}
+
+/* 商品行 */
+.order-item-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  cursor: pointer;
+}
+
+.order-item-row__cover {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 6rpx;
+  background: #f3f1e8;
+  flex-shrink: 0;
+}
+
+.order-item-row__cover-placeholder {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 6rpx;
+  background: #f3f1e8;
+  flex-shrink: 0;
+}
+
+.order-item-row__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.order-item-row__name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-item-row__price {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #b3261e;
+}
+
+.order-item-row__arrow {
+  font-size: 32rpx;
+  color: #c4bfb2;
+  flex-shrink: 0;
+}
+
+.secondary-actions {
+  display: flex;
+  flex-direction: column;
 }
 </style>

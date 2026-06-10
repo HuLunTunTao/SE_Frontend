@@ -16,6 +16,7 @@ type AppState = {
   adminTokenExpiresAt: number | null;
   itemFilter: ItemFilter;
   toast: ToastState | null;
+  orderRoleIntent: 'buyer' | 'seller';
 };
 
 const appState = reactive<AppState>({
@@ -27,6 +28,7 @@ const appState = reactive<AppState>({
   adminTokenExpiresAt: null,
   itemFilter: { ...defaultItemFilter },
   toast: null,
+  orderRoleIntent: 'buyer',
 });
 
 const USER_SESSION_STORAGE_KEY = 'swe_user_session';

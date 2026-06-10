@@ -11,8 +11,8 @@ onLaunch(() => {
 </script>
 <style lang="scss">
 page {
-  background: #f5f7fb;
-  color: #1f2937;
+  background: #f3f1e8;
+  color: #1c1c1c;
   font-size: 28rpx;
 }
 
@@ -25,6 +25,7 @@ picker {
   box-sizing: border-box;
 }
 
+// -- legacy shell classes (keep for home page compatibility) --
 .shell {
   min-height: 100vh;
   padding: 32rpx 32rpx 190rpx;
@@ -48,6 +49,7 @@ picker {
   font-size: 24rpx;
 }
 
+// -- legacy card (keep for home page compatibility) --
 .card {
   background: #ffffff;
   border-radius: 24rpx;
@@ -56,6 +58,7 @@ picker {
   box-shadow: 0 12rpx 32rpx rgba(15, 23, 42, 0.06);
 }
 
+// -- utility rows --
 .toolbar,
 .quick-links,
 .list-row,
@@ -77,6 +80,7 @@ picker {
   margin-bottom: 0;
 }
 
+// -- legacy input/textarea/picker --
 .input,
 .textarea,
 .picker {
@@ -100,15 +104,16 @@ picker {
 }
 
 .picker {
-  width: auto; // 宽度根据内容自适应
-  white-space: nowrap; // 强制文字不换行，确保“分类：全部”完整显示
-  flex-shrink: 0; // 防止选择器被搜索框挤压缩小
+  width: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .textarea {
   min-height: 180rpx;
 }
 
+// -- legacy buttons (keep for home page compatibility) --
 .button {
   background: #ffffff;
   color: #1f2937;
@@ -122,6 +127,7 @@ picker {
   border-color: #2563eb;
 }
 
+// -- legacy list / item-card --
 .list {
   display: flex;
   flex-direction: column;
@@ -178,6 +184,7 @@ picker {
   color: #374151;
 }
 
+// -- legacy status-tag (global; scoped styles in component take priority) --
 .status-tag {
   padding: 8rpx 16rpx;
   border-radius: 999rpx;
@@ -204,6 +211,7 @@ picker {
   color: #b91c1c;
 }
 
+// -- legacy empty-state (global; scoped styles in component take priority) --
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -243,5 +251,121 @@ picker {
   margin-top: 12rpx;
   color: #6b7280;
   font-size: 24rpx;
+}
+
+// === warm paper utility classes (for refactored pages) ===
+
+// paper panel -- replaces legacy .card in refactored pages
+.paper-panel {
+  background: #fdfbf6;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 8rpx;
+  padding: 24rpx 28rpx;
+  margin-bottom: 24rpx;
+}
+
+// paper form controls
+.paper-input {
+  width: 100%;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
+  padding: 0 22rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin-bottom: 18rpx;
+  font-size: 28rpx;
+  color: #1c1c1c;
+  display: flex;
+  align-items: center;
+}
+
+.paper-textarea {
+  width: 100%;
+  min-height: 200rpx;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
+  padding: 20rpx 22rpx;
+  margin-bottom: 18rpx;
+  font-size: 28rpx;
+  color: #1c1c1c;
+  line-height: 1.7;
+}
+
+// paper buttons
+.paper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80rpx;
+  padding: 0 28rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  border-radius: 6rpx;
+  background: #fdfbf6;
+  color: #3b352e;
+  border: 2rpx solid #d5cfc4;
+}
+
+.paper-btn--primary {
+  background: #00873c;
+  color: #ffffff;
+  border-color: #00873c;
+}
+
+.paper-btn--danger {
+  background: transparent;
+  color: #b3261e;
+  border-color: #f5c6c0;
+}
+
+.paper-btn--sm {
+  height: 64rpx;
+  padding: 0 20rpx;
+  font-size: 24rpx;
+}
+
+.paper-btn[disabled] {
+  opacity: 0.5;
+}
+
+// paper field label
+.paper-label {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #3b352e;
+  margin-bottom: 10rpx;
+}
+
+// paper divider
+.paper-divider {
+  height: 1rpx;
+  background: #e5e0d6;
+  margin: 20rpx 0;
+}
+
+// section heading (for page content)
+.paper-section-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+  margin-bottom: 16rpx;
+}
+
+// hint text
+.paper-hint {
+  font-size: 24rpx;
+  color: #736b61;
+  line-height: 1.5;
+}
+
+// error text
+.paper-error {
+  font-size: 24rpx;
+  color: #b3261e;
+  line-height: 1.5;
 }
 </style>

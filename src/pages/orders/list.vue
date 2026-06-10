@@ -1,62 +1,97 @@
 <template>
-  <app-shell :title="pageTitle" subtitle="订单主链路与状态流转">
-    <view class="quick-links">
-      <button class="button" size="mini" @click="switchRole('buyer')">买家订单</button>
-      <button class="button" size="mini" @click="switchRole('seller')">卖家订单</button>
-    </view>
-    <empty-state
-      v-if="orders.length === 0"
-      title="暂无订单"
-      description="先去浏览商品并发起购买吧。"
+  <page-shell :title="pageTitle" subtitle="订单主链路与状态流转" is-tab-page>
+    <!-- 角色切换 -->
+    <segmented-control
+      v-model="role"
+      :options="roleOptions"
+      @update:model-value="switchRole"
     />
-    <view v-else class="list">
+
+    <!-- 状态筛选 -->
+    <status-filter
+      v-model="activeFilter"
+      :options="filterOptions"
+      @update:model-value="activeFilter = $event"
+    />
+
+    <!-- 空状态 -->
+    <empty-state
+      v-if="filteredOrders.length === 0"
+      :title="emptyTitle"
+      :description="emptyDescription"
+    />
+
+    <!-- 订单列表 -->
+    <view v-else class="order-list">
       <view
-        v-for="order in orders"
+        v-for="order in filteredOrders"
         :key="order.order_id"
-        class="card"
-        @click="goTo(`/pages/orders/detail?id=${order.order_id}&role=${role}`)"
+        class="paper-panel order-card"
+        @click="goToDetail(order.order_id)"
       >
-        <view class="item-card__row">
-          <text class="item-card__title">{{ order.item_name }}</text>
+        <view class="order-card__main">
+          <view class="order-card__body" style="flex:1">
+            <text class="order-card__name">{{ order.item_name }}</text>
+            <view class="order-card__meta">
+              <text class="order-card__role">
+                {{ role === 'buyer' ? '卖家' : '买家' }}：{{
+                  role === 'buyer' ? order.seller_name : order.buyer_name
+                }}
+              </text>
+            </view>
+            <text class="order-card__price">{{ formatPrice(order.price) }}</text>
+          </view>
           <status-tag
             :label="orderStatusLabelMap[order.status]"
-            :tone="
-              order.status === 'completed'
-                ? 'success'
-                : order.status === 'cancelled' || order.status === 'closed'
-                  ? 'danger'
-                  : 'warning'
-            "
+            :tone="orderStatusTone(order.status)"
           />
         </view>
-        <text class="item-card__meta">
-          {{ role === 'buyer' ? '卖家' : '买家' }}：{{
-            role === 'buyer' ? order.seller_name : order.buyer_name
-          }}
-        </text>
-        <text class="item-card__price">{{ formatPrice(order.price) }}</text>
-        <text class="item-card__meta">{{ formatTimestamp(order.updated_at) }}</text>
+        <text class="order-card__time">{{ formatTimestamp(order.updated_at) }}</text>
       </view>
     </view>
-  </app-shell>
+  </page-shell>
 </template>
 
 <script setup lang="ts">
-import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, ref } from 'vue';
-import AppShell from '@/components/app-shell.vue';
+import { onShow } from '@dcloudio/uni-app';
+import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
+import SegmentedControl from '@/components/user/segmented-control.vue';
+import StatusFilter, { type StatusFilterOption } from '@/components/user/status-filter.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
 import { navigate } from '@/services/router';
-import type { OrderSummary } from '@/types/models';
+import { useAppStore } from '@/store/app';
+import type { OrderStatus, OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
 
+const store = useAppStore();
+
+const roleOptions = [
+  { label: '买家订单', value: 'buyer' },
+  { label: '卖家订单', value: 'seller' },
+];
+
+const filterOptions: StatusFilterOption[] = [
+  { label: '全部', value: 'all' },
+  { label: '待付款', value: 'pending_payment' },
+  { label: '进行中', value: 'active' },
+  { label: '已完成', value: 'completed' },
+  { label: '已结束', value: 'ended' },
+];
+
+const activeStatuses: Record<string, OrderStatus[]> = {
+  active: ['escrowed', 'shipped', 'disputed'],
+  ended: ['cancelled', 'closed', 'refunded'],
+};
+
 const orders = ref<OrderSummary[]>([]);
 const role = ref<'buyer' | 'seller'>('buyer');
+const activeFilter = ref('all');
 
 onShow(() => {
   setCustomTabBarSelected(3);
@@ -64,12 +99,31 @@ onShow(() => {
 
 const pageTitle = computed(() => (role.value === 'buyer' ? '我的订单' : '交易请求'));
 
-const resolveRole = (): 'buyer' | 'seller' => {
-  const pages = getCurrentPages();
-  const current = pages[pages.length - 1] as {
-    options?: Record<string, string>;
-  };
-  return current.options?.role === 'seller' ? 'seller' : 'buyer';
+const emptyTitle = computed(() => {
+  if (activeFilter.value !== 'all') return '没有符合条件的订单';
+  return '暂无订单';
+});
+
+const emptyDescription = computed(() => {
+  if (activeFilter.value !== 'all') return '尝试切换其他筛选条件。';
+  return '先去浏览商品并发起购买吧。';
+});
+
+const filteredOrders = computed(() => {
+  if (activeFilter.value === 'all') return orders.value;
+  const filter = activeFilter.value;
+  if (filter in activeStatuses) {
+    return orders.value.filter((o) => activeStatuses[filter].includes(o.status));
+  }
+  return orders.value.filter((o) => o.status === filter);
+});
+
+const orderStatusTone = (status: OrderStatus) => {
+  if (status === 'completed') return 'success';
+  if (status === 'cancelled' || status === 'closed' || status === 'refunded') return 'danger';
+  if (status === 'disputed') return 'warning';
+  if (status === 'pending_payment') return 'warning';
+  return 'info';
 };
 
 const fetchOrders = async (): Promise<void> => {
@@ -77,13 +131,25 @@ const fetchOrders = async (): Promise<void> => {
   orders.value = response.data.list;
 };
 
-const switchRole = (nextRole: 'buyer' | 'seller'): void => {
-  role.value = nextRole;
+const switchRole = (nextRole: string): void => {
+  role.value = nextRole as 'buyer' | 'seller';
   void fetchOrders();
 };
 
-const goTo = (url: string): void => {
-  navigate(url);
+const goToDetail = (orderId: string): void => {
+  navigate(`/pages/orders/detail?id=${encodeURIComponent(orderId)}&role=${role.value}`);
+};
+
+const resolveRole = (): 'buyer' | 'seller' => {
+  // 优先读取 store 中的意图（用于 switchTab 无法携带 query 的场景）
+  if (store.orderRoleIntent !== 'buyer') {
+    const intent = store.orderRoleIntent;
+    store.orderRoleIntent = 'buyer'; // 重置
+    return intent;
+  }
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1] as { options?: Record<string, string> };
+  return current.options?.role === 'seller' ? 'seller' : 'buyer';
 };
 
 onMounted(() => {
@@ -92,3 +158,79 @@ onMounted(() => {
   void fetchOrders();
 });
 </script>
+
+<style scoped>
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.order-card {
+  cursor: pointer;
+}
+
+.order-card__main {
+  display: flex;
+  gap: 16rpx;
+  align-items: flex-start;
+}
+
+.order-card__cover {
+  width: 130rpx;
+  height: 130rpx;
+  border-radius: 6rpx;
+  background: #f3f1e8;
+  flex-shrink: 0;
+}
+
+.order-card__cover-placeholder {
+  width: 130rpx;
+  height: 130rpx;
+  border-radius: 6rpx;
+  background: #f3f1e8;
+  flex-shrink: 0;
+}
+
+.order-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.order-card__name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-card__meta {
+  display: flex;
+  gap: 12rpx;
+}
+
+.order-card__role {
+  font-size: 24rpx;
+  color: #736b61;
+}
+
+.order-card__price {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #b3261e;
+}
+
+.order-card__time {
+  display: block;
+  font-size: 22rpx;
+  color: #736b61;
+  margin-top: 12rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid #e5e0d6;
+}
+</style>

@@ -1,53 +1,61 @@
 <template>
-  <app-shell title="微信登录" subtitle="登录后可继续访问校园二手交易功能">
-    <view class="login-hero">
-      <view class="login-hero__badge">Campus Market</view>
-      <text class="login-hero__title">使用微信身份进入校园二手交易</text>
-      <text class="login-hero__description">
-        登录成功后，如账号尚未完成农大邮箱认证，将继续进入邮箱认证页。
-      </text>
-    </view>
-
-    <view v-if="step === 'login'" class="card login-panel">
-      <button class="agreement" @click="isAgreementChecked = !isAgreementChecked">
-        <text
-          class="agreement__checkbox"
-          :class="{ 'agreement__checkbox--checked': isAgreementChecked }"
-        >
-          {{ isAgreementChecked ? '✓' : '' }}
+  <view class="login-page">
+    <!-- 登录面板 -->
+    <view v-if="step === 'login'" class="login-panel">
+      <view class="login-panel__brand">
+        <text class="login-panel__title">校园二手交易</text>
+        <text class="login-panel__desc">
+          使用微信身份登录，完成后可继续访问校园二手交易功能。
         </text>
-        <text class="agreement__text"> 我已阅读并同意《用户协议》和《隐私政策》 </text>
-      </button>
+      </view>
 
+      <!-- 协议勾选 -->
+      <view class="login-agreement" @click="isAgreementChecked = !isAgreementChecked">
+        <view
+          class="login-agreement__box"
+          :class="{ 'login-agreement__box--checked': isAgreementChecked }"
+        >
+          <text v-if="isAgreementChecked" class="login-agreement__check">✓</text>
+        </view>
+        <text class="login-agreement__text">我已阅读并同意《用户协议》和《隐私政策》</text>
+      </view>
+
+      <!-- 微信登录 -->
       <button
-        class="button button--primary login-panel__button"
+        class="login-btn"
         :disabled="isSubmitting"
         @click="handleWechatLogin"
       >
         {{ isSubmitting ? '微信登录中...' : '微信登录' }}
       </button>
 
-      <text v-if="lastError" class="error-text">{{ lastError }}</text>
-      <text v-if="user" class="hint"> 当前已登录：{{ user.nickname || '未设置昵称' }} </text>
+      <text v-if="!isAgreementChecked && showAgreementHint" class="login-error">
+        请先勾选协议声明
+      </text>
+      <text v-if="lastError" class="login-error">{{ lastError }}</text>
+      <text v-if="user" class="login-logged-in">
+        当前已登录：{{ user.nickname || '未设置昵称' }}
+      </text>
 
-      <view v-if="APP_CONFIG.showDevLogin" class="dev-login-section">
-        <view class="dev-login__toggle" @click="showDevSection = !showDevSection">
-          <text class="dev-login__toggle-text">🔧 开发测试身份入口</text>
-          <text class="dev-login__toggle-arrow">{{ showDevSection ? '▾' : '▸' }}</text>
+      <!-- 开发测试入口（折叠） -->
+      <view v-if="APP_CONFIG.showDevLogin" class="login-dev">
+        <view class="login-dev__toggle" @click="showDevSection = !showDevSection">
+          <text class="login-dev__toggle-text">开发测试身份入口</text>
+          <text class="login-dev__toggle-arrow">{{ showDevSection ? '▾' : '▸' }}</text>
         </view>
-        <view v-if="showDevSection" class="dev-login__panel">
-          <text class="dev-login__hint">
+        <view v-if="showDevSection" class="login-dev__panel">
+          <text class="login-dev__hint">
             仅供开发测试使用，输入已存在的用户 ID 即可切换身份登录。生产环境不可用。
           </text>
-          <view class="dev-login__row">
+          <view class="login-dev__row">
             <input
               v-model="devUserId"
-              class="dev-login__input"
+              class="login-dev__input"
               type="number"
               placeholder="输入 userId"
             />
             <button
-              class="button button--small dev-login__button"
+              class="paper-btn paper-btn--sm"
               :disabled="isSubmitting || devUserId.length === 0"
               @click="handleDevLogin"
             >
@@ -58,46 +66,51 @@
       </view>
     </view>
 
-    <view v-else class="card login-panel">
-      <text class="section-title">完善头像和昵称</text>
-      <text class="hint">使用微信提供的头像昵称能力完善账号资料。</text>
+    <!-- 完善资料 -->
+    <view v-else class="login-panel">
+      <text class="paper-section-title">完善头像和昵称</text>
+      <text class="paper-hint" style="display:block;margin-bottom:24rpx;">
+        使用微信提供的头像昵称能力完善账号资料。
+      </text>
 
-      <button class="avatar-picker" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
-        <image
-          v-if="selectedAvatarUrl"
-          class="avatar-picker__image"
-          :src="selectedAvatarUrl"
-          mode="aspectFill"
-        />
-        <text v-else class="avatar-picker__placeholder">选择微信头像</text>
-      </button>
-
-      <view class="profile-field">
-        <text class="profile-field__label">微信昵称</text>
-        <input
-          v-model="nicknameInput"
-          class="profile-field__input"
-          type="nickname"
-          placeholder="点击选择或填写微信昵称"
-        />
-        <text class="profile-field__hint">若键盘上方出现微信昵称，点击后会自动填入。</text>
+      <view class="profile-avatar-area">
+        <button class="profile-avatar-btn" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
+          <image
+            v-if="selectedAvatarUrl"
+            class="profile-avatar-img"
+            :src="selectedAvatarUrl"
+            mode="aspectFill"
+          />
+          <text v-else class="profile-avatar-placeholder">选择头像</text>
+        </button>
       </view>
 
+      <text class="paper-label">微信昵称</text>
+      <input
+        v-model="nicknameInput"
+        class="paper-input"
+        type="nickname"
+        placeholder="点击选择或填写微信昵称"
+      />
+      <text class="paper-hint" style="display:block;margin-bottom:24rpx;">
+        若键盘上方出现微信昵称，点击后会自动填入。
+      </text>
+
       <button
-        class="button button--primary login-panel__button"
+        class="paper-btn paper-btn--primary"
+        style="width:100%"
         :disabled="isSubmitting"
         @click="handleProfileSubmit"
       >
         {{ isSubmitting ? '保存中...' : '保存并继续' }}
       </button>
-      <text v-if="lastError" class="error-text">{{ lastError }}</text>
+      <text v-if="lastError" class="login-error" style="margin-top:12rpx;">{{ lastError }}</text>
     </view>
-  </app-shell>
+  </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import AppShell from '@/components/app-shell.vue';
 import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi, imageApi } from '@/services/api';
@@ -115,6 +128,7 @@ const selectedAvatarUrl = ref('');
 const pendingSession = ref<AuthSession | null>(null);
 const pendingLoginMethod = ref<'wechat' | 'dev'>('wechat');
 const isAgreementChecked = ref(false);
+const showAgreementHint = ref(false);
 const isSubmitting = ref(false);
 const lastError = ref('');
 const showDevSection = ref(false);
@@ -146,23 +160,17 @@ const handleChooseAvatar = (event: { detail?: { avatarUrl?: string } }): void =>
 const shouldCompleteProfile = (session: AuthSession): boolean =>
   session.is_new_user === true || !isUsableNickname(session.user.nickname);
 
-const buildSessionWithProfileInput = (session: AuthSession, nickname: string): AuthSession => {
-  return {
-    ...session,
-    user: {
-      ...session.user,
-      nickname: normalizeNickname(nickname),
-      avatar: selectedAvatarUrl.value || session.user.avatar,
-    },
-  };
-};
+const buildSessionWithProfileInput = (session: AuthSession, nickname: string): AuthSession => ({
+  ...session,
+  user: {
+    ...session.user,
+    nickname: normalizeNickname(nickname),
+    avatar: selectedAvatarUrl.value || session.user.avatar,
+  },
+});
 
 const syncProfileInput = async (session: AuthSession, nickname: string): Promise<AuthSession> => {
-  setUserSession({
-    user: session.user,
-    token: session.jwt,
-    expiresIn: session.expires_in,
-  });
+  setUserSession({ user: session.user, token: session.jwt, expiresIn: session.expires_in });
   const updatePayload: { nickname: string; avatar_image_id?: ImageId; contact: string } = {
     nickname: normalizeNickname(nickname),
     contact: session.user.contact,
@@ -184,11 +192,7 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
 };
 
 const finishLogin = (session: AuthSession, loginMethod: 'wechat' | 'dev' = 'wechat'): void => {
-  setUserSession({
-    user: session.user,
-    token: session.jwt,
-    expiresIn: session.expires_in,
-  });
+  setUserSession({ user: session.user, token: session.jwt, expiresIn: session.expires_in });
   const prefix = loginMethod === 'dev' ? '开发测试登录成功' : '微信登录成功';
   showToast(session.role === 'guest' ? `${prefix}，请完成农大邮箱认证` : prefix);
   const redirect = getRedirectParam();
@@ -200,12 +204,7 @@ const finishLogin = (session: AuthSession, loginMethod: 'wechat' | 'dev' = 'wech
 };
 
 const handleDevLogin = async (): Promise<void> => {
-  if (isSubmitting.value) {
-    return;
-  }
-  // Intentionally skip the agreement checkbox check — this is a dev-only
-  // tool, not a real user login flow. Production builds exclude this code
-  // entirely via APP_CONFIG.showDevLogin tree-shaking.
+  if (isSubmitting.value) return;
   lastError.value = '';
   const userId = Number(devUserId.value);
   if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -219,31 +218,20 @@ const handleDevLogin = async (): Promise<void> => {
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
       pendingLoginMethod.value = 'dev';
-      nicknameInput.value = isUsableNickname(response.data.user.nickname)
-        ? response.data.user.nickname
-        : '';
+      nicknameInput.value = isUsableNickname(response.data.user.nickname) ? response.data.user.nickname : '';
       selectedAvatarUrl.value = response.data.user.avatar;
       step.value = 'profile';
       showToast('开发测试登录成功，请完善资料');
       return;
     }
-    setUserSession({
-      user: response.data.user,
-      token: response.data.jwt,
-      expiresIn: response.data.expires_in,
-    });
+    setUserSession({ user: response.data.user, token: response.data.jwt, expiresIn: response.data.expires_in });
     finishLogin(response.data, 'dev');
   } catch (error) {
     const code = error instanceof Error ? error.message : 'network_error';
-    if (code === 'not_found') {
-      lastError.value = '用户不存在';
-    } else if (code === 'forbidden') {
-      lastError.value = '该用户已被封禁或不可用';
-    } else if (code === 'network_error') {
-      lastError.value = '网络异常，请稍后重试';
-    } else {
-      lastError.value = '开发测试登录失败，请确认环境配置';
-    }
+    if (code === 'not_found') lastError.value = '用户不存在';
+    else if (code === 'forbidden') lastError.value = '该用户已被封禁或不可用';
+    else if (code === 'network_error') lastError.value = '网络异常，请稍后重试';
+    else lastError.value = '开发测试登录失败，请确认环境配置';
     showToast(lastError.value, 'warning');
   } finally {
     isSubmitting.value = false;
@@ -251,15 +239,15 @@ const handleDevLogin = async (): Promise<void> => {
 };
 
 const handleWechatLogin = async (): Promise<void> => {
-  if (isSubmitting.value) {
-    return;
-  }
+  if (isSubmitting.value) return;
   lastError.value = '';
   if (!isAgreementChecked.value) {
+    showAgreementHint.value = true;
     lastError.value = '请先勾选协议声明';
     showToast(lastError.value, 'warning');
     return;
   }
+  showAgreementHint.value = false;
   isSubmitting.value = true;
   try {
     const code = await getWechatLoginCode();
@@ -267,31 +255,20 @@ const handleWechatLogin = async (): Promise<void> => {
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
       pendingLoginMethod.value = 'wechat';
-      nicknameInput.value = isUsableNickname(response.data.user.nickname)
-        ? response.data.user.nickname
-        : '';
+      nicknameInput.value = isUsableNickname(response.data.user.nickname) ? response.data.user.nickname : '';
       selectedAvatarUrl.value = response.data.user.avatar;
       step.value = 'profile';
       showToast('微信登录成功，请完善资料');
       return;
     }
-    setUserSession({
-      user: response.data.user,
-      token: response.data.jwt,
-      expiresIn: response.data.expires_in,
-    });
+    setUserSession({ user: response.data.user, token: response.data.jwt, expiresIn: response.data.expires_in });
     finishLogin(response.data);
   } catch (error) {
     const code = error instanceof Error ? error.message : 'network_error';
-    if (code === 'forbidden') {
-      lastError.value = '账号被封禁或不可用';
-    } else if (code === 'unauthorized' || code === 'wechat_exchange_failed') {
-      lastError.value = '微信登录失败，请重试';
-    } else if (code === 'network_error') {
-      lastError.value = '网络异常，请稍后重试';
-    } else {
-      lastError.value = '微信登录失败，请重试';
-    }
+    if (code === 'forbidden') lastError.value = '账号被封禁或不可用';
+    else if (code === 'unauthorized' || code === 'wechat_exchange_failed') lastError.value = '微信登录失败，请重试';
+    else if (code === 'network_error') lastError.value = '网络异常，请稍后重试';
+    else lastError.value = '微信登录失败，请重试';
     showToast(lastError.value, 'warning');
   } finally {
     isSubmitting.value = false;
@@ -299,9 +276,7 @@ const handleWechatLogin = async (): Promise<void> => {
 };
 
 const handleProfileSubmit = async (): Promise<void> => {
-  if (isSubmitting.value || !pendingSession.value) {
-    return;
-  }
+  if (isSubmitting.value || !pendingSession.value) return;
   lastError.value = '';
   if (!isUsableNickname(nicknameInput.value)) {
     lastError.value = '请先选择或填写微信昵称';
@@ -310,10 +285,7 @@ const handleProfileSubmit = async (): Promise<void> => {
   }
   isSubmitting.value = true;
   try {
-    const sessionWithProfile = buildSessionWithProfileInput(
-      pendingSession.value,
-      nicknameInput.value,
-    );
+    const sessionWithProfile = buildSessionWithProfileInput(pendingSession.value, nicknameInput.value);
     const finalSession = await syncProfileInput(sessionWithProfile, nicknameInput.value);
     pendingSession.value = null;
     finishLogin(finalSession, pendingLoginMethod.value);
@@ -326,226 +298,213 @@ const handleProfileSubmit = async (): Promise<void> => {
 };
 </script>
 
-<style scoped lang="scss">
-.login-hero {
-  position: relative;
-  min-height: 340rpx;
-  padding: 44rpx;
-  margin-bottom: 24rpx;
-  overflow: hidden;
-  color: #ffffff;
-  background:
-    radial-gradient(circle at 85% 8%, rgba(255, 255, 255, 0.42), transparent 30%),
-    linear-gradient(135deg, #0f766e 0%, #2563eb 100%);
-  border-radius: 36rpx;
-}
-
-.login-hero::after {
-  position: absolute;
-  right: -90rpx;
-  bottom: -110rpx;
-  width: 280rpx;
-  height: 280rpx;
-  content: '';
-  border: 36rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-}
-
-.login-hero__badge {
-  display: inline-flex;
-  padding: 10rpx 18rpx;
-  margin-bottom: 42rpx;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #ecfeff;
-  border: 2rpx solid rgba(255, 255, 255, 0.32);
-  border-radius: 999rpx;
-}
-
-.login-hero__title {
-  position: relative;
-  z-index: 1;
-  display: block;
-  max-width: 560rpx;
-  font-size: 48rpx;
-  font-weight: 800;
-  line-height: 1.18;
-}
-
-.login-hero__description {
-  position: relative;
-  z-index: 1;
-  display: block;
-  max-width: 580rpx;
-  margin-top: 22rpx;
-  font-size: 26rpx;
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.82);
+<style scoped>
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f1e8;
+  padding: 40rpx 30rpx;
 }
 
 .login-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 28rpx;
+  width: 100%;
+  max-width: 600rpx;
+  background: #fdfbf6;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 8rpx;
+  padding: 48rpx 36rpx 40rpx;
 }
 
-.avatar-picker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 144rpx;
-  height: 144rpx;
-  padding: 0;
-  margin: 0 auto;
-  overflow: hidden;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 50%;
-}
-
-.avatar-picker__image {
-  width: 144rpx;
-  height: 144rpx;
-}
-
-.avatar-picker__placeholder {
-  width: 96rpx;
-  font-size: 22rpx;
-  line-height: 1.35;
-  color: #64748b;
+.login-panel__brand {
   text-align: center;
+  margin-bottom: 40rpx;
 }
 
-.profile-field {
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
-}
-
-.profile-field__label {
-  font-size: 26rpx;
+.login-panel__title {
+  display: block;
+  font-size: 40rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #1c1c1c;
+  font-family: 'Songti SC', STSong, serif;
+  margin-bottom: 14rpx;
 }
 
-.profile-field__input {
-  height: 88rpx;
-  padding: 0 22rpx;
-  font-size: 28rpx;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 18rpx;
+.login-panel__desc {
+  display: block;
+  font-size: 24rpx;
+  color: #736b61;
+  line-height: 1.6;
+  max-width: 440rpx;
+  margin: 0 auto;
 }
 
-.profile-field__hint {
-  font-size: 22rpx;
-  line-height: 1.5;
-  color: #64748b;
-}
-
-.agreement {
+.login-agreement {
   display: flex;
   gap: 14rpx;
   align-items: center;
+  margin-bottom: 28rpx;
   padding: 0;
-  margin: 0;
-  text-align: left;
-  background: transparent;
-  border: 0;
 }
 
-.agreement__checkbox {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
+.login-agreement__box {
   width: 34rpx;
   height: 34rpx;
-  font-size: 24rpx;
-  font-weight: 700;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid #d5cfc4;
+  border-radius: 4rpx;
+  background: #ffffff;
+}
+
+.login-agreement__box--checked {
+  background: #00873c;
+  border-color: #00873c;
+}
+
+.login-agreement__check {
   color: #ffffff;
-  border: 2rpx solid #94a3b8;
-  border-radius: 8rpx;
+  font-size: 22rpx;
+  font-weight: 700;
 }
 
-.agreement__checkbox--checked {
-  background: #0f766e;
-  border-color: #0f766e;
-}
-
-.agreement__text {
+.login-agreement__text {
   font-size: 24rpx;
-  color: #64748b;
+  color: #736b61;
+  line-height: 1.4;
 }
 
-.login-panel__button {
+.login-btn {
   width: 100%;
   height: 92rpx;
-  line-height: 92rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #00873c;
+  color: #ffffff;
+  border: none;
+  border-radius: 6rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin: 0;
+  padding: 0;
 }
 
-.error-text {
+.login-btn::after {
+  border: none;
+}
+
+.login-btn[disabled] {
+  background: #b8d8c4;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.login-error {
+  display: block;
   font-size: 24rpx;
-  color: #dc2626;
+  color: #b3261e;
   text-align: center;
+  margin-top: 14rpx;
 }
 
-.dev-login-section {
-  margin-top: 28rpx;
-  border-top: 2rpx solid #e2e8f0;
+.login-logged-in {
+  display: block;
+  font-size: 24rpx;
+  color: #736b61;
+  text-align: center;
+  margin-top: 14rpx;
 }
 
-.dev-login__toggle {
+.login-dev {
+  margin-top: 36rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #e5e0d6;
+}
+
+.login-dev__toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx 0;
+  padding: 8rpx 0;
+  cursor: pointer;
 }
 
-.dev-login__toggle-text {
+.login-dev__toggle-text {
   font-size: 24rpx;
-  color: #64748b;
+  color: #a2622a;
 }
 
-.dev-login__toggle-arrow {
-  font-size: 28rpx;
-  color: #94a3b8;
+.login-dev__toggle-arrow {
+  font-size: 24rpx;
+  color: #a2622a;
 }
 
-.dev-login__panel {
+.login-dev__panel {
   display: flex;
   flex-direction: column;
   gap: 16rpx;
-  padding-bottom: 20rpx;
+  padding-top: 14rpx;
 }
 
-.dev-login__hint {
+.login-dev__hint {
   font-size: 22rpx;
+  color: #736b61;
   line-height: 1.6;
-  color: #94a3b8;
 }
 
-.dev-login__row {
+.login-dev__row {
   display: flex;
   gap: 16rpx;
   align-items: center;
 }
 
-.dev-login__input {
+.login-dev__input {
   flex: 1;
   height: 72rpx;
   padding: 0 18rpx;
   font-size: 26rpx;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 12rpx;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
+  color: #1c1c1c;
 }
 
-.dev-login__button {
-  flex-shrink: 0;
-  height: 72rpx;
-  padding: 0 24rpx;
+/* 头像 */
+.profile-avatar-area {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28rpx;
+}
+
+.profile-avatar-btn {
+  width: 144rpx;
+  height: 144rpx;
+  padding: 0;
+  margin: 0;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f3f1e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-avatar-btn::after {
+  border: none;
+}
+
+.profile-avatar-img {
+  width: 100%;
+  height: 100%;
+}
+
+.profile-avatar-placeholder {
   font-size: 24rpx;
-  line-height: 72rpx;
+  color: #736b61;
+  text-align: center;
 }
 </style>

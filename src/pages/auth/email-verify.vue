@@ -1,43 +1,87 @@
 <template>
-  <app-shell title="邮箱认证" subtitle="完成校内身份认证后即可发布和交易">
-    <view class="card">
-      <text class="section-title">农大邮箱</text>
-      <text class="hint verification-notice">
-        仅支持“学工号@cau.edu.cn”，不能使用姓名、昵称等别名邮箱。
+  <page-shell title="邮箱认证" subtitle="完成校内身份认证后即可发布和交易">
+    <!-- 流程提示 -->
+    <view class="verify-flow">
+      <text class="verify-flow__text">微信登录完成 → 校内邮箱认证 → 可发布与交易</text>
+    </view>
+
+    <!-- 认证表单 -->
+    <view class="paper-panel">
+      <text class="paper-label">农大邮箱</text>
+      <text class="paper-hint" style="display:block;margin-bottom:12rpx;">
+        仅支持「学工号@cau.edu.cn」，不能使用姓名、昵称等别名邮箱。
       </text>
-      <input v-model="email" class="input" placeholder="请输入学工号@cau.edu.cn" />
-      <view class="sms-input">
+      <input
+        v-model="email"
+        class="paper-input"
+        placeholder="请输入学工号@cau.edu.cn"
+        type="text"
+      />
+
+      <text class="paper-label">验证码</text>
+      <view class="verify-code-row">
         <input
           v-model="code"
-          class="sms-input__control"
+          class="verify-code-row__input"
           maxlength="6"
           type="number"
           placeholder="请输入 6 位验证码"
         />
-        <button class="sms-input__button" :disabled="isSending || countdown > 0" @click="sendCode">
+        <button
+          class="paper-btn paper-btn--sm verify-code-row__send"
+          :disabled="isSending || countdown > 0"
+          @click="sendCode"
+        >
           {{ sendButtonText }}
         </button>
       </view>
+
       <button
-        class="button button--primary login-panel__button"
+        class="paper-btn paper-btn--primary"
+        style="width:100%;margin-top:24rpx;"
         :disabled="isVerifying"
         @click="verify"
       >
         {{ isVerifying ? '认证中...' : '完成认证' }}
       </button>
-      <view class="appeal-actions">
-        <button class="button" @click="goToAppeal">提交邮箱异常申诉</button>
-        <button class="button" @click="goToAppealProgress">查看申诉进度</button>
-      </view>
-      <text v-if="latestAppealStatus" class="hint">最近申诉：{{ latestAppealStatus }}</text>
-      <text class="hint">认证成功后，账号将从游客升级为认证用户。</text>
     </view>
-  </app-shell>
+
+    <!-- 申诉帮助区 -->
+    <view class="paper-panel">
+      <text class="paper-section-title">需要帮助？</text>
+      <text class="paper-hint" style="display:block;margin-bottom:20rpx;">
+        如邮箱无法自动验证，可提交申诉由管理员人工审核。
+      </text>
+
+      <!-- 最近申诉状态 -->
+      <view v-if="latestAppeal" class="appeal-status">
+        <view class="appeal-status__row">
+          <text class="appeal-status__label">最近申诉</text>
+          <text class="appeal-status__value" :class="`appeal-status__value--${latestAppeal.status}`">
+            {{ appealStatusText }}
+          </text>
+        </view>
+        <button
+          class="paper-btn paper-btn--sm"
+          style="margin-top:12rpx;"
+          @click="goToAppealProgress"
+        >
+          查看申诉进度
+        </button>
+      </view>
+      <view v-else class="appeal-help-links">
+        <button class="paper-btn paper-btn--sm" @click="goToAppeal">提交邮箱异常申诉</button>
+        <button class="paper-btn paper-btn--sm" style="margin-top:10rpx;" @click="goToAppealProgress">
+          查看申诉进度
+        </button>
+      </view>
+    </view>
+  </page-shell>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import AppShell from '@/components/app-shell.vue';
+import PageShell from '@/components/user/page-shell.vue';
 import { getRedirectParam } from '@/services/authGuard';
 import { appealApi, authApi } from '@/services/api';
 import { navigate, replace } from '@/services/router';
@@ -61,11 +105,16 @@ const sendButtonText = computed(() => {
   return '发送验证码';
 });
 
+const appealStatusText = computed(() => {
+  if (latestAppeal.value?.status === 'pending') return '待审核';
+  if (latestAppeal.value?.status === 'approved') return '已通过';
+  if (latestAppeal.value?.status === 'rejected') return '已驳回';
+  return '';
+});
+
 const startCountdown = (seconds: number): void => {
   countdown.value = seconds;
-  if (timer) {
-    clearInterval(timer);
-  }
+  if (timer) clearInterval(timer);
   timer = setInterval(() => {
     countdown.value -= 1;
     if (countdown.value <= 0 && timer) {
@@ -75,23 +124,8 @@ const startCountdown = (seconds: number): void => {
   }, 1000);
 };
 
-const appealUrl = computed(() => {
-  const redirect = encodeURIComponent(getRedirectParam());
-  const appealEmail = encodeURIComponent(email.value.trim());
-  return `/pages/appeals/create?email=${appealEmail}&redirect=${redirect}`;
-});
-
-const latestAppealStatus = computed(() => {
-  if (latestAppeal.value?.status === 'pending') return '待审核';
-  if (latestAppeal.value?.status === 'approved') return '已通过';
-  if (latestAppeal.value?.status === 'rejected') return '已驳回';
-  return '';
-});
-
 const sendCode = async (): Promise<void> => {
-  if (isSending.value || countdown.value > 0) {
-    return;
-  }
+  if (isSending.value || countdown.value > 0) return;
   isSending.value = true;
   try {
     const response = await authApi.sendEmailCode(email.value);
@@ -106,7 +140,9 @@ const sendCode = async (): Promise<void> => {
 };
 
 const goToAppeal = (): void => {
-  navigate(appealUrl.value);
+  const redirect = encodeURIComponent(getRedirectParam());
+  const appealEmail = encodeURIComponent(email.value.trim());
+  navigate(`/pages/appeals/create?email=${appealEmail}&redirect=${redirect}`);
 };
 
 const fetchLatestAppeal = async (): Promise<boolean> => {
@@ -177,9 +213,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (timer) {
-    clearInterval(timer);
-  }
+  if (timer) clearInterval(timer);
 });
 
 const resolveEmailErrorMessage = (message: string, fallback: string): string => {
@@ -202,12 +236,78 @@ const resolveEmailErrorMessage = (message: string, fallback: string): string => 
 </script>
 
 <style scoped>
-.verification-notice {
-  display: block;
-  margin-bottom: 16rpx;
+.verify-flow {
+  background: #e8f3ec;
+  border: 1rpx solid #b8d8c4;
+  border-radius: 6rpx;
+  padding: 16rpx 24rpx;
+  margin-bottom: 24rpx;
 }
 
-.appeal-actions {
-  margin-top: 16rpx;
+.verify-flow__text {
+  font-size: 24rpx;
+  color: #00873c;
+  line-height: 1.6;
+}
+
+.verify-code-row {
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+}
+
+.verify-code-row__input {
+  flex: 1;
+  background: #ffffff;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
+  height: 88rpx;
+  padding: 0 22rpx;
+  font-size: 28rpx;
+  color: #1c1c1c;
+}
+
+.verify-code-row__send {
+  flex-shrink: 0;
+  min-width: 160rpx;
+}
+
+.appeal-status {
+  padding: 16rpx 20rpx;
+  background: #f3f1e8;
+  border-radius: 6rpx;
+}
+
+.appeal-status__row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.appeal-status__label {
+  font-size: 24rpx;
+  color: #736b61;
+}
+
+.appeal-status__value {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.appeal-status__value--pending {
+  color: #a2622a;
+}
+
+.appeal-status__value--approved {
+  color: #00873c;
+}
+
+.appeal-status__value--rejected {
+  color: #b3261e;
+}
+
+.appeal-help-links {
+  display: flex;
+  flex-direction: column;
 }
 </style>

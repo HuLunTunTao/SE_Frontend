@@ -1,51 +1,92 @@
 <template>
-  <app-shell title="申诉状态" subtitle="查看邮箱异常申诉处理结果">
-    <view v-if="appeal" class="card">
-      <view class="detail-header">
-        <text class="section-title">{{ statusTitle }}</text>
-        <status-tag :label="statusLabel" :tone="statusTone" />
-      </view>
-      <text class="hint">邮箱：{{ appeal.email }}</text>
-      <text class="body-text">{{ appeal.description }}</text>
-      <view class="image-grid">
+  <page-shell title="申诉状态" subtitle="查看邮箱异常申诉处理结果">
+    <!-- 状态板 -->
+    <view v-if="appeal" class="appeal-status-board" :class="`appeal-status-board--${appeal.status}`">
+      <text class="appeal-status-board__title">{{ statusTitle }}</text>
+      <text class="appeal-status-board__desc">{{ statusDescription }}</text>
+    </view>
+
+    <!-- 信息账本 -->
+    <view v-if="appeal" class="paper-panel">
+      <info-row label="申诉邮箱" :value="appeal.email" />
+      <info-row label="提交时间" :value="formatTimestamp(appeal.created_at)" />
+      <info-row label="申诉状态" :value="statusLabel" />
+    </view>
+
+    <!-- 申诉说明 -->
+    <view v-if="appeal" class="paper-panel">
+      <text class="paper-section-title">申诉说明</text>
+      <text class="appeal-description">{{ appeal.description }}</text>
+    </view>
+
+    <!-- 证明材料 -->
+    <view v-if="appeal && appeal.evidence_images.length > 0" class="paper-panel">
+      <text class="paper-section-title">证明材料</text>
+      <view class="evidence-grid">
         <image
           v-for="url in appeal.evidence_images"
           :key="url"
-          class="evidence-image"
+          class="evidence-grid__image"
           :src="url"
           mode="aspectFill"
           @click="preview(url)"
         />
       </view>
-      <view v-if="appeal.admin_note" class="note">
-        <text class="hint">{{ appeal.status === 'rejected' ? '驳回原因' : '管理员备注' }}</text>
-        <text class="body-text">{{ appeal.admin_note }}</text>
-      </view>
-      <button v-if="appeal.status === 'rejected'" class="button" @click="resubmit">重新提交</button>
+    </view>
+
+    <!-- 管理员备注 / 驳回原因 -->
+    <view v-if="appeal?.admin_note" class="paper-panel" :class="adminNotePanelClass">
+      <text class="paper-section-title">
+        {{ appeal.status === 'rejected' ? '驳回原因' : '管理员备注' }}
+      </text>
+      <text class="appeal-description">{{ appeal.admin_note }}</text>
+    </view>
+
+    <!-- 操作区 -->
+    <view v-if="appeal" class="paper-panel">
+      <button
+        v-if="appeal.status === 'rejected'"
+        class="paper-btn paper-btn--primary"
+        style="width:100%"
+        @click="resubmit"
+      >
+        重新提交申诉
+      </button>
       <button
         v-if="appeal.status === 'approved' && canClaim"
-        class="button button--primary"
+        class="paper-btn paper-btn--primary"
+        style="width:100%"
+        :disabled="isClaiming"
         @click="claim"
       >
-        刷新认证状态
+        {{ isClaiming ? '处理中...' : '刷新认证状态' }}
       </button>
+      <text
+        v-if="appeal.status === 'approved' && !canClaim"
+        class="paper-hint"
+        style="text-align:center;display:block;"
+      >
+        认证状态已更新，无需额外操作。
+      </text>
     </view>
-    <view v-else class="card">
-      <text class="hint">加载中...</text>
+
+    <view v-else class="paper-panel">
+      <text class="paper-hint">加载中...</text>
     </view>
-  </app-shell>
+  </page-shell>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import AppShell from '@/components/app-shell.vue';
-import StatusTag from '@/components/status-tag.vue';
+import PageShell from '@/components/user/page-shell.vue';
+import InfoRow from '@/components/user/info-row.vue';
 import { appealApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 import type { AppealId, VerificationAppeal } from '@/types/models';
+import { formatTimestamp } from '@/utils/format';
 
 const store = useAppStore();
 const appeal = ref<VerificationAppeal | null>(null);
@@ -59,6 +100,12 @@ const statusLabelMap = {
   rejected: '已驳回',
 };
 
+const statusDescriptionMap = {
+  pending: '管理员正在审核您的申诉材料，请耐心等待。',
+  approved: '申诉已通过，您可以刷新认证状态以获取完整用户权限。',
+  rejected: '申诉未通过审核，请查看驳回原因后可重新提交。',
+};
+
 const statusTitle = computed(() => {
   if (!appeal.value) return '申诉状态';
   return statusLabelMap[appeal.value.status];
@@ -66,10 +113,9 @@ const statusTitle = computed(() => {
 
 const statusLabel = computed(() => (appeal.value ? statusLabelMap[appeal.value.status] : ''));
 
-const statusTone = computed(() => {
-  if (appeal.value?.status === 'approved') return 'success';
-  if (appeal.value?.status === 'rejected') return 'danger';
-  return 'warning';
+const statusDescription = computed(() => {
+  if (!appeal.value) return '';
+  return statusDescriptionMap[appeal.value.status] || '';
 });
 
 const canClaim = computed(
@@ -77,13 +123,15 @@ const canClaim = computed(
     appeal.value?.status === 'approved' && store.user?.auth_role === 'guest' && !isClaiming.value,
 );
 
+const adminNotePanelClass = computed(() => {
+  if (appeal.value?.status === 'rejected') return 'appeal-note--rejected';
+  return 'appeal-note--info';
+});
+
 const fetchAppeal = async (): Promise<void> => {
   if (!appealId.value) return;
   const response = await appealApi.getAppealDetail(appealId.value);
   appeal.value = response.data;
-  if (response.data.status === 'approved') {
-    showToast('申诉已通过，可刷新认证状态');
-  }
 };
 
 const claim = async (): Promise<void> => {
@@ -130,39 +178,68 @@ onLoad((query) => {
 </script>
 
 <style scoped>
-.detail-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
+.appeal-status-board {
+  padding: 28rpx;
+  border-radius: 8rpx;
+  margin-bottom: 24rpx;
+  border: 2rpx solid #e5e0d6;
 }
 
-.body-text {
+.appeal-status-board--pending {
+  background: #f6ebdd;
+  border-color: #e5d5c0;
+}
+
+.appeal-status-board--approved {
+  background: #e8f3ec;
+  border-color: #b8d8c4;
+}
+
+.appeal-status-board--rejected {
+  background: #fbedeb;
+  border-color: #f5c6c0;
+}
+
+.appeal-status-board__title {
   display: block;
-  margin-top: 16rpx;
-  color: #334155;
-  font-size: 28rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+  margin-bottom: 8rpx;
+}
+
+.appeal-status-board__desc {
+  display: block;
+  font-size: 24rpx;
+  color: #3b352e;
   line-height: 1.6;
 }
 
-.image-grid {
+.appeal-description {
+  display: block;
+  font-size: 28rpx;
+  color: #1c1c1c;
+  line-height: 1.7;
+}
+
+.evidence-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16rpx;
-  margin: 24rpx 0;
+  gap: 14rpx;
 }
 
-.evidence-image {
+.evidence-grid__image {
   width: 100%;
   height: 180rpx;
-  background: #f8fafc;
-  border-radius: 12rpx;
+  background: #f3f1e8;
+  border-radius: 6rpx;
 }
 
-.note {
-  padding: 20rpx;
-  margin-bottom: 20rpx;
-  background: #f8fafc;
-  border-radius: 12rpx;
+.appeal-note--rejected {
+  border-color: #f5c6c0;
+}
+
+.appeal-note--info {
+  border-color: #c8d8e8;
 }
 </style>

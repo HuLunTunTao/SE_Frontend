@@ -1,37 +1,74 @@
 <template>
-  <app-shell title="邮箱异常申诉" subtitle="提交材料后由管理员人工认证">
-    <view class="card">
-      <text class="section-title">申诉邮箱</text>
-      <input v-model="email" class="input" placeholder="请输入 @cau.edu.cn 邮箱" />
+  <page-shell title="邮箱异常申诉" subtitle="提交材料后由管理员人工认证">
+    <view class="paper-panel">
+      <text class="paper-label">申诉邮箱</text>
+      <text class="paper-hint" style="display:block;margin-bottom:10rpx;">
+        请输入与校内身份关联的 @cau.edu.cn 邮箱。
+      </text>
+      <input v-model="email" class="paper-input" placeholder="请输入 @cau.edu.cn 邮箱" />
+
+      <text class="paper-label">原因说明</text>
+      <text class="paper-hint" style="display:block;margin-bottom:10rpx;">
+        请说明邮箱无法自动验证的原因，10-1000 字。
+      </text>
       <textarea
         v-model="description"
-        class="textarea"
+        class="paper-textarea"
         maxlength="1000"
-        placeholder="请说明邮箱无法自动验证的原因，10-1000 字"
+        placeholder="请说明邮箱无法自动验证的原因..."
       />
-      <view class="image-grid">
-        <view v-for="(path, index) in imagePaths" :key="path" class="evidence-thumb">
-          <image class="evidence-thumb__image" :src="path" mode="aspectFill" />
-          <button class="evidence-thumb__delete" size="mini" @click="removeImage(index)">
-            删除
-          </button>
+      <text class="paper-hint" style="text-align:right;margin-top:-10rpx;margin-bottom:20rpx;">
+        {{ description.length }}/1000
+      </text>
+
+      <!-- 敏感信息警告 -->
+      <view class="privacy-warning">
+        <text class="privacy-warning__title">隐私提醒</text>
+        <text class="privacy-warning__text">
+          证明材料将被管理员查看。请勿上传完整身份证号、银行卡号等与申诉无关的敏感信息。建议遮盖证件照片中的部分号码。
+        </text>
+      </view>
+
+      <text class="paper-label">证明材料</text>
+      <text class="paper-hint" style="display:block;margin-bottom:12rpx;">
+        至少 1 张，最多 5 张。可上传学生证、校园系统截图等。
+      </text>
+
+      <view class="evidence-grid">
+        <view v-for="(path, index) in imagePaths" :key="path" class="evidence-grid__item">
+          <image class="evidence-grid__image" :src="path" mode="aspectFill" />
+          <view class="evidence-grid__delete" @click="removeImage(index)">
+            <text class="evidence-grid__delete-icon">×</text>
+          </view>
         </view>
-        <button v-if="imagePaths.length < 5" class="evidence-add" @click="chooseImages">
-          添加图片
+        <button
+          v-if="imagePaths.length < 5"
+          class="evidence-grid__add"
+          @click="chooseImages"
+        >
+          <text class="evidence-grid__add-icon">+</text>
+          <text class="evidence-grid__add-text">添加图片</text>
         </button>
       </view>
-      <text class="hint">至少 1 张，最多 5 张。可上传学生证、校园系统截图等材料。</text>
-      <button class="button button--primary" :disabled="isSubmitting" @click="submit">
-        {{ isSubmitting ? '提交中...' : '提交申诉' }}
-      </button>
+      <text v-if="imageError" class="paper-error" style="display:block;margin-top:8rpx;">
+        {{ imageError }}
+      </text>
     </view>
-  </app-shell>
+
+    <!-- 底部提交 -->
+    <sticky-action-bar
+      :primary-label="isSubmitting ? '提交中...' : '提交申诉'"
+      :primary-disabled="isSubmitting"
+      @primary="submit"
+    />
+  </page-shell>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import AppShell from '@/components/app-shell.vue';
+import PageShell from '@/components/user/page-shell.vue';
+import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import { appealApi, imageApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { replace } from '@/services/router';
@@ -41,10 +78,12 @@ import type { ImageId } from '@/types/models';
 const email = ref('');
 const description = ref('');
 const imagePaths = ref<string[]>([]);
+const imageError = ref('');
 const isSubmitting = ref(false);
 const redirect = ref('/pages/profile/index');
 
 const chooseImages = (): void => {
+  imageError.value = '';
   const remaining = 5 - imagePaths.value.length;
   if (remaining <= 0) {
     showToast('最多上传 5 张图片', 'warning');
@@ -61,10 +100,12 @@ const chooseImages = (): void => {
 };
 
 const removeImage = (index: number): void => {
+  imageError.value = '';
   imagePaths.value.splice(index, 1);
 };
 
 const validate = (): boolean => {
+  imageError.value = '';
   if (email.value.trim().length === 0) {
     showToast('请输入申诉邮箱', 'warning');
     return false;
@@ -75,16 +116,14 @@ const validate = (): boolean => {
     return false;
   }
   if (imagePaths.value.length < 1 || imagePaths.value.length > 5) {
-    showToast('请上传 1-5 张图片', 'warning');
+    imageError.value = '请上传 1-5 张证明材料图片';
     return false;
   }
   return true;
 };
 
 const submit = async (): Promise<void> => {
-  if (!ensureLoggedIn() || isSubmitting.value || !validate()) {
-    return;
-  }
+  if (!ensureLoggedIn() || isSubmitting.value || !validate()) return;
   isSubmitting.value = true;
   try {
     const imageIds: ImageId[] = [];
@@ -121,53 +160,94 @@ onLoad((query) => {
 </script>
 
 <style scoped>
-.textarea {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 220rpx;
-  padding: 20rpx;
-  margin: 20rpx 0;
-  font-size: 28rpx;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 12rpx;
+.privacy-warning {
+  background: #fbedeb;
+  border: 1rpx solid #f5c6c0;
+  border-radius: 6rpx;
+  padding: 18rpx 24rpx;
+  margin-bottom: 24rpx;
 }
 
-.image-grid {
+.privacy-warning__title {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #b3261e;
+  margin-bottom: 6rpx;
+}
+
+.privacy-warning__text {
+  font-size: 22rpx;
+  color: #3b352e;
+  line-height: 1.6;
+}
+
+.evidence-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16rpx;
-  margin-bottom: 16rpx;
+  gap: 14rpx;
 }
 
-.evidence-thumb,
-.evidence-add {
+.evidence-grid__item {
   position: relative;
   height: 180rpx;
-  padding: 0;
+  background: #f3f1e8;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
   overflow: hidden;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 12rpx;
 }
 
-.evidence-thumb__image {
+.evidence-grid__image {
   width: 100%;
   height: 100%;
 }
 
-.evidence-thumb__delete {
+.evidence-grid__delete {
   position: absolute;
-  right: 8rpx;
-  bottom: 8rpx;
-  color: #dc2626;
-  background: rgba(255, 255, 255, 0.9);
-}
-
-.evidence-add {
+  top: 6rpx;
+  right: 6rpx;
+  width: 36rpx;
+  height: 36rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2563eb;
+  background: rgba(28, 28, 28, 0.6);
+  border-radius: 4rpx;
+}
+
+.evidence-grid__delete-icon {
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.evidence-grid__add {
+  height: 180rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 0;
+  margin: 0;
+  background: #fdfbf6;
+  border: 2rpx dashed #d5cfc4;
+  border-radius: 6rpx;
+}
+
+.evidence-grid__add::after {
+  border: none;
+}
+
+.evidence-grid__add-icon {
+  font-size: 40rpx;
+  color: #736b61;
+  line-height: 1;
+}
+
+.evidence-grid__add-text {
+  font-size: 22rpx;
+  color: #736b61;
 }
 </style>

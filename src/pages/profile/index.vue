@@ -1,63 +1,97 @@
 <template>
-  <app-shell title="个人中心" subtitle="完善资料与账号信息">
-    <view class="card">
-      <text class="section-title">基础资料</text>
-      <button class="avatar-picker" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
-        <image
-          v-if="avatarPreview"
-          class="avatar-picker__image"
-          :src="avatarPreview"
-          mode="aspectFill"
-        />
-        <text v-else class="hint">选择头像</text>
-      </button>
-      <input v-model="nickname" class="input" placeholder="昵称" />
-      <input v-model="contact" class="input" placeholder="联系方式" />
-      <button class="button button--primary" @click="handleSave">保存资料</button>
-      <text v-if="user" class="hint">
-        当前角色：{{ user.roles.join(' / ') }} · 状态：{{ user.status }}
-      </text>
+  <page-shell title="个人中心" subtitle="管理资料、认证与交易">
+    <!-- 用户身份区 -->
+    <view class="profile-identity paper-panel">
+      <view class="profile-identity__main">
+        <button
+          class="profile-identity__avatar-btn"
+          open-type="chooseAvatar"
+          @chooseavatar="handleChooseAvatar"
+        >
+          <image
+            v-if="avatarPreview"
+            class="profile-identity__avatar"
+            :src="avatarPreview"
+            mode="aspectFill"
+          />
+          <view v-else class="profile-identity__avatar-placeholder" />
+        </button>
+        <view class="profile-identity__info">
+          <text class="profile-identity__name">{{ user?.nickname || '未设置昵称' }}</text>
+          <text class="profile-identity__status" :class="certStatusClass">
+            {{ certificationText }}
+          </text>
+          <text v-if="contactText" class="profile-identity__contact">{{ contactText }}</text>
+        </view>
+      </view>
+      <button class="paper-btn paper-btn--sm" @click="toggleEdit">编辑资料</button>
     </view>
 
-    <view class="card">
-      <text class="section-title">模拟钱包</text>
-      <text v-if="wallet" class="hint"> 可用余额：{{ wallet.available_balance }} 元（模拟） </text>
-      <text v-else class="hint">加载中...</text>
-      <button class="button" @click="goToWallet">查看钱包流水</button>
-    </view>
-
-    <view class="card">
-      <text class="section-title">校内认证</text>
-      <text class="hint">{{ certificationText }}</text>
-      <button v-if="user?.auth_role === 'guest'" class="button" @click="goToEmailVerify">
-        邮箱验证码认证
-      </button>
+    <!-- 资料编辑区（默认折叠） -->
+    <view v-if="showEdit" class="paper-panel">
+      <text class="paper-section-title">修改资料</text>
+      <view class="profile-edit__avatar-row">
+        <button class="paper-btn paper-btn--sm" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
+          更换头像
+        </button>
+        <text v-if="avatarPreview" class="paper-hint">已选择头像</text>
+      </view>
+      <text class="paper-label">昵称</text>
+      <input v-model="nickname" class="paper-input" placeholder="请输入昵称" />
+      <text class="paper-label">联系方式</text>
+      <input v-model="contact" class="paper-input" placeholder="请输入联系方式" />
       <button
-        v-if="user?.auth_role === 'guest' || latestAppeal"
-        class="button"
-        @click="goToAppealEntry"
+        class="paper-btn paper-btn--primary"
+        style="width:100%"
+        :disabled="!profileChanged || isSaving"
+        @click="handleSave"
       >
-        {{ appealEntryText }}
+        {{ isSaving ? '保存中...' : '保存资料' }}
       </button>
     </view>
 
-    <view v-if="APP_CONFIG.showDevTools" class="card">
-      <text class="section-title">测试页面</text>
-      <text class="hint">用于验证 COS 图片直传、压缩阈值和上传后图片展示。</text>
-      <button class="button" @click="goToImageUploadTest">图片上传测试</button>
+    <!-- 正式功能表格 -->
+    <view class="paper-panel">
+      <text class="paper-section-title">常用功能</text>
+      <action-grid :items="mainGridItems" @select="handleGridSelect" />
     </view>
 
-    <view class="card">
-      <text class="section-title">账号</text>
-      <button class="button logout-button" @click="handleLogout">退出登录</button>
+    <!-- 测试功能表格（仅开发环境） -->
+    <view v-if="APP_CONFIG.showDevTools" class="paper-panel">
+      <text class="paper-section-title">测试功能</text>
+      <text class="paper-hint" style="display:block;margin-bottom:16rpx;">
+        仅开发环境可见，用于功能验证。
+      </text>
+      <action-grid :items="testGridItems" @select="handleGridSelect" />
     </view>
-  </app-shell>
+
+    <!-- 账号与危险操作区 -->
+    <view class="paper-panel">
+      <text class="paper-section-title">账号</text>
+      <button class="paper-btn paper-btn--danger" style="width:100%" @click="showLogoutSheet = true">
+        退出登录
+      </button>
+    </view>
+
+    <!-- 退出确认弹层 -->
+    <confirm-sheet
+      :visible="showLogoutSheet"
+      title="退出登录"
+      message="退出后需重新登录才能使用交易功能。"
+      confirm-text="退出登录"
+      cancel-text="取消"
+      @confirm="handleLogout"
+      @update:visible="showLogoutSheet = $event"
+    />
+  </page-shell>
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import { computed, ref, watch, onMounted } from 'vue';
-import AppShell from '@/components/app-shell.vue';
+import PageShell from '@/components/user/page-shell.vue';
+import ActionGrid, { type ActionGridItem } from '@/components/user/action-grid.vue';
+import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import { APP_CONFIG } from '@/config/app';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
@@ -77,23 +111,106 @@ const contact = ref(user.value?.contact ?? '');
 const avatarPreview = ref(user.value?.avatar ?? '');
 const selectedAvatarPath = ref('');
 const latestAppeal = ref<VerificationAppeal | null>(null);
+const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(null);
+const showEdit = ref(false);
+const showLogoutSheet = ref(false);
+const isSaving = ref(false);
 
-const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
-  null,
-);
+const contactText = computed(() => {
+  if (user.value?.contact) return user.value.contact;
+  return '';
+});
 
 const certificationText = computed(() => {
-  if (user.value?.auth_role === 'user') return '已完成认证';
-  if (latestAppeal.value?.status === 'pending') return '申诉待审核';
+  if (user.value?.auth_role === 'user') return '已认证';
+  if (latestAppeal.value?.status === 'pending') return '申诉审核中';
   if (latestAppeal.value?.status === 'rejected') return '申诉已驳回';
-  if (latestAppeal.value?.status === 'approved') return '申诉已通过，请刷新认证状态';
+  if (latestAppeal.value?.status === 'approved') return '申诉已通过，可刷新认证状态';
   return '未认证';
 });
 
-const appealEntryText = computed(() => {
-  if (latestAppeal.value) return '查看申诉状态';
-  return '邮箱异常申诉';
+const certStatusClass = computed(() => {
+  if (user.value?.auth_role === 'user') return 'profile-identity__status--verified';
+  if (latestAppeal.value?.status === 'pending') return 'profile-identity__status--pending';
+  if (latestAppeal.value?.status === 'rejected') return 'profile-identity__status--rejected';
+  return 'profile-identity__status--guest';
 });
+
+const profileChanged = computed(() => {
+  return nickname.value !== (user.value?.nickname ?? '')
+    || contact.value !== (user.value?.contact ?? '')
+    || selectedAvatarPath.value.length > 0;
+});
+
+const walletSummary = computed(() => {
+  if (!wallet.value) return '加载中';
+  return `可用 ¥${wallet.value.available_balance.toFixed(2)}（模拟）`;
+});
+
+const appealSummary = computed(() => {
+  if (user.value?.auth_role === 'user') return '已完成';
+  if (latestAppeal.value?.status === 'pending') return '申诉审核中';
+  if (latestAppeal.value?.status === 'rejected') return '已驳回，可重新提交';
+  return '点击进入邮箱认证';
+});
+
+const mainGridItems = computed<ActionGridItem[]>(() => [
+  {
+    key: 'certification',
+    title: '校内认证',
+    summary: appealSummary.value,
+    statusTone:
+      user.value?.auth_role === 'user' ? 'success'
+      : latestAppeal.value?.status === 'pending' ? 'warning'
+      : latestAppeal.value?.status === 'rejected' ? 'danger'
+      : undefined,
+  },
+  {
+    key: 'wallet',
+    title: '模拟钱包',
+    summary: walletSummary.value,
+  },
+  {
+    key: 'myItems',
+    title: '我的商品',
+    summary: '发布与管理',
+  },
+  {
+    key: 'myOrders',
+    title: '我的订单',
+    summary: '买家与卖家订单',
+  },
+]);
+
+const testGridItems = computed<ActionGridItem[]>(() => [
+  {
+    key: 'imageTest',
+    title: '图片功能测试',
+    summary: '可用',
+    statusTone: 'info',
+  },
+  {
+    key: 'test2',
+    title: '测试入口二',
+    summary: '待接入',
+    disabled: true,
+    statusTone: 'pending',
+  },
+  {
+    key: 'test3',
+    title: '测试入口三',
+    summary: '待接入',
+    disabled: true,
+    statusTone: 'pending',
+  },
+  {
+    key: 'test4',
+    title: '测试入口四',
+    summary: '待接入',
+    disabled: true,
+    statusTone: 'pending',
+  },
+]);
 
 watch(
   user,
@@ -106,14 +223,9 @@ watch(
 );
 
 const fetchWallet = async (): Promise<void> => {
-  if (user.value?.auth_role === 'guest') {
-    return;
-  }
+  if (user.value?.auth_role === 'guest') return;
   const [error, response] = await orderApi.getWallet();
-  if (error) {
-    showToast('获取钱包信息失败', 'warning');
-    return;
-  }
+  if (error) return;
   wallet.value = response.data;
 };
 
@@ -126,6 +238,10 @@ const fetchLatestAppeal = async (): Promise<void> => {
   }
 };
 
+const toggleEdit = (): void => {
+  showEdit.value = !showEdit.value;
+};
+
 const handleChooseAvatar = (event: { detail?: { avatarUrl?: string } }): void => {
   selectedAvatarPath.value = event.detail?.avatarUrl ?? '';
   avatarPreview.value = selectedAvatarPath.value || user.value?.avatar || '';
@@ -136,48 +252,63 @@ const shouldUploadImagePath = (value: string): boolean =>
 
 const handleSave = async (): Promise<void> => {
   if (!ensureLoggedIn()) return;
-  const updatePayload: { nickname: string; avatar_image_id?: ImageId; contact: string } = {
-    nickname: nickname.value,
-    contact: contact.value,
-  };
-  if (shouldUploadImagePath(selectedAvatarPath.value)) {
-    const avatarResponse = await imageApi.uploadImage(selectedAvatarPath.value);
-    updatePayload.avatar_image_id = avatarResponse.data.image_id;
+  isSaving.value = true;
+  try {
+    const updatePayload: { nickname: string; avatar_image_id?: ImageId; contact: string } = {
+      nickname: nickname.value,
+      contact: contact.value,
+    };
+    if (shouldUploadImagePath(selectedAvatarPath.value)) {
+      const avatarResponse = await imageApi.uploadImage(selectedAvatarPath.value);
+      updatePayload.avatar_image_id = avatarResponse.data.image_id;
+    }
+    const response = await authApi.updateProfile(updatePayload);
+    setUserSession({
+      user: {
+        ...response.data,
+        avatar: response.data.avatar || selectedAvatarPath.value || user.value?.avatar || '',
+      },
+      token: store.token,
+    });
+    selectedAvatarPath.value = '';
+    showToast('资料已更新');
+    showEdit.value = false;
+  } catch {
+    showToast('保存失败', 'warning');
+  } finally {
+    isSaving.value = false;
   }
-  const response = await authApi.updateProfile(updatePayload);
-  setUserSession({
-    user: {
-      ...response.data,
-      avatar: response.data.avatar || selectedAvatarPath.value || user.value?.avatar || '',
-    },
-    token: store.token,
-  });
-  selectedAvatarPath.value = '';
-  showToast('资料已更新');
 };
 
-const goToWallet = (): void => {
-  navigate('/pages/wallet/index');
-};
-
-const goToEmailVerify = (): void => {
-  navigate(`/pages/auth/email-verify?redirect=${encodeURIComponent('/pages/profile/index')}`);
-};
-
-const goToAppealEntry = (): void => {
-  if (latestAppeal.value) {
-    navigate(
-      `/pages/appeals/detail?appeal_id=${encodeURIComponent(
-        String(latestAppeal.value.appeal_id),
-      )}&redirect=${encodeURIComponent('/pages/profile/index')}`,
-    );
-    return;
+const handleGridSelect = (item: ActionGridItem): void => {
+  switch (item.key) {
+    case 'certification': {
+      if (user.value?.auth_role === 'user') {
+        showToast('已完成认证');
+        return;
+      }
+      if (latestAppeal.value) {
+        navigate(`/pages/appeals/detail?appeal_id=${encodeURIComponent(String(latestAppeal.value.appeal_id))}&redirect=${encodeURIComponent('/pages/profile/index')}`);
+        return;
+      }
+      navigate(`/pages/auth/email-verify?redirect=${encodeURIComponent('/pages/profile/index')}`);
+      return;
+    }
+    case 'wallet':
+      navigate('/pages/wallet/index');
+      return;
+    case 'myItems':
+      navigate('/pages/seller/items');
+      return;
+    case 'myOrders':
+      navigate('/pages/orders/list', { mode: 'tab' });
+      return;
+    case 'imageTest':
+      navigate('/pages/dev/image-upload-test');
+      return;
+    default:
+      return;
   }
-  navigate(`/pages/appeals/create?redirect=${encodeURIComponent('/pages/profile/index')}`);
-};
-
-const goToImageUploadTest = (): void => {
-  navigate('/pages/dev/image-upload-test');
 };
 
 const handleLogout = async (): Promise<void> => {
@@ -185,12 +316,13 @@ const handleLogout = async (): Promise<void> => {
   const token = store.token;
   clearUserSession();
   wallet.value = null;
+  showLogoutSheet.value = false;
   showToast('已退出登录');
   navigate('/pages/index/index', { mode: 'tab' });
   try {
     await authApi.logout(token);
   } catch {
-    // 本地退出已完成，后端撤销失败不阻塞用户继续以游客身份浏览。
+    // 本地退出已完成
   }
 };
 
@@ -202,27 +334,99 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.avatar-picker {
+/* 用户身份区 */
+.profile-identity {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 144rpx;
-  height: 144rpx;
-  padding: 0;
-  margin-bottom: 20rpx;
-  overflow: hidden;
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 12rpx;
+  justify-content: space-between;
+  gap: 20rpx;
 }
 
-.avatar-picker__image {
+.profile-identity__main {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-identity__avatar-btn {
+  width: 116rpx;
+  height: 116rpx;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 8rpx;
+  overflow: hidden;
+  background: #f3f1e8;
+  flex-shrink: 0;
+}
+
+.profile-identity__avatar-btn::after {
+  border: none;
+}
+
+.profile-identity__avatar {
   width: 100%;
   height: 100%;
 }
 
-.logout-button {
-  color: #dc2626;
-  border-color: #fecaca;
+.profile-identity__avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  background: #e5e0d6;
+}
+
+.profile-identity__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.profile-identity__name {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-identity__status {
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.profile-identity__status--verified {
+  color: #00873c;
+}
+
+.profile-identity__status--guest {
+  color: #a2622a;
+}
+
+.profile-identity__status--pending {
+  color: #a2622a;
+}
+
+.profile-identity__status--rejected {
+  color: #b3261e;
+}
+
+.profile-identity__contact {
+  font-size: 24rpx;
+  color: #736b61;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 资料编辑区 */
+.profile-edit__avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
 }
 </style>

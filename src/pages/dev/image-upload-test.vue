@@ -1,83 +1,94 @@
 <template>
-  <app-shell title="图片上传测试" subtitle="验证 COS 直传、压缩与展示">
-    <view class="card">
-      <text class="section-title">当前方案</text>
-      <text class="hint">COS PostObject 直传 + 后端签名 + 后端确认入库</text>
-      <view class="strategy-grid">
-        <view class="strategy-item">
-          <text class="strategy-item__label">直传阈值</text>
-          <text class="strategy-item__value">{{ formatBytes(strategy.directUploadMaxBytes) }}</text>
+  <page-shell title="图片功能测试" subtitle="验证 COS 直传、压缩与展示">
+    <!-- 诊断提示 -->
+    <view class="test-notice">
+      <text class="test-notice__text">仅开发测试使用，诊断图片上传流程的各个环节。</text>
+    </view>
+
+    <!-- 上传策略 -->
+    <view class="paper-panel">
+      <text class="paper-section-title">上传策略</text>
+      <view class="strategy-table">
+        <view class="strategy-table__row">
+          <text class="strategy-table__label">直传阈值</text>
+          <text class="strategy-table__value">{{ formatBytes(strategy.directUploadMaxBytes) }}</text>
         </view>
-        <view class="strategy-item">
-          <text class="strategy-item__label">压缩候选上限</text>
-          <text class="strategy-item__value">{{
-            formatBytes(strategy.compressInputMaxBytes)
-          }}</text>
+        <view class="strategy-table__row">
+          <text class="strategy-table__label">压缩候选上限</text>
+          <text class="strategy-table__value">{{ formatBytes(strategy.compressInputMaxBytes) }}</text>
         </view>
-        <view class="strategy-item">
-          <text class="strategy-item__label">后端最终上限</text>
-          <text class="strategy-item__value">{{ formatBytes(strategy.backendMaxBytes) }}</text>
+        <view class="strategy-table__row">
+          <text class="strategy-table__label">后端最终上限</text>
+          <text class="strategy-table__value">{{ formatBytes(strategy.backendMaxBytes) }}</text>
         </view>
-        <view class="strategy-item">
-          <text class="strategy-item__label">压缩质量</text>
-          <text class="strategy-item__value">{{ strategy.compressQualities.join(' / ') }}</text>
+        <view class="strategy-table__row">
+          <text class="strategy-table__label">压缩质量</text>
+          <text class="strategy-table__value">{{ strategy.compressQualities.join(' / ') }}</text>
         </view>
       </view>
     </view>
 
-    <view class="card">
-      <text class="section-title">选择图片</text>
-      <text class="hint">
-        测试图片已放在 src/static/upload-test/。在 H5 或模拟器中可从本地文件系统选择这些图片。
-      </text>
-      <view class="action-row">
+    <!-- 选择图片 -->
+    <view class="paper-panel">
+      <text class="paper-section-title">选择图片</text>
+      <view class="test-actions">
         <button
-          class="button button--primary"
+          class="paper-btn paper-btn--primary"
+          style="flex:1"
           :disabled="isUploading"
           @click="handleChoose('album')"
         >
           相册选择并上传
         </button>
-        <button class="button" :disabled="isUploading" @click="handleChoose('camera')">
+        <button
+          class="paper-btn"
+          style="flex:1"
+          :disabled="isUploading"
+          @click="handleChoose('camera')"
+        >
           拍照上传
         </button>
       </view>
     </view>
 
-    <view class="card">
-      <text class="section-title">上传状态</text>
-      <text class="status" :class="`status--${status}`">{{ statusText }}</text>
-      <text v-if="errorMessage" class="error-text">{{ errorMessage }}</text>
-      <view v-if="diagnostics" class="meta-list">
-        <text>本地路径：{{ diagnostics.originalPath }}</text>
-        <text>上传路径：{{ diagnostics.preparedPath }}</text>
-        <text>原始大小：{{ formatBytes(diagnostics.originalSize) }}</text>
-        <text>上传大小：{{ formatBytes(diagnostics.preparedSize) }}</text>
-        <text>是否压缩：{{ diagnostics.wasCompressed ? '是' : '否' }}</text>
-        <text>MIME：{{ diagnostics.mime }}</text>
+    <!-- 上传状态 -->
+    <view class="paper-panel">
+      <text class="paper-section-title">上传状态</text>
+      <text class="test-status" :class="`test-status--${status}`">{{ statusText }}</text>
+      <text v-if="errorMessage" class="paper-error" style="display:block;margin-top:8rpx;">
+        {{ errorMessage }}
+      </text>
+      <view v-if="diagnostics" class="test-diagnostics">
+        <text class="test-diagnostics__item">本地路径：{{ diagnostics.originalPath }}</text>
+        <text class="test-diagnostics__item">上传路径：{{ diagnostics.preparedPath }}</text>
+        <text class="test-diagnostics__item">原始大小：{{ formatBytes(diagnostics.originalSize) }}</text>
+        <text class="test-diagnostics__item">上传大小：{{ formatBytes(diagnostics.preparedSize) }}</text>
+        <text class="test-diagnostics__item">是否压缩：{{ diagnostics.wasCompressed ? '是' : '否' }}</text>
+        <text class="test-diagnostics__item">MIME：{{ diagnostics.mime }}</text>
       </view>
     </view>
 
-    <view v-if="uploaded" class="card">
-      <text class="section-title">上传结果</text>
-      <image class="preview-image" :src="uploaded.url" mode="widthFix" />
-      <view class="meta-list">
-        <text>image_id：{{ uploaded.image_id }}</text>
-        <text>mime：{{ uploaded.mime }}</text>
-        <text>size：{{ formatBytes(uploaded.size) }}</text>
-        <text>url：{{ uploaded.url }}</text>
+    <!-- 上传结果 -->
+    <view v-if="uploaded" class="paper-panel">
+      <text class="paper-section-title">上传结果</text>
+      <image class="test-preview" :src="uploaded.url" mode="widthFix" />
+      <view class="test-diagnostics" style="margin-top:16rpx;">
+        <text class="test-diagnostics__item">image_id：{{ uploaded.image_id }}</text>
+        <text class="test-diagnostics__item">mime：{{ uploaded.mime }}</text>
+        <text class="test-diagnostics__item">size：{{ formatBytes(uploaded.size) }}</text>
+        <text class="test-diagnostics__item test-diagnostics__item--url">url：{{ uploaded.url }}</text>
       </view>
-      <view class="action-row">
-        <button class="button" @click="copyUrl">复制 URL</button>
-        <button class="button" @click="previewUploaded">打开图片</button>
+      <view class="test-actions" style="margin-top:20rpx;">
+        <button class="paper-btn paper-btn--sm" style="flex:1" @click="copyUrl">复制 URL</button>
+        <button class="paper-btn paper-btn--sm" style="flex:1" @click="previewUploaded">打开图片</button>
       </view>
     </view>
-  </app-shell>
+  </page-shell>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import AppShell from '@/components/app-shell.vue';
+import PageShell from '@/components/user/page-shell.vue';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { chooseImages, type ImageSource } from '@/services/media';
 import {
@@ -108,9 +119,7 @@ const statusText = computed(() => {
 const handleChoose = async (source: ImageSource): Promise<void> => {
   if (!ensureVerifiedUser()) return;
   const [error, images] = await chooseImages(source, 1);
-  if (error || images.length === 0) {
-    return;
-  }
+  if (error || images.length === 0) return;
 
   status.value = 'processing';
   errorMessage.value = '';
@@ -144,95 +153,107 @@ onMounted(() => {
 });
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)}KB`;
-  }
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
   return `${(bytes / 1024 / 1024).toFixed(2)}MB`;
 }
 </script>
 
 <style scoped>
-.strategy-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16rpx;
-  margin-top: 20rpx;
+.test-notice {
+  background: #f6ebdd;
+  border: 1rpx solid #e5d5c0;
+  border-radius: 6rpx;
+  padding: 16rpx 24rpx;
+  margin-bottom: 24rpx;
 }
 
-.strategy-item {
+.test-notice__text {
+  font-size: 24rpx;
+  color: #a2622a;
+  line-height: 1.6;
+}
+
+.strategy-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.strategy-table__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #e5e0d6;
+}
+
+.strategy-table__row:last-child {
+  border-bottom: none;
+}
+
+.strategy-table__label {
+  font-size: 26rpx;
+  color: #736b61;
+}
+
+.strategy-table__value {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+}
+
+.test-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.test-status {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.test-status--idle {
+  color: #736b61;
+}
+
+.test-status--processing {
+  color: #0f4c81;
+}
+
+.test-status--success {
+  color: #00873c;
+}
+
+.test-status--failed {
+  color: #b3261e;
+}
+
+.test-diagnostics {
   display: flex;
   flex-direction: column;
   gap: 8rpx;
-  padding: 18rpx;
-  background: #f8fafc;
-  border: 1rpx solid #e2e8f0;
-  border-radius: 8rpx;
-}
-
-.strategy-item__label {
-  font-size: 24rpx;
-  color: #64748b;
-}
-
-.strategy-item__value {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.action-row {
-  display: flex;
-  gap: 16rpx;
-  margin-top: 20rpx;
-}
-
-.action-row .button {
-  flex: 1;
-}
-
-.status {
-  display: block;
   margin-top: 16rpx;
-  font-size: 30rpx;
-  font-weight: 700;
+  padding: 16rpx 20rpx;
+  background: #f3f1e8;
+  border-radius: 6rpx;
 }
 
-.status--idle {
-  color: #64748b;
+.test-diagnostics__item {
+  font-size: 22rpx;
+  color: #3b352e;
+  font-family: 'Courier New', monospace;
+  word-break: break-all;
+  line-height: 1.6;
 }
 
-.status--processing {
-  color: #0369a1;
+.test-diagnostics__item--url {
+  word-break: break-all;
 }
 
-.status--success {
-  color: #047857;
-}
-
-.status--failed {
-  color: #dc2626;
-}
-
-.error-text {
-  display: block;
-  margin-top: 12rpx;
-  color: #dc2626;
-}
-
-.meta-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-  margin-top: 18rpx;
-  overflow-wrap: anywhere;
-  font-size: 24rpx;
-  color: #475569;
-}
-
-.preview-image {
+.test-preview {
   width: 100%;
-  margin-top: 18rpx;
-  border: 1rpx solid #e2e8f0;
-  border-radius: 8rpx;
+  margin-top: 16rpx;
+  border: 1rpx solid #e5e0d6;
+  border-radius: 6rpx;
 }
 </style>

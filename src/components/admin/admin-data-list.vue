@@ -19,12 +19,7 @@
     <view v-else>
       <slot name="items" :items="items" />
       <view v-if="hasMore" class="admin-data-list__more">
-        <button
-          class="button"
-          size="mini"
-          :disabled="loadingMore"
-          @click="$emit('load-more')"
-        >
+        <button class="button" size="mini" :disabled="loadingMore" @click="$emit('load-more')">
           {{ loadingMore ? '加载中...' : '加载更多' }}
         </button>
       </view>

@@ -10,7 +10,11 @@
     <view class="page-shell__body">
       <slot />
     </view>
-    <view v-if="$slots['action-bar']" class="page-shell__action" :class="{ 'page-shell__action--tab': isTabPage }">
+    <view
+      v-if="$slots['action-bar']"
+      class="page-shell__action"
+      :class="{ 'page-shell__action--tab': isTabPage }"
+    >
       <slot name="action-bar" />
     </view>
   </view>

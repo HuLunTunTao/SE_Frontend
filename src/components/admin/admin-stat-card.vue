@@ -28,7 +28,10 @@ defineProps<{
   font-size: 22px;
   font-weight: 700;
   color: #1c1c1c;
-  font-family: Songti SC, STSong, serif;
+  font-family:
+    Songti SC,
+    STSong,
+    serif;
 }
 
 .admin-stat-card__label {

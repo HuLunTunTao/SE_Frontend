@@ -4,7 +4,10 @@
       <text class="admin-confirm-sheet__title">{{ title }}</text>
       <text v-if="message" class="admin-confirm-sheet__message">{{ message }}</text>
       <view class="admin-confirm-sheet__actions">
-        <button class="admin-confirm-sheet__btn admin-confirm-sheet__btn--cancel" @click="handleCancel">
+        <button
+          class="admin-confirm-sheet__btn admin-confirm-sheet__btn--cancel"
+          @click="handleCancel"
+        >
           {{ cancelLabel }}
         </button>
         <button

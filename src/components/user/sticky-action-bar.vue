@@ -57,7 +57,7 @@ const handlePrimary = (): void => {
 }
 
 .sticky-action-bar--tab {
-  padding-bottom: 128rpx;
+  padding-bottom: calc(172rpx + env(safe-area-inset-bottom));
 }
 
 .sticky-action-bar__inner {

@@ -1,5 +1,5 @@
 <template>
-  <page-shell title="发布商品" subtitle="补充图片、价格、交易方式与位置信息">
+  <page-shell title="发布商品" subtitle="补充图片、价格、交易方式与位置信息" is-tab-page>
     <!-- 1. 基本信息 -->
     <view class="paper-panel">
       <text class="paper-section-title">基本信息</text>
@@ -174,6 +174,7 @@
 
     <!-- 底部固定操作 -->
     <sticky-action-bar
+      is-tab-page
       :primary-label="form.item_id ? '保存修改' : '发布商品'"
       :primary-disabled="isSubmitting"
       @primary="handleSubmit"

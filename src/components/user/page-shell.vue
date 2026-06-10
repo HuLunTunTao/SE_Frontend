@@ -10,7 +10,7 @@
     <view class="page-shell__body">
       <slot />
     </view>
-    <view v-if="$slots['action-bar']" class="page-shell__action">
+    <view v-if="$slots['action-bar']" class="page-shell__action" :class="{ 'page-shell__action--tab': isTabPage }">
       <slot name="action-bar" />
     </view>
   </view>
@@ -33,7 +33,7 @@ defineProps<{
 }
 
 .page-shell--tab {
-  padding-bottom: 200rpx;
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
 }
 
 .page-shell__header {
@@ -81,5 +81,9 @@ defineProps<{
   padding-bottom: 16rpx;
   background: #fdfbf6;
   border-top: 2rpx solid #e5e0d6;
+}
+
+.page-shell__action--tab {
+  padding-bottom: calc(172rpx + env(safe-area-inset-bottom));
 }
 </style>

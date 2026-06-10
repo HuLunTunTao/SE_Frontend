@@ -154,7 +154,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { categoryOptions, itemStatusLabelMap } from '@/constants/options';
 import { itemApi } from '@/services/api';
 import { navigate } from '@/services/router';
-import { useAppStore } from '@/store/app';
+import { showToast, useAppStore } from '@/store/app';
 import type { ItemSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
@@ -230,14 +230,22 @@ const rightColumnItems = computed(() => feedItems.value.filter((_, index) => ind
 
 const fetchBaseItems = async (): Promise<void> => {
   loading.value = true;
-  store.itemFilter.keyword = '';
-  store.itemFilter.category = '';
-  const response = await itemApi.getItems(store.itemFilter);
-  baseItems.value = response.data.list;
-  feedItems.value = [];
-  currentPage.value = 0;
-  appendNextScreen();
-  loading.value = false;
+  try {
+    store.itemFilter.keyword = '';
+    store.itemFilter.category = '';
+    const response = await itemApi.getItems(store.itemFilter);
+    baseItems.value = response.data.list;
+    feedItems.value = [];
+    currentPage.value = 0;
+    appendNextScreen();
+  } catch {
+    baseItems.value = [];
+    feedItems.value = [];
+    currentPage.value = 0;
+    showToast('商品加载失败，请稍后重试', 'warning');
+  } finally {
+    loading.value = false;
+  }
 };
 
 const appendNextScreen = (): void => {

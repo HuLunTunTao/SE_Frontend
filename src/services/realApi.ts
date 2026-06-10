@@ -1,5 +1,5 @@
 import { request } from '@/services/request';
-import { useAppStore } from '@/store/app';
+import { isUserSessionExpired, useAppStore } from '@/store/app';
 import type { ApiResponse } from '@/types/api';
 import type {
   AdminAppealDetail,
@@ -772,6 +772,8 @@ export const itemApi = {
         sort: filter.sortBy === 'latest' ? 'newest' : filter.sortBy,
       })}`,
       method: 'GET',
+      token: null,
+      authScope: 'none',
     });
     return {
       ...response,
@@ -780,17 +782,21 @@ export const itemApi = {
   },
   async getItemDetail(itemId: ItemId): Promise<ApiResponse<ItemDetail>> {
     const numericItemId = Number(itemId);
-    if (Number.isFinite(numericItemId)) {
+    const store = useAppStore();
+    if (Number.isFinite(numericItemId) && store.token && !isUserSessionExpired()) {
       try {
         const sellerResponse = await request<MyItemDetailResponse>({
           url: `/user/my/items/${String(numericItemId)}`,
           method: 'GET',
+          authScope: 'none',
         });
         return { ...sellerResponse, data: toItemDetailFromSeller(sellerResponse.data) };
       } catch {
         const buyerResponse = await request<BuyerItemDetailResponse>({
           url: `/user/items/${String(numericItemId)}`,
           method: 'GET',
+          token: null,
+          authScope: 'none',
         });
         return { ...buyerResponse, data: toItemDetailFromBuyer(buyerResponse.data) };
       }
@@ -798,6 +804,8 @@ export const itemApi = {
     const response = await request<BuyerItemDetailResponse>({
       url: `/user/items/${String(itemId)}`,
       method: 'GET',
+      token: null,
+      authScope: 'none',
     });
     return { ...response, data: toItemDetailFromBuyer(response.data) };
   },

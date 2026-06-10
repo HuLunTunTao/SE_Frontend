@@ -186,7 +186,7 @@ const handleLogout = async (): Promise<void> => {
   clearUserSession();
   wallet.value = null;
   showToast('已退出登录');
-  void uni.switchTab({ url: '/pages/index/index' });
+  navigate('/pages/index/index', { mode: 'tab' });
   try {
     await authApi.logout(token);
   } catch {

@@ -6,6 +6,7 @@ import {
   showToast,
   useAppStore,
 } from '@/store/app';
+import { setCustomTabBarSelectedByPath } from '@/utils/tabBar';
 
 export type AccessLevel = 'public' | 'logged_in' | 'verified' | 'admin';
 export type NavigationMode = 'push' | 'replace' | 'relaunch' | 'tab';
@@ -239,9 +240,19 @@ const navigationInterceptor = {
   },
 };
 
+const switchTabInterceptor = {
+  invoke(args: { url?: string }) {
+    const allowed = navigationInterceptor.invoke(args);
+    if (allowed && args.url) {
+      setCustomTabBarSelectedByPath(args.url);
+    }
+    return allowed;
+  },
+};
+
 export const installNavigationGuards = (): void => {
   uni.addInterceptor('navigateTo', navigationInterceptor);
   uni.addInterceptor('redirectTo', navigationInterceptor);
   uni.addInterceptor('reLaunch', navigationInterceptor);
-  uni.addInterceptor('switchTab', navigationInterceptor);
+  uni.addInterceptor('switchTab', switchTabInterceptor);
 };

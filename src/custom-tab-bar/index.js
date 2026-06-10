@@ -1,8 +1,27 @@
-/* global Component, wx */
+/* global Component, getApp, wx */
+
+const getTabBarState = () => {
+  const app = getApp();
+  app.globalData = app.globalData || {};
+  app.globalData.customTabBarState = app.globalData.customTabBarState || {
+    selected: 0,
+    hidden: false,
+    instances: [],
+  };
+  return app.globalData.customTabBarState;
+};
+
+const syncTabBarInstances = (data) => {
+  const state = getTabBarState();
+  Object.assign(state, data);
+  state.instances.forEach((instance) => {
+    instance.setData(data);
+  });
+};
 
 Component({
   data: {
-    selected: -1,
+    selected: 0,
     hidden: false,
     list: [
       { key: 'home', pagePath: '/pages/index/index', text: '首页' },
@@ -12,10 +31,29 @@ Component({
       { key: 'profile', pagePath: '/pages/profile/index', text: '我的' },
     ],
   },
+  lifetimes: {
+    attached() {
+      const state = getTabBarState();
+      if (!state.instances.includes(this)) {
+        state.instances.push(this);
+      }
+      this.setData({ selected: state.selected, hidden: state.hidden });
+    },
+    detached() {
+      const state = getTabBarState();
+      state.instances = state.instances.filter((instance) => instance !== this);
+    },
+  },
+  pageLifetimes: {
+    show() {
+      const state = getTabBarState();
+      this.setData({ selected: state.selected, hidden: state.hidden });
+    },
+  },
   methods: {
     switchTab(event) {
       const { index, path } = event.currentTarget.dataset;
-      this.setData({ selected: index });
+      syncTabBarInstances({ selected: index, hidden: false });
       wx.switchTab({ url: path });
     },
   },

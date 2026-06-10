@@ -224,7 +224,7 @@ type AdminOrderDetailResponse = {
   status: AdminOrderSummary['status'];
   price: number;
   created_at: number;
-  closed_reason: string | null;
+  end_reason: string | null;
   closed_by_admin_id: number | null;
 };
 
@@ -451,7 +451,7 @@ const toAdminOrderDetail = (order: AdminOrderDetailResponse): AdminOrderDetail =
   }),
   buyer_id: String(order.buyer_id) as UserId,
   seller_id: String(order.seller_id) as UserId,
-  closed_reason: order.closed_reason,
+  end_reason: order.end_reason,
   closed_by_admin_id:
     order.closed_by_admin_id === null ? null : (String(order.closed_by_admin_id) as AdminId),
 });

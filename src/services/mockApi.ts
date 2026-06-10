@@ -734,7 +734,7 @@ export const adminApi = {
       status: target.status,
       price: target.price,
       created_at: target.created_at,
-      closed_reason: null,
+      end_reason: null,
       closed_by_admin_id: null,
     };
     return buildResponse(result);

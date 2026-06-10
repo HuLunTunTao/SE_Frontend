@@ -92,6 +92,24 @@ export type OrderDetail = OrderSummary & {
   item_cover: string;
   item_category: string;
   contact: string;
+  // Spec order fields (optional for backward compatibility)
+  quantity?: number;
+  proposed_price?: number | null;
+  bargain_note?: string | null;
+  handover_method?: string | null;
+  handover_location?: string | null;
+  remark?: string | null;
+  seller_note?: string | null;
+  shipped_at?: number | null;
+  shipping_method?: string | null;
+  shipping_location?: string | null;
+  shipping_note?: string | null;
+  end_reason?: string | null;
+  dispute_reason?: string | null;
+  dispute_description?: string | null;
+  dispute_result?: string | null;
+  paid_at?: number | null;
+  refunded_at?: number | null;
 };
 
 export type AdminProfile = {
@@ -315,7 +333,7 @@ export type AdminItemDetail = AdminItemSummary & {
 export type AdminOrderDetail = AdminOrderSummary & {
   buyer_id: UserId;
   seller_id: UserId;
-  closed_reason: string | null;
+  end_reason: string | null;
   closed_by_admin_id: AdminId | null;
 };
 

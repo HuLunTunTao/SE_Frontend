@@ -1,11 +1,7 @@
 <template>
   <page-shell :title="pageTitle" subtitle="订单主链路与状态流转" is-tab-page>
     <!-- 角色切换 -->
-    <segmented-control
-      v-model="role"
-      :options="roleOptions"
-      @update:model-value="switchRole"
-    />
+    <segmented-control v-model="role" :options="roleOptions" @update:model-value="switchRole" />
 
     <!-- 状态筛选 -->
     <status-filter
@@ -30,7 +26,7 @@
         @click="goToDetail(order.order_id)"
       >
         <view class="order-card__main">
-          <view class="order-card__body" style="flex:1">
+          <view class="order-card__body" style="flex: 1">
             <text class="order-card__name">{{ order.item_name }}</text>
             <view class="order-card__meta">
               <text class="order-card__role">

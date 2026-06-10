@@ -3,7 +3,7 @@
     <!-- 加载失败 -->
     <view v-if="loadError" class="paper-panel">
       <empty-state title="加载失败" description="无法获取订单信息">
-        <button class="paper-btn" style="margin-top:24rpx;" @click="goBack">返回订单列表</button>
+        <button class="paper-btn" style="margin-top: 24rpx" @click="goBack">返回订单列表</button>
       </empty-state>
     </view>
 
@@ -11,7 +11,9 @@
     <view v-if="order" class="order-status-board" :class="`order-status-board--${statusBoardTone}`">
       <view class="order-status-board__header">
         <text class="order-status-board__status">{{ orderStatusLabelMap[order.status] }}</text>
-        <text class="order-status-board__role">{{ role === 'buyer' ? '我是买家' : '我是卖家' }}</text>
+        <text class="order-status-board__role">{{
+          role === 'buyer' ? '我是买家' : '我是卖家'
+        }}</text>
       </view>
       <text class="order-status-board__next">{{ nextStepText }}</text>
     </view>
@@ -20,13 +22,17 @@
     <view v-if="order && primaryAction" class="paper-panel">
       <button
         class="paper-btn paper-btn--primary"
-        style="width:100%"
+        style="width: 100%"
         :disabled="isActing"
         @click="executePrimaryAction"
       >
         {{ primaryAction.label }}
       </button>
-      <text v-if="primaryAction.note" class="paper-hint" style="display:block;margin-top:12rpx;text-align:center;">
+      <text
+        v-if="primaryAction.note"
+        class="paper-hint"
+        style="display: block; margin-top: 12rpx; text-align: center"
+      >
         {{ primaryAction.note }}
       </text>
     </view>
@@ -75,7 +81,7 @@
           :key="action.key"
           class="paper-btn"
           :class="{ 'paper-btn--danger': action.danger }"
-          style="width:100%;margin-bottom:12rpx;"
+          style="width: 100%; margin-bottom: 12rpx"
           :disabled="isActing"
           @click="executeSecondaryAction(action)"
         >

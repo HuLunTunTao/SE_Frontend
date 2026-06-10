@@ -21,11 +21,7 @@
       </view>
 
       <!-- 微信登录 -->
-      <button
-        class="login-btn"
-        :disabled="isSubmitting"
-        @click="handleWechatLogin"
-      >
+      <button class="login-btn" :disabled="isSubmitting" @click="handleWechatLogin">
         {{ isSubmitting ? '微信登录中...' : '微信登录' }}
       </button>
 
@@ -69,12 +65,16 @@
     <!-- 完善资料 -->
     <view v-else class="login-panel">
       <text class="paper-section-title">完善头像和昵称</text>
-      <text class="paper-hint" style="display:block;margin-bottom:24rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 24rpx">
         使用微信提供的头像昵称能力完善账号资料。
       </text>
 
       <view class="profile-avatar-area">
-        <button class="profile-avatar-btn" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
+        <button
+          class="profile-avatar-btn"
+          open-type="chooseAvatar"
+          @chooseavatar="handleChooseAvatar"
+        >
           <image
             v-if="selectedAvatarUrl"
             class="profile-avatar-img"
@@ -92,19 +92,19 @@
         type="nickname"
         placeholder="点击选择或填写微信昵称"
       />
-      <text class="paper-hint" style="display:block;margin-bottom:24rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 24rpx">
         若键盘上方出现微信昵称，点击后会自动填入。
       </text>
 
       <button
         class="paper-btn paper-btn--primary"
-        style="width:100%"
+        style="width: 100%"
         :disabled="isSubmitting"
         @click="handleProfileSubmit"
       >
         {{ isSubmitting ? '保存中...' : '保存并继续' }}
       </button>
-      <text v-if="lastError" class="login-error" style="margin-top:12rpx;">{{ lastError }}</text>
+      <text v-if="lastError" class="login-error" style="margin-top: 12rpx">{{ lastError }}</text>
     </view>
   </view>
 </template>
@@ -218,13 +218,19 @@ const handleDevLogin = async (): Promise<void> => {
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
       pendingLoginMethod.value = 'dev';
-      nicknameInput.value = isUsableNickname(response.data.user.nickname) ? response.data.user.nickname : '';
+      nicknameInput.value = isUsableNickname(response.data.user.nickname)
+        ? response.data.user.nickname
+        : '';
       selectedAvatarUrl.value = response.data.user.avatar;
       step.value = 'profile';
       showToast('开发测试登录成功，请完善资料');
       return;
     }
-    setUserSession({ user: response.data.user, token: response.data.jwt, expiresIn: response.data.expires_in });
+    setUserSession({
+      user: response.data.user,
+      token: response.data.jwt,
+      expiresIn: response.data.expires_in,
+    });
     finishLogin(response.data, 'dev');
   } catch (error) {
     const code = error instanceof Error ? error.message : 'network_error';
@@ -255,18 +261,25 @@ const handleWechatLogin = async (): Promise<void> => {
     if (shouldCompleteProfile(response.data)) {
       pendingSession.value = response.data;
       pendingLoginMethod.value = 'wechat';
-      nicknameInput.value = isUsableNickname(response.data.user.nickname) ? response.data.user.nickname : '';
+      nicknameInput.value = isUsableNickname(response.data.user.nickname)
+        ? response.data.user.nickname
+        : '';
       selectedAvatarUrl.value = response.data.user.avatar;
       step.value = 'profile';
       showToast('微信登录成功，请完善资料');
       return;
     }
-    setUserSession({ user: response.data.user, token: response.data.jwt, expiresIn: response.data.expires_in });
+    setUserSession({
+      user: response.data.user,
+      token: response.data.jwt,
+      expiresIn: response.data.expires_in,
+    });
     finishLogin(response.data);
   } catch (error) {
     const code = error instanceof Error ? error.message : 'network_error';
     if (code === 'forbidden') lastError.value = '账号被封禁或不可用';
-    else if (code === 'unauthorized' || code === 'wechat_exchange_failed') lastError.value = '微信登录失败，请重试';
+    else if (code === 'unauthorized' || code === 'wechat_exchange_failed')
+      lastError.value = '微信登录失败，请重试';
     else if (code === 'network_error') lastError.value = '网络异常，请稍后重试';
     else lastError.value = '微信登录失败，请重试';
     showToast(lastError.value, 'warning');
@@ -285,7 +298,10 @@ const handleProfileSubmit = async (): Promise<void> => {
   }
   isSubmitting.value = true;
   try {
-    const sessionWithProfile = buildSessionWithProfileInput(pendingSession.value, nicknameInput.value);
+    const sessionWithProfile = buildSessionWithProfileInput(
+      pendingSession.value,
+      nicknameInput.value,
+    );
     const finalSession = await syncProfileInput(sessionWithProfile, nicknameInput.value);
     pendingSession.value = null;
     finishLogin(finalSession, pendingLoginMethod.value);

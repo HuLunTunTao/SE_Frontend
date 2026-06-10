@@ -2,13 +2,13 @@
   <page-shell title="邮箱异常申诉" subtitle="提交材料后由管理员人工认证">
     <view class="paper-panel">
       <text class="paper-label">申诉邮箱</text>
-      <text class="paper-hint" style="display:block;margin-bottom:10rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 10rpx">
         请输入与校内身份关联的 @cau.edu.cn 邮箱。
       </text>
       <input v-model="email" class="paper-input" placeholder="请输入 @cau.edu.cn 邮箱" />
 
       <text class="paper-label">原因说明</text>
-      <text class="paper-hint" style="display:block;margin-bottom:10rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 10rpx">
         请说明邮箱无法自动验证的原因，10-1000 字。
       </text>
       <textarea
@@ -17,7 +17,7 @@
         maxlength="1000"
         placeholder="请说明邮箱无法自动验证的原因..."
       />
-      <text class="paper-hint" style="text-align:right;margin-top:-10rpx;margin-bottom:20rpx;">
+      <text class="paper-hint" style="text-align: right; margin-top: -10rpx; margin-bottom: 20rpx">
         {{ description.length }}/1000
       </text>
 
@@ -30,7 +30,7 @@
       </view>
 
       <text class="paper-label">证明材料</text>
-      <text class="paper-hint" style="display:block;margin-bottom:12rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 12rpx">
         至少 1 张，最多 5 张。可上传学生证、校园系统截图等。
       </text>
 
@@ -41,16 +41,12 @@
             <text class="evidence-grid__delete-icon">×</text>
           </view>
         </view>
-        <button
-          v-if="imagePaths.length < 5"
-          class="evidence-grid__add"
-          @click="chooseImages"
-        >
+        <button v-if="imagePaths.length < 5" class="evidence-grid__add" @click="chooseImages">
           <text class="evidence-grid__add-icon">+</text>
           <text class="evidence-grid__add-text">添加图片</text>
         </button>
       </view>
-      <text v-if="imageError" class="paper-error" style="display:block;margin-top:8rpx;">
+      <text v-if="imageError" class="paper-error" style="display: block; margin-top: 8rpx">
         {{ imageError }}
       </text>
     </view>

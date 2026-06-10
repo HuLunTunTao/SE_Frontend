@@ -29,15 +29,14 @@
         @click="goToDetail(item.item_id)"
       >
         <view class="item-row__main">
-          <image
-            class="item-row__cover"
-            :src="item.cover"
-            mode="aspectFill"
-          />
+          <image class="item-row__cover" :src="item.cover" mode="aspectFill" />
           <view class="item-row__body">
             <text class="item-row__name">{{ item.name }}</text>
             <view class="item-row__meta">
-              <status-tag :label="itemStatusLabelMap[item.status]" :tone="itemStatusTone(item.status)" />
+              <status-tag
+                :label="itemStatusLabelMap[item.status]"
+                :tone="itemStatusTone(item.status)"
+              />
               <text class="item-row__review">{{ reviewStatusLabelMap[item.review_status] }}</text>
             </view>
             <text class="item-row__price">{{ formatPrice(item.price) }}</text>
@@ -133,7 +132,9 @@ const emptyDescription = computed(() => {
   return '尝试切换其他筛选条件。';
 });
 
-const offShelfMessage = computed(() => `确认下架「${pendingOffShelfName.value}」？下架后仍可重新上架。`);
+const offShelfMessage = computed(
+  () => `确认下架「${pendingOffShelfName.value}」？下架后仍可重新上架。`,
+);
 
 const itemStatusTone = (status: ItemStatus) => {
   if (status === 'on_sale') return 'success';

@@ -11,11 +11,15 @@
       <view class="strategy-table">
         <view class="strategy-table__row">
           <text class="strategy-table__label">直传阈值</text>
-          <text class="strategy-table__value">{{ formatBytes(strategy.directUploadMaxBytes) }}</text>
+          <text class="strategy-table__value">{{
+            formatBytes(strategy.directUploadMaxBytes)
+          }}</text>
         </view>
         <view class="strategy-table__row">
           <text class="strategy-table__label">压缩候选上限</text>
-          <text class="strategy-table__value">{{ formatBytes(strategy.compressInputMaxBytes) }}</text>
+          <text class="strategy-table__value">{{
+            formatBytes(strategy.compressInputMaxBytes)
+          }}</text>
         </view>
         <view class="strategy-table__row">
           <text class="strategy-table__label">后端最终上限</text>
@@ -34,7 +38,7 @@
       <view class="test-actions">
         <button
           class="paper-btn paper-btn--primary"
-          style="flex:1"
+          style="flex: 1"
           :disabled="isUploading"
           @click="handleChoose('album')"
         >
@@ -42,7 +46,7 @@
         </button>
         <button
           class="paper-btn"
-          style="flex:1"
+          style="flex: 1"
           :disabled="isUploading"
           @click="handleChoose('camera')"
         >
@@ -55,15 +59,21 @@
     <view class="paper-panel">
       <text class="paper-section-title">上传状态</text>
       <text class="test-status" :class="`test-status--${status}`">{{ statusText }}</text>
-      <text v-if="errorMessage" class="paper-error" style="display:block;margin-top:8rpx;">
+      <text v-if="errorMessage" class="paper-error" style="display: block; margin-top: 8rpx">
         {{ errorMessage }}
       </text>
       <view v-if="diagnostics" class="test-diagnostics">
         <text class="test-diagnostics__item">本地路径：{{ diagnostics.originalPath }}</text>
         <text class="test-diagnostics__item">上传路径：{{ diagnostics.preparedPath }}</text>
-        <text class="test-diagnostics__item">原始大小：{{ formatBytes(diagnostics.originalSize) }}</text>
-        <text class="test-diagnostics__item">上传大小：{{ formatBytes(diagnostics.preparedSize) }}</text>
-        <text class="test-diagnostics__item">是否压缩：{{ diagnostics.wasCompressed ? '是' : '否' }}</text>
+        <text class="test-diagnostics__item"
+          >原始大小：{{ formatBytes(diagnostics.originalSize) }}</text
+        >
+        <text class="test-diagnostics__item"
+          >上传大小：{{ formatBytes(diagnostics.preparedSize) }}</text
+        >
+        <text class="test-diagnostics__item"
+          >是否压缩：{{ diagnostics.wasCompressed ? '是' : '否' }}</text
+        >
         <text class="test-diagnostics__item">MIME：{{ diagnostics.mime }}</text>
       </view>
     </view>
@@ -72,15 +82,19 @@
     <view v-if="uploaded" class="paper-panel">
       <text class="paper-section-title">上传结果</text>
       <image class="test-preview" :src="uploaded.url" mode="widthFix" />
-      <view class="test-diagnostics" style="margin-top:16rpx;">
+      <view class="test-diagnostics" style="margin-top: 16rpx">
         <text class="test-diagnostics__item">image_id：{{ uploaded.image_id }}</text>
         <text class="test-diagnostics__item">mime：{{ uploaded.mime }}</text>
         <text class="test-diagnostics__item">size：{{ formatBytes(uploaded.size) }}</text>
-        <text class="test-diagnostics__item test-diagnostics__item--url">url：{{ uploaded.url }}</text>
+        <text class="test-diagnostics__item test-diagnostics__item--url"
+          >url：{{ uploaded.url }}</text
+        >
       </view>
-      <view class="test-actions" style="margin-top:20rpx;">
-        <button class="paper-btn paper-btn--sm" style="flex:1" @click="copyUrl">复制 URL</button>
-        <button class="paper-btn paper-btn--sm" style="flex:1" @click="previewUploaded">打开图片</button>
+      <view class="test-actions" style="margin-top: 20rpx">
+        <button class="paper-btn paper-btn--sm" style="flex: 1" @click="copyUrl">复制 URL</button>
+        <button class="paper-btn paper-btn--sm" style="flex: 1" @click="previewUploaded">
+          打开图片
+        </button>
       </view>
     </view>
   </page-shell>

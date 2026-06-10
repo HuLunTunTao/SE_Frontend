@@ -31,7 +31,11 @@
     <view v-if="showEdit" class="paper-panel">
       <text class="paper-section-title">修改资料</text>
       <view class="profile-edit__avatar-row">
-        <button class="paper-btn paper-btn--sm" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
+        <button
+          class="paper-btn paper-btn--sm"
+          open-type="chooseAvatar"
+          @chooseavatar="handleChooseAvatar"
+        >
           更换头像
         </button>
         <text v-if="avatarPreview" class="paper-hint">已选择头像</text>
@@ -42,7 +46,7 @@
       <input v-model="contact" class="paper-input" placeholder="请输入联系方式" />
       <button
         class="paper-btn paper-btn--primary"
-        style="width:100%"
+        style="width: 100%"
         :disabled="!profileChanged || isSaving"
         @click="handleSave"
       >
@@ -59,7 +63,7 @@
     <!-- 测试功能表格（仅开发环境） -->
     <view v-if="APP_CONFIG.showDevTools" class="paper-panel">
       <text class="paper-section-title">测试功能</text>
-      <text class="paper-hint" style="display:block;margin-bottom:16rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 16rpx">
         仅开发环境可见，用于功能验证。
       </text>
       <action-grid :items="testGridItems" @select="handleGridSelect" />
@@ -68,7 +72,11 @@
     <!-- 账号与危险操作区 -->
     <view class="paper-panel">
       <text class="paper-section-title">账号</text>
-      <button class="paper-btn paper-btn--danger" style="width:100%" @click="showLogoutSheet = true">
+      <button
+        class="paper-btn paper-btn--danger"
+        style="width: 100%"
+        @click="showLogoutSheet = true"
+      >
         退出登录
       </button>
     </view>
@@ -111,7 +119,9 @@ const contact = ref(user.value?.contact ?? '');
 const avatarPreview = ref(user.value?.avatar ?? '');
 const selectedAvatarPath = ref('');
 const latestAppeal = ref<VerificationAppeal | null>(null);
-const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(null);
+const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
+  null,
+);
 const showEdit = ref(false);
 const showLogoutSheet = ref(false);
 const isSaving = ref(false);
@@ -137,9 +147,11 @@ const certStatusClass = computed(() => {
 });
 
 const profileChanged = computed(() => {
-  return nickname.value !== (user.value?.nickname ?? '')
-    || contact.value !== (user.value?.contact ?? '')
-    || selectedAvatarPath.value.length > 0;
+  return (
+    nickname.value !== (user.value?.nickname ?? '') ||
+    contact.value !== (user.value?.contact ?? '') ||
+    selectedAvatarPath.value.length > 0
+  );
 });
 
 const walletSummary = computed(() => {
@@ -160,10 +172,13 @@ const mainGridItems = computed<ActionGridItem[]>(() => [
     title: '校内认证',
     summary: appealSummary.value,
     statusTone:
-      user.value?.auth_role === 'user' ? 'success'
-      : latestAppeal.value?.status === 'pending' ? 'warning'
-      : latestAppeal.value?.status === 'rejected' ? 'danger'
-      : undefined,
+      user.value?.auth_role === 'user'
+        ? 'success'
+        : latestAppeal.value?.status === 'pending'
+          ? 'warning'
+          : latestAppeal.value?.status === 'rejected'
+            ? 'danger'
+            : undefined,
   },
   {
     key: 'wallet',
@@ -288,7 +303,9 @@ const handleGridSelect = (item: ActionGridItem): void => {
         return;
       }
       if (latestAppeal.value) {
-        navigate(`/pages/appeals/detail?appeal_id=${encodeURIComponent(String(latestAppeal.value.appeal_id))}&redirect=${encodeURIComponent('/pages/profile/index')}`);
+        navigate(
+          `/pages/appeals/detail?appeal_id=${encodeURIComponent(String(latestAppeal.value.appeal_id))}&redirect=${encodeURIComponent('/pages/profile/index')}`,
+        );
         return;
       }
       navigate(`/pages/auth/email-verify?redirect=${encodeURIComponent('/pages/profile/index')}`);

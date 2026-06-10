@@ -8,7 +8,7 @@
     <!-- 认证表单 -->
     <view class="paper-panel">
       <text class="paper-label">农大邮箱</text>
-      <text class="paper-hint" style="display:block;margin-bottom:12rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 12rpx">
         仅支持「学工号@cau.edu.cn」，不能使用姓名、昵称等别名邮箱。
       </text>
       <input
@@ -38,7 +38,7 @@
 
       <button
         class="paper-btn paper-btn--primary"
-        style="width:100%;margin-top:24rpx;"
+        style="width: 100%; margin-top: 24rpx"
         :disabled="isVerifying"
         @click="verify"
       >
@@ -49,7 +49,7 @@
     <!-- 申诉帮助区 -->
     <view class="paper-panel">
       <text class="paper-section-title">需要帮助？</text>
-      <text class="paper-hint" style="display:block;margin-bottom:20rpx;">
+      <text class="paper-hint" style="display: block; margin-bottom: 20rpx">
         如邮箱无法自动验证，可提交申诉由管理员人工审核。
       </text>
 
@@ -57,13 +57,16 @@
       <view v-if="latestAppeal" class="appeal-status">
         <view class="appeal-status__row">
           <text class="appeal-status__label">最近申诉</text>
-          <text class="appeal-status__value" :class="`appeal-status__value--${latestAppeal.status}`">
+          <text
+            class="appeal-status__value"
+            :class="`appeal-status__value--${latestAppeal.status}`"
+          >
             {{ appealStatusText }}
           </text>
         </view>
         <button
           class="paper-btn paper-btn--sm"
-          style="margin-top:12rpx;"
+          style="margin-top: 12rpx"
           @click="goToAppealProgress"
         >
           查看申诉进度
@@ -71,7 +74,11 @@
       </view>
       <view v-else class="appeal-help-links">
         <button class="paper-btn paper-btn--sm" @click="goToAppeal">提交邮箱异常申诉</button>
-        <button class="paper-btn paper-btn--sm" style="margin-top:10rpx;" @click="goToAppealProgress">
+        <button
+          class="paper-btn paper-btn--sm"
+          style="margin-top: 10rpx"
+          @click="goToAppealProgress"
+        >
           查看申诉进度
         </button>
       </view>

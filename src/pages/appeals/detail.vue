@@ -1,7 +1,11 @@
 <template>
   <page-shell title="申诉状态" subtitle="查看邮箱异常申诉处理结果">
     <!-- 状态板 -->
-    <view v-if="appeal" class="appeal-status-board" :class="`appeal-status-board--${appeal.status}`">
+    <view
+      v-if="appeal"
+      class="appeal-status-board"
+      :class="`appeal-status-board--${appeal.status}`"
+    >
       <text class="appeal-status-board__title">{{ statusTitle }}</text>
       <text class="appeal-status-board__desc">{{ statusDescription }}</text>
     </view>
@@ -47,7 +51,7 @@
       <button
         v-if="appeal.status === 'rejected'"
         class="paper-btn paper-btn--primary"
-        style="width:100%"
+        style="width: 100%"
         @click="resubmit"
       >
         重新提交申诉
@@ -55,7 +59,7 @@
       <button
         v-if="appeal.status === 'approved' && canClaim"
         class="paper-btn paper-btn--primary"
-        style="width:100%"
+        style="width: 100%"
         :disabled="isClaiming"
         @click="claim"
       >
@@ -64,7 +68,7 @@
       <text
         v-if="appeal.status === 'approved' && !canClaim"
         class="paper-hint"
-        style="text-align:center;display:block;"
+        style="text-align: center; display: block"
       >
         认证状态已更新，无需额外操作。
       </text>

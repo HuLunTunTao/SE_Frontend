@@ -21,10 +21,7 @@
       </view>
       <view class="wallet-meta">
         <info-row label="冻结余额" :value="formatPrice(wallet?.frozen_balance ?? '0.00')" />
-        <info-row
-          label="账户状态"
-          :value="wallet?.status === 'active' ? '正常' : '冻结'"
-        />
+        <info-row label="账户状态" :value="wallet?.status === 'active' ? '正常' : '冻结'" />
       </view>
     </view>
 
@@ -45,7 +42,9 @@ import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
 import { formatPrice } from '@/utils/format';
 
-const wallet = ref<{ available_balance: string; frozen_balance: string; status: string } | null>(null);
+const wallet = ref<{ available_balance: string; frozen_balance: string; status: string } | null>(
+  null,
+);
 
 const fetchWallet = async (): Promise<void> => {
   const [error, response] = await orderApi.getWallet();

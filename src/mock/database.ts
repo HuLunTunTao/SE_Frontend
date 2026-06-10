@@ -66,7 +66,7 @@ export const mockItems: ItemDetail[] = [
     name: '数据库系统概论教材',
     category: '教材',
     condition: '9成新',
-    price: "35.00",
+    price: '35.00',
     trade_locations: ['east_campus'],
     cover: 'https://dummyimage.com/600x400/d9afd9/ffffff.png&text=%E6%95%99%E6%9D%90',
     status: 'on_sale',
@@ -83,7 +83,7 @@ export const mockItems: ItemDetail[] = [
     name: '小米蓝牙耳机',
     category: '数码',
     condition: '8成新',
-    price: "59.00",
+    price: '59.00',
     trade_locations: ['west_campus', 'online'],
     cover: 'https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA',
     status: 'reserved',
@@ -100,7 +100,7 @@ export const mockItems: ItemDetail[] = [
     name: '羽毛球拍双支装',
     category: '运动',
     condition: '95新',
-    price: "88.00",
+    price: '88.00',
     trade_locations: ['west_campus'],
     cover: 'https://dummyimage.com/600x400/a1c4fd/ffffff.png&text=%E7%90%83%E6%8B%8D',
     status: 'off_shelf',
@@ -117,7 +117,7 @@ export const mockItems: ItemDetail[] = [
     name: '已售出商品示例',
     category: '日用',
     condition: '7成新',
-    price: "12.00",
+    price: '12.00',
     trade_locations: ['east_campus'],
     cover: 'https://dummyimage.com/600x400/ccc/ffffff.png&text=%E5%B7%B2%E5%94%AE',
     status: 'sold',
@@ -140,7 +140,7 @@ export const mockOrders: OrderDetail[] = [
     seller_name: '林同学',
     role: 'buyer',
     status: 'pending_payment',
-    price: "59.00",
+    price: '59.00',
     created_at: now - 3600 * 6,
     updated_at: now - 1800,
     item_cover: 'https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA',
@@ -231,12 +231,14 @@ export const toAdminOverview = (): AdminOverview => ({
   new_users: mockUsers.length,
   new_items: mockItems.length,
   completed_orders: mockOrders.filter((order) => order.status === 'completed').length,
-  gmv: mockOrders.reduce((sum, order) => {
-    if (order.status !== 'completed') {
-      return sum;
-    }
-    return sum + Number(order.price);
-  }, 0).toFixed(2),
+  gmv: mockOrders
+    .reduce((sum, order) => {
+      if (order.status !== 'completed') {
+        return sum;
+      }
+      return sum + Number(order.price);
+    }, 0)
+    .toFixed(2),
 });
 
 export const updateItemReviewStatus = (itemId: ItemId, reviewStatus: ReviewStatus): void => {

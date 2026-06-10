@@ -5,12 +5,23 @@
   left: 24rpx;
   z-index: 999;
   height: 112rpx;
-  overflow: hidden;
-  background: transparent;
+  overflow: visible;
+}
+
+.tab-shadow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #fdfbf6;
   border-radius: 30rpx;
+  box-shadow: 0 14rpx 36rpx rgba(28, 28, 28, 0.14);
 }
 
 .tab-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   height: 112rpx;
   overflow: hidden;

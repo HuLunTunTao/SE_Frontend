@@ -1,17 +1,37 @@
 .tab-shell {
   position: fixed;
   right: 0;
-  bottom: env(safe-area-inset-bottom);
+  bottom: 0;
   left: 0;
   z-index: 999;
-  height: 160rpx;
+  height: calc(160rpx + env(safe-area-inset-bottom));
+}
+
+.tab-backdrop {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(80rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to bottom,
+    rgba(243, 241, 232, 0),
+    rgba(243, 241, 232, 0.72) 42%,
+    rgba(243, 241, 232, 0.94) 72%,
+    #f3f1e8
+  );
+  -webkit-backdrop-filter: blur(20rpx);
+  backdrop-filter: blur(20rpx);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 42%, #000);
+  mask-image: linear-gradient(to bottom, transparent, #000 42%, #000);
 }
 
 .tab-shadow {
   position: absolute;
   right: 24rpx;
-  bottom: 24rpx;
+  bottom: calc(16rpx + env(safe-area-inset-bottom));
   left: 24rpx;
+  z-index: 1;
   height: 112rpx;
   background: #fdfbf6;
   border-radius: 30rpx;
@@ -21,9 +41,9 @@
 .tab-bar {
   position: absolute;
   right: 24rpx;
-  bottom: 24rpx;
+  bottom: calc(16rpx + env(safe-area-inset-bottom));
   left: 24rpx;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   height: 112rpx;
   overflow: hidden;

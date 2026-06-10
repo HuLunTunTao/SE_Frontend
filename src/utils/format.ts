@@ -8,7 +8,7 @@ export const formatTimestamp = (timestamp: number): string => {
   return `${year}-${month}-${day} ${hour}:${minute}`;
 };
 
-export const formatPrice = (price: number): string => `¥${price.toFixed(2)}`;
+export const formatPrice = (price: string): string => `¥${price}`;
 
 export const toUnixTimestamp = (): number => Math.floor(Date.now() / 1000);
 

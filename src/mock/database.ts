@@ -66,7 +66,7 @@ export const mockItems: ItemDetail[] = [
     name: '数据库系统概论教材',
     category: '教材',
     condition: '9成新',
-    price: 35,
+    price: "35.00",
     trade_locations: ['east_campus'],
     cover: 'https://dummyimage.com/600x400/d9afd9/ffffff.png&text=%E6%95%99%E6%9D%90',
     status: 'on_sale',
@@ -83,7 +83,7 @@ export const mockItems: ItemDetail[] = [
     name: '小米蓝牙耳机',
     category: '数码',
     condition: '8成新',
-    price: 59,
+    price: "59.00",
     trade_locations: ['west_campus', 'online'],
     cover: 'https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA',
     status: 'reserved',
@@ -100,7 +100,7 @@ export const mockItems: ItemDetail[] = [
     name: '羽毛球拍双支装',
     category: '运动',
     condition: '95新',
-    price: 88,
+    price: "88.00",
     trade_locations: ['west_campus'],
     cover: 'https://dummyimage.com/600x400/a1c4fd/ffffff.png&text=%E7%90%83%E6%8B%8D',
     status: 'off_shelf',
@@ -117,7 +117,7 @@ export const mockItems: ItemDetail[] = [
     name: '已售出商品示例',
     category: '日用',
     condition: '7成新',
-    price: 12,
+    price: "12.00",
     trade_locations: ['east_campus'],
     cover: 'https://dummyimage.com/600x400/ccc/ffffff.png&text=%E5%B7%B2%E5%94%AE',
     status: 'sold',
@@ -140,7 +140,7 @@ export const mockOrders: OrderDetail[] = [
     seller_name: '林同学',
     role: 'buyer',
     status: 'pending_payment',
-    price: 59,
+    price: "59.00",
     created_at: now - 3600 * 6,
     updated_at: now - 1800,
     item_cover: 'https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA',
@@ -158,11 +158,11 @@ export const mockAdminProfile: AdminProfile = {
 
 export const mockWallets: Record<
   string,
-  { available_balance: number; frozen_balance: number; status: string }
+  { available_balance: string; frozen_balance: string; status: string }
 > = {
-  [user1Id]: { available_balance: 1000, frozen_balance: 0, status: 'active' },
-  [user2Id]: { available_balance: 1000, frozen_balance: 0, status: 'active' },
-  [user3Id]: { available_balance: 0, frozen_balance: 0, status: 'frozen' },
+  [user1Id]: { available_balance: '1000.00', frozen_balance: '0.00', status: 'active' },
+  [user2Id]: { available_balance: '1000.00', frozen_balance: '0.00', status: 'active' },
+  [user3Id]: { available_balance: '0.00', frozen_balance: '0.00', status: 'frozen' },
 };
 
 export const mockPunishments: Record<string, AdminPunishment[]> = {
@@ -223,7 +223,7 @@ export const toAdminUserDetail = (user: UserProfile): AdminUserDetail => {
     created_at: user.created_at,
     on_sale_amount: userItems.filter((item) => item.status === 'on_sale').length,
     sold_amount: soldItems.length,
-    total_sales: soldItems.reduce((sum, item) => sum + item.price, 0),
+    total_sales: soldItems.reduce((sum, item) => sum + Number(item.price), 0).toFixed(2),
   };
 };
 
@@ -235,8 +235,8 @@ export const toAdminOverview = (): AdminOverview => ({
     if (order.status !== 'completed') {
       return sum;
     }
-    return sum + order.price;
-  }, 0),
+    return sum + Number(order.price);
+  }, 0).toFixed(2),
 });
 
 export const updateItemReviewStatus = (itemId: ItemId, reviewStatus: ReviewStatus): void => {

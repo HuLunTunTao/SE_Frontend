@@ -137,7 +137,7 @@ const form = reactive<ItemForm>({
   name: '',
   category: categoryOptions[0],
   condition: '',
-  price: 0,
+  price: '0.00',
   description: '',
   trade_locations: ['east_campus'],
   images: [],
@@ -260,9 +260,11 @@ const handleSubmit = async (): Promise<void> => {
   if (!validateForm() || isSubmitting.value) return;
   isSubmitting.value = true;
   try {
-    form.price = Number(priceInput.value || '0');
+    const rawPrice = Number(priceInput.value || '0');
+    form.price = rawPrice.toFixed(2);
     await itemApi.saveItem(form);
-    showToast(form.item_id ? '商品已更新' : '商品已发布');
+    const isReReview = form.item_id !== undefined;
+    showToast(isReReview ? '已提交，等待重新审核' : '商品已发布');
     back();
   } catch {
     showToast('提交失败，请重试', 'warning');

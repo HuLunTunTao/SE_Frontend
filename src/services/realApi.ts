@@ -107,7 +107,7 @@ type BuyerItemListItemResponse = {
   name: string;
   category: string;
   condition: string;
-  price: number;
+  price: string; // "18.50"
   trade_locations?: ItemSummary['trade_locations'];
   cover_image: string | null;
   status: ItemSummary['status'];
@@ -121,7 +121,7 @@ type BuyerItemDetailResponse = {
   name: string;
   category: string;
   condition: string;
-  price: number;
+  price: string; // "18.50"
   description: string;
   trade_locations?: ItemSummary['trade_locations'];
   images: string[];
@@ -152,7 +152,7 @@ type AdminOverviewResponse = {
   new_users: number;
   new_items: number;
   completed_orders: number;
-  gmv: number;
+  gmv: string; // "18.50"
 };
 
 type AdminUserSummaryResponse = {
@@ -173,14 +173,14 @@ type AdminUserDetailResponse = AdminUserSummaryResponse & {
   updated_at: number | null;
   on_sale_amount: number;
   sold_amount: number;
-  total_sales: number;
+  total_sales: string; // "18.50"
 };
 
 type AdminItemSummaryResponse = {
   item_id: number;
   name: string;
   status: ItemSummary['status'];
-  price: number;
+  price: string; // "18.50"
   created_at: number;
   category?: string;
 };
@@ -190,7 +190,7 @@ type AdminOrderSummaryResponse = {
   item_id: number;
   item_name: string;
   status: AdminOrderSummary['status'];
-  price: number;
+  price: string; // "18.50"
   created_at: number;
 };
 
@@ -205,7 +205,7 @@ type AdminItemDetailResponse = {
   item_id: number;
   name: string;
   status: ItemDetail['status'];
-  price: number;
+  price: string; // "18.50"
   created_at: number;
   seller_id: number;
   category: string;
@@ -222,7 +222,7 @@ type AdminOrderDetailResponse = {
   buyer_id: number;
   seller_id: number;
   status: AdminOrderSummary['status'];
-  price: number;
+  price: string; // "18.50"
   created_at: number;
   end_reason: string | null;
   closed_by_admin_id: number | null;
@@ -234,7 +234,7 @@ type AdminUserOrderListItemResponse = {
   item_name: string;
   role: 'buyer' | 'seller';
   status: AdminOrderSummary['status'];
-  price: number;
+  price: string; // "18.50"
   created_at: number;
 };
 
@@ -293,7 +293,7 @@ type TrendPointResponse = {
 type CategoryStatResponse = {
   category: string;
   item_count: number;
-  gmv: number;
+  gmv: string; // "18.50"
 };
 
 type MyItemListItemResponse = {
@@ -301,7 +301,7 @@ type MyItemListItemResponse = {
   name: string;
   category: string;
   condition: string;
-  price: number;
+  price: string; // "18.50"
   trade_locations?: ItemSummary['trade_locations'];
   cover_image: string | null;
   status: ItemSummary['status'];
@@ -314,7 +314,7 @@ type MyItemDetailResponse = {
   name: string;
   category: string;
   condition: string;
-  price: number;
+  price: string; // "18.50"
   description: string;
   trade_locations?: ItemSummary['trade_locations'];
   images: string[];

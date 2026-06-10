@@ -61,7 +61,7 @@
       <info-row label="订单金额" :value="formatPrice(order.price)" />
       <info-row label="买家" :value="order.buyer_name" />
       <info-row label="卖家" :value="order.seller_name" />
-      <info-row label="联系方式" :value="order.contact" />
+      <info-row v-if="showContact" label="联系方式" :value="order.contact ?? '未填写'" />
       <info-row label="更新时间" :value="formatTimestamp(order.updated_at)" />
       <info-row v-if="orderItemId" label="商品编号" :value="orderItemId" />
     </view>
@@ -179,6 +179,12 @@ const statusBoardTone = computed(() => {
   return 'info';
 });
 
+const showContact = computed(() => {
+  if (!order.value) return false;
+  const hiddenStatuses = ['pending_payment', 'cancelled'];
+  return !hiddenStatuses.includes(order.value.status);
+});
+
 const primaryAction = computed<OrderAction | null>(() => {
   if (!order.value) return null;
   const s = order.value.status;
@@ -187,7 +193,9 @@ const primaryAction = computed<OrderAction | null>(() => {
   if (r === 'buyer' && s === 'pending_payment') {
     return { key: 'pay', label: '模拟钱包付款', note: '资金将进入模拟托管，非真实扣款。' };
   }
-  // 其他操作（确认收货、标记交付等）接口尚未接入，不在当前展示按钮
+  if (r === 'buyer' && s === 'shipped') {
+    return { key: 'confirmReceipt', label: '确认收货', note: '确认后资金将结算给卖家。' };
+  }
   return null;
 });
 
@@ -197,10 +205,24 @@ const secondaryActions = computed<OrderAction[]>(() => {
   const r = role.value;
   const actions: OrderAction[] = [];
 
-  if (r === 'seller' && s === 'pending_payment') {
+  // 取消：pending_payment 双方可取消，escrowed 双方可取消退款，shipped 仅卖家可取消退款
+  if (s === 'pending_payment') {
     actions.push({ key: 'cancelOrder', label: '取消订单', danger: true });
+  } else if (s === 'escrowed') {
+    actions.push({ key: 'cancelOrder', label: '协商取消并退款', danger: true });
+  } else if (s === 'shipped' && r === 'seller') {
+    actions.push({ key: 'cancelOrder', label: '主动取消并退款', danger: true });
   }
-  // 其他操作为待接入状态，暂不展示按钮
+
+  // 卖家发货
+  if (r === 'seller' && s === 'escrowed') {
+    actions.push({ key: 'ship', label: '确认交付' });
+  }
+
+  // 争议：escrowed/shipped 双方可发起
+  if ((s === 'escrowed' || s === 'shipped') && (r === 'buyer' || r === 'seller')) {
+    actions.push({ key: 'dispute', label: '发起争议', danger: true });
+  }
 
   return actions;
 });
@@ -274,7 +296,29 @@ const handleConfirmAction = async (): Promise<void> => {
           handleActionError(error.message);
           return;
         }
-        showToast('已取消订单');
+        showToast(order.value.status === 'escrowed' ? '已协商退款' : '已取消订单');
+        break;
+      }
+      case 'confirmReceipt': {
+        const [error] = await orderApi.confirmReceipt(order.value.order_id);
+        if (error) {
+          handleActionError(error.message);
+          return;
+        }
+        showToast('已确认收货');
+        break;
+      }
+      case 'ship': {
+        const [error] = await orderApi.shipOrder(order.value.order_id);
+        if (error) {
+          handleActionError(error.message);
+          return;
+        }
+        showToast('已确认交付');
+        break;
+      }
+      case 'dispute': {
+        showToast('争议功能即将上线', 'warning');
         break;
       }
       default:
@@ -293,6 +337,7 @@ const handleActionError = (message: string): void => {
     invalid_order_status: '当前订单状态不可执行该操作',
     order_not_found: '订单不存在',
     forbidden: '无权限操作',
+    conflict: '操作冲突，订单状态可能已变化，请刷新后重试',
   };
   showToast(messages[message] ?? '操作失败', 'warning');
 };

@@ -69,8 +69,8 @@ const matchFilter = (item: ItemDetail, filter: ItemFilter): boolean => {
     item.description.includes(filter.keyword);
   const categoryMatched = filter.category.length === 0 || item.category === filter.category;
   const statusMatched = filter.status === 'all' || item.status === filter.status;
-  const minPriceMatched = filter.minPrice === null || item.price >= filter.minPrice;
-  const maxPriceMatched = filter.maxPrice === null || item.price <= filter.maxPrice;
+  const minPriceMatched = filter.minPrice === null || Number(item.price) >= Number(filter.minPrice);
+  const maxPriceMatched = filter.maxPrice === null || Number(item.price) <= Number(filter.maxPrice);
   const locationMatched =
     filter.tradeLocations.length === 0 ||
     filter.tradeLocations.some((location) => item.trade_locations.includes(location));
@@ -91,10 +91,10 @@ const sortItems = (list: ItemSummary[], sortBy: ItemFilter['sortBy']): ItemSumma
     return sortedList;
   }
   if (sortBy === 'price_asc') {
-    sortedList.sort((left, right) => left.price - right.price);
+    sortedList.sort((left, right) => Number(left.price) - Number(right.price));
     return sortedList;
   }
-  sortedList.sort((left, right) => right.price - left.price);
+  sortedList.sort((left, right) => Number(right.price) - Number(left.price));
   return sortedList;
 };
 
@@ -438,10 +438,10 @@ export const orderApi = {
     if (wallet.status !== 'active') {
       return [new Error('wallet_unavailable'), null];
     }
-    if (wallet.available_balance < target.price) {
+    if (Number(wallet.available_balance) < Number(target.price)) {
       return [new Error('insufficient_balance'), null];
     }
-    wallet.available_balance -= target.price;
+    wallet.available_balance = (Number(wallet.available_balance) - Number(target.price)).toFixed(2);
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (item) {
       item.status = 'trading';
@@ -477,19 +477,87 @@ export const orderApi = {
     if (!target) {
       return [new Error('order_not_found'), null];
     }
+    // Both buyer and seller can cancel
+    if (target.buyer_id !== currentUser.user_id && target.seller_id !== currentUser.user_id) {
+      return [new Error('forbidden'), null];
+    }
+    // shipped: only seller can cancel
+    if (target.status === 'shipped' && target.buyer_id === currentUser.user_id) {
+      return [new Error('forbidden'), null];
+    }
+    // Allow cancel from pending_payment, escrowed, shipped
+    const allowedStatuses = ['pending_payment', 'escrowed', 'shipped'];
+    if (!allowedStatuses.includes(target.status)) {
+      return [new Error('invalid_order_status'), null];
+    }
+
+    const item = mockItems.find((entry) => entry.item_id === target.item_id);
+    if (target.status === 'escrowed' || target.status === 'shipped') {
+      // Refund: restore buyer wallet balance
+      const buyerWallet = mockWallets[target.buyer_id];
+      if (buyerWallet) {
+        buyerWallet.available_balance = (
+          Number(buyerWallet.available_balance) + Number(target.price)
+        ).toFixed(2);
+      }
+      target.status = 'refunded';
+      if (item) {
+        item.status = 'on_sale';
+      }
+    } else {
+      // pending_payment
+      target.status = 'cancelled';
+      if (item) {
+        item.status = 'on_sale';
+      }
+    }
+    target.updated_at = toUnixTimestamp();
+    return [null, buildResponse(target, target.status === 'refunded' ? '已退款' : '订单已取消')];
+  },
+  async shipOrder(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    await delay();
+    const currentUser = getCurrentUser();
+    const target = mockOrders.find((order) => order.order_id === orderId);
+    if (!target) {
+      return [new Error('order_not_found'), null];
+    }
     if (target.seller_id !== currentUser.user_id) {
       return [new Error('forbidden'), null];
     }
-    if (target.status !== 'pending_payment') {
+    if (target.status !== 'escrowed') {
       return [new Error('invalid_order_status'), null];
     }
+    target.status = 'shipped';
+    target.updated_at = toUnixTimestamp();
+    return [null, buildResponse(target, '已确认交付')];
+  },
+  async confirmReceipt(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    await delay();
+    const currentUser = getCurrentUser();
+    const target = mockOrders.find((order) => order.order_id === orderId);
+    if (!target) {
+      return [new Error('order_not_found'), null];
+    }
+    if (target.buyer_id !== currentUser.user_id) {
+      return [new Error('forbidden'), null];
+    }
+    if (target.status !== 'shipped') {
+      return [new Error('invalid_order_status'), null];
+    }
+    // Settle to seller wallet
+    const sellerWallet = mockWallets[target.seller_id];
+    if (sellerWallet) {
+      sellerWallet.available_balance = (
+        Number(sellerWallet.available_balance) + Number(target.price)
+      ).toFixed(2);
+    }
+    target.status = 'completed';
+    target.updated_at = toUnixTimestamp();
     const item = mockItems.find((entry) => entry.item_id === target.item_id);
     if (item) {
-      item.status = 'on_sale';
+      item.status = 'sold';
     }
-    target.status = 'cancelled';
-    target.updated_at = toUnixTimestamp();
-    return [null, buildResponse(target, '订单已取消')];
+    return [null, buildResponse(target, '已确认收货')];
   },
   async getWallet(): Promise<
     Result<

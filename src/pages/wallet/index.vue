@@ -12,7 +12,7 @@
       <text class="paper-section-title">账户余额</text>
       <view v-if="wallet" class="wallet-balance">
         <text class="wallet-balance__available">
-          ¥{{ wallet.available_balance.toFixed(2) }}
+          {{ formatPrice(wallet.available_balance) }}
         </text>
         <text class="wallet-balance__label">可用余额（模拟）</text>
       </view>
@@ -20,7 +20,7 @@
         <text class="wallet-balance__available wallet-balance__available--loading">--</text>
       </view>
       <view class="wallet-meta">
-        <info-row label="冻结余额" :value="`¥${(wallet?.frozen_balance ?? 0).toFixed(2)}`" />
+        <info-row label="冻结余额" :value="formatPrice(wallet?.frozen_balance ?? '0.00')" />
         <info-row
           label="账户状态"
           :value="wallet?.status === 'active' ? '正常' : '冻结'"
@@ -43,8 +43,9 @@ import InfoRow from '@/components/user/info-row.vue';
 import EmptyState from '@/components/empty-state.vue';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/mockApi';
+import { formatPrice } from '@/utils/format';
 
-const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(null);
+const wallet = ref<{ available_balance: string; frozen_balance: string; status: string } | null>(null);
 
 const fetchWallet = async (): Promise<void> => {
   const [error, response] = await orderApi.getWallet();

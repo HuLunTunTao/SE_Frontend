@@ -58,7 +58,7 @@ export type ItemSummary = {
   name: string;
   category: string;
   condition: string;
-  price: number;
+  price: string; // "18.50"
   trade_locations: TradeLocation[];
   cover: string;
   status: ItemStatus;
@@ -71,6 +71,9 @@ export type ItemDetail = ItemSummary & {
   images: string[];
   image_ids?: ImageId[];
   contact: string;
+  template_fields?: Record<string, unknown> | null;
+  custom_fields?: Record<string, unknown> | null;
+  off_shelf_previous_status?: ItemStatus | null;
 };
 
 export type OrderSummary = {
@@ -83,7 +86,7 @@ export type OrderSummary = {
   seller_name: string;
   role: 'buyer' | 'seller';
   status: OrderStatus;
-  price: number;
+  price: string; // "18.50"
   created_at: number;
   updated_at: number;
 };
@@ -91,10 +94,10 @@ export type OrderSummary = {
 export type OrderDetail = OrderSummary & {
   item_cover: string;
   item_category: string;
-  contact: string;
-  // Spec order fields (optional for backward compatibility)
+  contact: string | null;
+  // Spec order fields
   quantity?: number;
-  proposed_price?: number | null;
+  proposed_price?: string | null;
   bargain_note?: string | null;
   handover_method?: string | null;
   handover_location?: string | null;
@@ -104,10 +107,14 @@ export type OrderDetail = OrderSummary & {
   shipping_method?: string | null;
   shipping_location?: string | null;
   shipping_note?: string | null;
+  shipping_evidence_image_ids?: number[];
   end_reason?: string | null;
   dispute_reason?: string | null;
   dispute_description?: string | null;
+  dispute_evidence_image_ids?: number[];
   dispute_result?: string | null;
+  escrow_amount?: string | null;
+  escrow_status?: string | null;
   paid_at?: number | null;
   refunded_at?: number | null;
 };
@@ -136,7 +143,7 @@ export type AdminUserDetail = AdminUserSummary & {
   updated_at: number | null;
   on_sale_amount: number;
   sold_amount: number;
-  total_sales: number;
+  total_sales: string; // "18.50"
 };
 
 export type AdminPunishment = {
@@ -152,7 +159,7 @@ export type AdminItemSummary = {
   status: ItemStatus;
   review_status: ReviewStatus;
   category: string;
-  price: number;
+  price: string; // "18.50"
   created_at: number;
 };
 
@@ -161,7 +168,7 @@ export type AdminOrderSummary = {
   item_id: ItemId;
   item_name: string;
   status: OrderStatus;
-  price: number;
+  price: string; // "18.50"
   created_at: number;
 };
 
@@ -189,7 +196,7 @@ export type AdminOverview = {
   new_users: number;
   new_items: number;
   completed_orders: number;
-  gmv: number;
+  gmv: string; // "18.50"
 };
 
 export type LoginPayload = {
@@ -229,8 +236,8 @@ export type AdminSession = {
 export type ItemFilter = {
   keyword: string;
   category: string;
-  minPrice: number | null;
-  maxPrice: number | null;
+  minPrice: string | null;
+  maxPrice: string | null;
   sortBy: 'latest' | 'price_asc' | 'price_desc';
   status: ItemStatus | 'all';
   tradeLocations: TradeLocation[];
@@ -241,7 +248,7 @@ export type ItemForm = {
   name: string;
   category: string;
   condition: string;
-  price: number;
+  price: string; // "18.50"
   description: string;
   trade_locations: TradeLocation[];
   images: ItemFormImage[];
@@ -318,7 +325,7 @@ export type AdminTrendPoint = {
 export type AdminCategoryStat = {
   category: string;
   item_count: number;
-  gmv: number;
+  gmv: string; // "18.50"
 };
 
 export type AdminItemDetail = AdminItemSummary & {
@@ -343,6 +350,6 @@ export type AdminUserOrderSummary = {
   item_name: string;
   role: 'buyer' | 'seller';
   status: OrderStatus;
-  price: number;
+  price: string; // "18.50"
   created_at: number;
 };

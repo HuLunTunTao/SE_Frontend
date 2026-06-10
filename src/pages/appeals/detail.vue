@@ -94,6 +94,7 @@ const claim = async (): Promise<void> => {
     setUserSession({
       user: { ...store.user, auth_role: 'user', roles: ['buyer', 'seller'] },
       token: response.data.jwt,
+      expiresIn: response.data.expires_in,
     });
     showToast('账号已完成认证');
     replace(redirect.value);

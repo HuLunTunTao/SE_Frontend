@@ -73,6 +73,7 @@ const handleLogin = async (): Promise<void> => {
     setAdminSession({
       admin: response.data.profile,
       token: response.data.jwt,
+      expiresIn: response.data.expires_in,
     });
     showToast('管理员登录成功');
     replace('/pages/admin/dashboard');

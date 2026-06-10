@@ -1,4 +1,11 @@
-import { showToast, useAppStore } from '@/store/app';
+import {
+  clearAdminSession,
+  clearUserSession,
+  isAdminSessionExpired,
+  isUserSessionExpired,
+  showToast,
+  useAppStore,
+} from '@/store/app';
 
 export type AccessLevel = 'public' | 'logged_in' | 'verified' | 'admin';
 export type NavigationMode = 'push' | 'replace' | 'relaunch' | 'tab';
@@ -18,6 +25,7 @@ const ADMIN_LOGIN_ROUTE = '/pages/admin/login';
 
 export const ROUTES = {
   home: DEFAULT_ROUTE,
+  messages: '/pages/messages/index',
   itemDetail: '/pages/items/detail',
   login: LOGIN_ROUTE,
   emailVerify: EMAIL_VERIFY_ROUTE,
@@ -26,6 +34,7 @@ export const ROUTES = {
   profile: '/pages/profile/index',
   sellerItems: '/pages/seller/items',
   sellerEdit: '/pages/seller/edit',
+  sellerEditDetail: '/pages/seller/edit-detail',
   orderList: '/pages/orders/list',
   orderDetail: '/pages/orders/detail',
   wallet: '/pages/wallet/index',
@@ -36,6 +45,7 @@ export const ROUTES = {
 
 const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.home]: { access: 'public' },
+  [ROUTES.messages]: { access: 'logged_in' },
   [ROUTES.itemDetail]: { access: 'public' },
   [ROUTES.login]: { access: 'public' },
   [ROUTES.emailVerify]: { access: 'logged_in' },
@@ -44,6 +54,7 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.profile]: { access: 'logged_in' },
   [ROUTES.sellerItems]: { access: 'verified' },
   [ROUTES.sellerEdit]: { access: 'verified' },
+  [ROUTES.sellerEditDetail]: { access: 'verified' },
   [ROUTES.orderList]: { access: 'verified' },
   [ROUTES.orderDetail]: { access: 'verified' },
   [ROUTES.wallet]: { access: 'verified' },
@@ -53,6 +64,14 @@ const routeDefinitions: Record<string, RouteDefinition> = {
 };
 
 const stripQuery = (url: string): string => url.split('?')[0] ?? url;
+
+const tabRoutes = new Set<string>([
+  ROUTES.home,
+  ROUTES.messages,
+  ROUTES.sellerEdit,
+  ROUTES.orderList,
+  ROUTES.profile,
+]);
 
 const encodeQueryValue = (value: string): string => encodeURIComponent(value);
 
@@ -75,8 +94,9 @@ const buildAuthUrl = (path: string, redirectUrl: string): string =>
 const hasAccess = (access: AccessLevel): boolean => {
   const store = useAppStore();
   if (access === 'public') return true;
-  if (access === 'admin') return Boolean(store.admin && store.adminToken);
-  if (!store.user || !store.token) return false;
+  if (access === 'admin')
+    return Boolean(store.admin && store.adminToken && !isAdminSessionExpired());
+  if (!store.user || !store.token || isUserSessionExpired()) return false;
   if (access === 'logged_in') return true;
   return store.user.auth_role === 'user';
 };
@@ -84,11 +104,19 @@ const hasAccess = (access: AccessLevel): boolean => {
 const resolveDeniedRoute = (access: AccessLevel, redirectUrl: string): string => {
   const store = useAppStore();
   if (access === 'admin') {
-    showToast('请先登录管理端', 'warning');
+    const hadAdminSession = Boolean(store.admin || store.adminToken);
+    if (isAdminSessionExpired()) {
+      clearAdminSession();
+    }
+    showToast(hadAdminSession ? '管理端登录已失效' : '请先登录管理端', 'warning');
     return buildAuthUrl(ADMIN_LOGIN_ROUTE, redirectUrl);
   }
-  if (!store.user || !store.token) {
-    showToast('请先登录', 'warning');
+  if (!store.user || !store.token || isUserSessionExpired()) {
+    const hadSession = Boolean(store.user || store.token);
+    if (hadSession) {
+      clearUserSession();
+    }
+    showToast(hadSession ? '登录已失效，请重新登录' : '请先登录', 'warning');
     return buildAuthUrl(LOGIN_ROUTE, redirectUrl);
   }
   showToast('请先完成邮箱认证', 'warning');
@@ -112,6 +140,11 @@ const checkNavigation = (url: string): { allowed: boolean; redirect?: string } =
 };
 
 const invokeNavigation = (url: string, mode: NavigationMode): void => {
+  const path = stripQuery(url);
+  if (tabRoutes.has(path)) {
+    void uni.switchTab({ url: path });
+    return;
+  }
   if (mode === 'replace') {
     void uni.redirectTo({ url });
     return;

@@ -26,7 +26,7 @@
             <button
               class="button"
               size="mini"
-              @click="goTo(`/pages/seller/edit?id=${item.item_id}`)"
+              @click="goTo(`/pages/seller/edit-detail?id=${item.item_id}`)"
             >
               编辑
             </button>

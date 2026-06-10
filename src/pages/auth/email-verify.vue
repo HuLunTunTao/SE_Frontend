@@ -152,6 +152,7 @@ const verify = async (): Promise<void> => {
     setUserSession({
       user: { ...store.user, auth_role: 'user' },
       token: response.data.jwt,
+      expiresIn: response.data.expires_in,
     });
     showToast('邮箱认证成功');
     replace(getRedirectParam());
@@ -183,6 +184,7 @@ onUnmounted(() => {
 
 const resolveEmailErrorMessage = (message: string, fallback: string): string => {
   const messages: Record<string, string> = {
+    invalid_params: '邮箱格式不符合认证要求，如确为本人农大邮箱可提交申诉',
     email_required: '请输入学工号邮箱',
     email_domain_not_allowed: '仅支持学工号@cau.edu.cn，不能使用其他邮箱',
     email_identity_format_not_allowed: '该邮箱不符合学工号规则，如确为本人邮箱可提交申诉',
@@ -192,6 +194,7 @@ const resolveEmailErrorMessage = (message: string, fallback: string): string => 
     email_send_failed: '邮件服务发送失败，请稍后重试',
     not_found: '请先发送验证码',
     conflict: '验证码错误或已过期',
+    internal_error: '服务暂时异常，请稍后重试',
     network_error: '网络连接失败，请稍后重试',
   };
   return messages[message] ?? fallback;

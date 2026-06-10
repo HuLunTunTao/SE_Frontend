@@ -7,6 +7,12 @@
       }
     },
     {
+      "path": "pages/messages/index",
+      "style": {
+        "navigationBarTitleText": "消息"
+      }
+    },
+    {
       "path": "pages/items/detail",
       "style": {
         "navigationBarTitleText": "商品详情"
@@ -51,6 +57,12 @@
     {
       "path": "pages/seller/edit",
       "style": {
+        "navigationBarTitleText": "发布商品"
+      }
+    },
+    {
+      "path": "pages/seller/edit-detail",
+      "style": {
         "navigationBarTitleText": "商品编辑"
       }
     },
@@ -94,7 +106,46 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "校园二手交易",
-    "navigationBarBackgroundColor": "#F8F8F8",
-    "backgroundColor": "#F5F7FB"
+    "navigationBarBackgroundColor": "#F3F1E8",
+    "backgroundColor": "#F3F1E8"
+  },
+  "tabBar": {
+    "color": "#736B61",
+    "selectedColor": "#00873C",
+    "backgroundColor": "#FDFBF6",
+    "borderStyle": "white",
+    "height": "56px",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/messages/index",
+        "iconPath": "static/tabbar/messages.png",
+        "selectedIconPath": "static/tabbar/messages-active.png",
+        "text": "消息"
+      },
+      {
+        "pagePath": "pages/seller/edit",
+        "iconPath": "static/tabbar/publish.png",
+        "selectedIconPath": "static/tabbar/publish-active.png",
+        "text": "发布"
+      },
+      {
+        "pagePath": "pages/orders/list",
+        "iconPath": "static/tabbar/orders.png",
+        "selectedIconPath": "static/tabbar/orders-active.png",
+        "text": "订单"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "iconPath": "static/tabbar/profile.png",
+        "selectedIconPath": "static/tabbar/profile-active.png",
+        "text": "我的"
+      }
+    ]
   }
 }

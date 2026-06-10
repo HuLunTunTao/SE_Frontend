@@ -1,18 +1,41 @@
 import { APP_CONFIG } from '@/config/app';
-import { useAppStore } from '@/store/app';
+import { clearAdminSession, clearUserSession, showToast, useAppStore } from '@/store/app';
 import type { ApiResponse } from '@/types/api';
 
 type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type RequestData = string | Record<string, unknown> | ArrayBuffer;
+type AuthScope = 'user' | 'admin' | 'none';
+
+const USER_LOGIN_ROUTE = '/pages/auth/login';
+const ADMIN_LOGIN_ROUTE = '/pages/admin/login';
+
+let isHandlingUserUnauthorized = false;
+let isHandlingAdminUnauthorized = false;
+
+export class ApiRequestError extends Error {
+  readonly statusCode?: number;
+  readonly apiCode?: number;
+  readonly requestId?: string;
+
+  constructor(message: string, statusCode?: number, apiCode?: number, requestId?: string) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.statusCode = statusCode;
+    this.apiCode = apiCode;
+    this.requestId = requestId;
+  }
+}
 
 export function request<T>(options: {
   url: string;
   method?: RequestMethod;
   data?: RequestData;
   token?: string | null;
+  authScope?: AuthScope;
 }): Promise<ApiResponse<T>> {
   const store = useAppStore();
   const token = options.token === undefined ? store.token : options.token;
+  const authScope = resolveAuthScope(options.url, options.token, options.authScope);
 
   return new Promise((resolve, reject) => {
     uni.request({
@@ -25,13 +48,20 @@ export function request<T>(options: {
       success: (response) => {
         const body = response.data as Partial<ApiResponse<T>> | undefined;
         const message = typeof body?.message === 'string' ? body.message : 'network_error';
+        const requestId = typeof body?.request_id === 'string' ? body.request_id : undefined;
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          reject(new Error(message));
+          if (response.statusCode === 401 || body?.code === 401) {
+            handleUnauthorized(authScope);
+          }
+          reject(new ApiRequestError(message, response.statusCode, body?.code, requestId));
           return;
         }
         if (body && typeof body.code === 'number') {
           if (body.code !== 200) {
-            reject(new Error(message));
+            if (body.code === 401) {
+              handleUnauthorized(authScope);
+            }
+            reject(new ApiRequestError(message, response.statusCode, body.code, requestId));
             return;
           }
           resolve(body as ApiResponse<T>);
@@ -45,8 +75,84 @@ export function request<T>(options: {
         });
       },
       fail: () => {
-        reject(new Error('network_error'));
+        reject(new ApiRequestError('network_error'));
       },
     });
   });
+}
+
+function resolveAuthScope(
+  url: string,
+  token: string | null | undefined,
+  configuredScope: AuthScope | undefined,
+): AuthScope {
+  if (configuredScope !== undefined) {
+    return configuredScope;
+  }
+  if (token === null) {
+    return 'none';
+  }
+  return url.startsWith('/admin/') ? 'admin' : 'user';
+}
+
+function handleUnauthorized(authScope: AuthScope): void {
+  if (authScope === 'user') {
+    handleUserUnauthorized();
+    return;
+  }
+  if (authScope === 'admin') {
+    handleAdminUnauthorized();
+  }
+}
+
+function handleUserUnauthorized(): void {
+  if (isHandlingUserUnauthorized) {
+    return;
+  }
+  isHandlingUserUnauthorized = true;
+  clearUserSession();
+  showToast('登录已失效，请重新登录', 'warning');
+  redirectToLogin(USER_LOGIN_ROUTE);
+  setTimeout(() => {
+    isHandlingUserUnauthorized = false;
+  }, 1000);
+}
+
+function handleAdminUnauthorized(): void {
+  if (isHandlingAdminUnauthorized) {
+    return;
+  }
+  isHandlingAdminUnauthorized = true;
+  clearAdminSession();
+  showToast('管理端登录已失效，请重新登录', 'warning');
+  redirectToLogin(ADMIN_LOGIN_ROUTE);
+  setTimeout(() => {
+    isHandlingAdminUnauthorized = false;
+  }, 1000);
+}
+
+function redirectToLogin(loginRoute: string): void {
+  const currentUrl = getCurrentUrl();
+  if (stripQuery(currentUrl) === loginRoute) {
+    return;
+  }
+  const target = `${loginRoute}?redirect=${encodeURIComponent(currentUrl)}`;
+  void uni.redirectTo({ url: target });
+}
+
+function getCurrentUrl(): string {
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1] as {
+    route?: string;
+    options?: Record<string, string>;
+  };
+  const route = current.route ? `/${current.route}` : '/pages/index/index';
+  const query = Object.entries(current.options ?? {})
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&');
+  return query ? `${route}?${query}` : route;
+}
+
+function stripQuery(url: string): string {
+  return url.split('?')[0] ?? url;
 }

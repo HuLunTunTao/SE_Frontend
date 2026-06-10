@@ -161,6 +161,7 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
   setUserSession({
     user: session.user,
     token: session.jwt,
+    expiresIn: session.expires_in,
   });
   const updatePayload: { nickname: string; avatar_image_id?: ImageId; contact: string } = {
     nickname: normalizeNickname(nickname),
@@ -186,6 +187,7 @@ const finishLogin = (session: AuthSession, loginMethod: 'wechat' | 'dev' = 'wech
   setUserSession({
     user: session.user,
     token: session.jwt,
+    expiresIn: session.expires_in,
   });
   const prefix = loginMethod === 'dev' ? '开发测试登录成功' : '微信登录成功';
   showToast(session.role === 'guest' ? `${prefix}，请完成农大邮箱认证` : prefix);
@@ -228,6 +230,7 @@ const handleDevLogin = async (): Promise<void> => {
     setUserSession({
       user: response.data.user,
       token: response.data.jwt,
+      expiresIn: response.data.expires_in,
     });
     finishLogin(response.data, 'dev');
   } catch (error) {
@@ -275,6 +278,7 @@ const handleWechatLogin = async (): Promise<void> => {
     setUserSession({
       user: response.data.user,
       token: response.data.jwt,
+      expiresIn: response.data.expires_in,
     });
     finishLogin(response.data);
   } catch (error) {

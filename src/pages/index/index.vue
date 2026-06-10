@@ -1,70 +1,84 @@
 <template>
   <view class="home-page">
     <view class="home-top">
-      <view class="search-bar">
-        <text class="search-bar__icon">⌕</text>
-        <input
-          v-model="form.keyword"
-          class="search-bar__input"
-          placeholder="搜索商品、描述、卖家"
-          confirm-type="search"
-          @confirm="applyFilter"
-        />
-        <button class="search-bar__button" @click="applyFilter">搜索</button>
+      <view class="home-heading">
+        <view class="home-heading__copy">
+          <text class="home-heading__kicker">校园二手交易</text>
+          <text class="home-heading__title">禾易遗</text>
+          <text class="home-heading__subtitle">在校内慢慢淘，清楚地买卖。</text>
+        </view>
+        <view class="home-heading__seal">
+          <text>CAU</text>
+        </view>
       </view>
 
-      <view class="nav-row">
-        <button
-          class="nav-row__item"
-          :class="{ 'nav-row__item--active': activeFeed === 'following' }"
-          @click="activeFeed = 'following'"
-        >
-          关注
-        </button>
-        <button
-          class="nav-row__item"
-          :class="{ 'nav-row__item--active': activeFeed === 'recommend' }"
-          @click="activeFeed = 'recommend'"
-        >
-          推荐
-        </button>
-        <button class="nav-row__toggle" @click="isNavExpanded = !isNavExpanded">
-          {{ isNavExpanded ? '⌃' : '⌄' }}
-        </button>
-      </view>
+      <view class="control-card">
+        <view class="search-bar">
+          <text class="search-bar__icon">⌕</text>
+          <input
+            v-model="form.keyword"
+            class="search-bar__input"
+            placeholder="搜索商品、描述、卖家"
+            confirm-type="search"
+            @confirm="applyFilter"
+          />
+          <button class="search-bar__button" @click="applyFilter">搜索</button>
+        </view>
 
-      <view v-if="isNavExpanded" class="nav-dropdown">
-        <button
-          v-for="category in navCategories"
-          :key="category"
-          class="nav-dropdown__button"
-          @click="selectCategory(category)"
-        >
-          {{ category || '全部' }}
-        </button>
-      </view>
-
-      <scroll-view class="filter-strip" scroll-x>
-        <view class="filter-strip__content">
-          <picker :range="sellerCreditLabels" @change="handleSellerCreditChange">
-            <view class="filter-chip"> 卖家信用：{{ sellerCreditLabel }} </view>
-          </picker>
-          <picker :range="publishTimeLabels" @change="handlePublishTimeChange">
-            <view class="filter-chip"> 发布时间：{{ publishTimeLabel }} </view>
-          </picker>
+        <view class="feed-switch">
           <button
-            v-for="option in moreFilterOptions"
-            :key="option.value"
-            class="filter-chip"
-            :class="{
-              'filter-chip--active': selectedMoreFilters.includes(option.value),
-            }"
-            @click="toggleMoreFilter(option.value)"
+            class="feed-switch__item"
+            :class="{ 'feed-switch__item--active': activeFeed === 'recommend' }"
+            @click="activeFeed = 'recommend'"
           >
-            {{ option.label }}
+            推荐
+          </button>
+          <button
+            class="feed-switch__item"
+            :class="{ 'feed-switch__item--active': activeFeed === 'following' }"
+            @click="activeFeed = 'following'"
+          >
+            关注
+          </button>
+          <button class="feed-switch__more" @click="isNavExpanded = !isNavExpanded">
+            {{ categoryLabel }}
           </button>
         </view>
-      </scroll-view>
+
+        <view v-if="isNavExpanded" class="nav-dropdown">
+          <button
+            v-for="category in navCategories"
+            :key="category"
+            class="nav-dropdown__button"
+            :class="{ 'nav-dropdown__button--active': form.category === category }"
+            @click="selectCategory(category)"
+          >
+            {{ category || '全部' }}
+          </button>
+        </view>
+
+        <scroll-view class="filter-strip" scroll-x>
+          <view class="filter-strip__content">
+            <picker :range="sellerCreditLabels" @change="handleSellerCreditChange">
+              <view class="filter-chip"> 卖家信用：{{ sellerCreditLabel }} </view>
+            </picker>
+            <picker :range="publishTimeLabels" @change="handlePublishTimeChange">
+              <view class="filter-chip"> 发布时间：{{ publishTimeLabel }} </view>
+            </picker>
+            <button
+              v-for="option in moreFilterOptions"
+              :key="option.value"
+              class="filter-chip"
+              :class="{
+                'filter-chip--active': selectedMoreFilters.includes(option.value),
+              }"
+              @click="toggleMoreFilter(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          </view>
+        </scroll-view>
+      </view>
     </view>
 
     <view class="feed-space">
@@ -129,29 +143,6 @@
       </view>
       <view v-if="loading && feedItems.length > 0" class="loading"> 正在加载下一屏... </view>
     </view>
-
-    <view class="bottom-tabs">
-      <button class="bottom-tabs__item bottom-tabs__item--active">
-        <text class="bottom-tabs__icon">⌂</text>
-        <text>首页</text>
-      </button>
-      <button class="bottom-tabs__item" @click="showComingSoon('消息')">
-        <text class="bottom-tabs__icon">✉</text>
-        <text>消息</text>
-      </button>
-      <button class="bottom-tabs__publish" @click="goTo('/pages/seller/edit')">
-        <text class="bottom-tabs__publish-plus">+</text>
-        <text>发布</text>
-      </button>
-      <button class="bottom-tabs__item" @click="goTo('/pages/orders/list?role=buyer')">
-        <text class="bottom-tabs__icon">☰</text>
-        <text>订单</text>
-      </button>
-      <button class="bottom-tabs__item" @click="goTo('/pages/profile/index')">
-        <text class="bottom-tabs__icon">◉</text>
-        <text>我的</text>
-      </button>
-    </view>
   </view>
 </template>
 
@@ -163,7 +154,7 @@ import StatusTag from '@/components/status-tag.vue';
 import { categoryOptions, itemStatusLabelMap } from '@/constants/options';
 import { itemApi } from '@/services/api';
 import { navigate } from '@/services/router';
-import { showToast, useAppStore } from '@/store/app';
+import { useAppStore } from '@/store/app';
 import type { ItemSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
@@ -218,6 +209,8 @@ const publishTimeLabel = computed(() => {
   }
   return selectedPublishTime.value;
 });
+
+const categoryLabel = computed(() => (form.category.length === 0 ? '全部分类' : form.category));
 
 const decoratedItems = computed(() => {
   const keyword = form.keyword.trim();
@@ -300,10 +293,6 @@ const goTo = (url: string): void => {
   navigate(url);
 };
 
-const showComingSoon = (label: string): void => {
-  showToast(`${label}功能待接入`, 'warning');
-};
-
 onReachBottom(() => {
   if (loading.value) {
     return;
@@ -323,156 +312,222 @@ onMounted(() => {
 <style scoped lang="scss">
 .home-page {
   min-height: 100vh;
-  padding-bottom: 150rpx;
-  background:
-    radial-gradient(circle at 12% 12%, rgba(20, 184, 166, 0.16), transparent 30%),
-    linear-gradient(180deg, #eefbf8 0%, #f5f7fb 36%, #f8fafc 100%);
+  padding-bottom: 76rpx;
+  background: #f3f1e8;
+}
+
+.home-page button {
+  padding: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.home-page button::after {
+  border: 0;
 }
 
 .home-top {
   position: sticky;
   top: 0;
   z-index: 10;
-  min-height: 20vh;
-  padding: 24rpx 28rpx 18rpx;
-  background: rgba(248, 250, 252, 0.94);
-  border-bottom: 2rpx solid rgba(226, 232, 240, 0.82);
-  backdrop-filter: blur(20rpx);
+  padding: 28rpx 30rpx 22rpx;
+  background: #f3f1e8;
+  border-bottom: 2rpx solid #e5e0d6;
+}
+
+.home-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 2rpx 2rpx 24rpx;
+}
+
+.home-heading__copy {
+  flex: 1;
+}
+
+.home-heading__kicker,
+.home-heading__title,
+.home-heading__subtitle {
+  display: block;
+}
+
+.home-heading__kicker {
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: #00873c;
+}
+
+.home-heading__title {
+  margin-top: 6rpx;
+  font-size: 48rpx;
+  font-weight: 800;
+  line-height: 1.16;
+  color: #1c1c1c;
+}
+
+.home-heading__subtitle {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: #736b61;
+}
+
+.home-heading__seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 82rpx;
+  height: 82rpx;
+  margin-left: 24rpx;
+  color: #00873c;
+  background: #e8f3ec;
+  border: 2rpx solid #c8dcca;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.control-card {
+  padding: 22rpx;
+  background: #fdfbf6;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 10rpx;
 }
 
 .search-bar {
   display: flex;
-  gap: 14rpx;
   align-items: center;
-  min-height: 86rpx;
-  padding: 0 12rpx 0 22rpx;
+  min-height: 82rpx;
+  padding: 0 10rpx 0 20rpx;
   background: #ffffff;
-  border: 2rpx solid #ccfbf1;
-  border-radius: 999rpx;
-  box-shadow: 0 12rpx 32rpx rgba(15, 118, 110, 0.1);
+  border: 2rpx solid #e5e0d6;
+  border-radius: 8rpx;
 }
 
 .search-bar__icon {
-  font-size: 34rpx;
-  color: #0f766e;
+  width: 42rpx;
+  font-size: 32rpx;
+  color: #00873c;
 }
 
 .search-bar__input {
   flex: 1;
-  height: 86rpx;
-  font-size: 28rpx;
+  height: 82rpx;
+  padding: 0 16rpx;
+  font-size: 27rpx;
+  color: #1c1c1c;
 }
 
 .search-bar__button {
-  width: 124rpx;
-  height: 62rpx;
-  margin: 0;
+  width: 112rpx;
+  height: 58rpx;
   font-size: 24rpx;
-  line-height: 62rpx;
+  line-height: 58rpx;
   color: #ffffff;
-  background: #0f766e;
+  background: #00873c;
   border: 0;
-  border-radius: 999rpx;
+  border-radius: 6rpx;
 }
 
-.nav-row {
+.feed-switch {
   display: flex;
-  gap: 16rpx;
   align-items: center;
   margin-top: 18rpx;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 8rpx;
+  overflow: hidden;
 }
 
-.nav-row__item {
+.feed-switch__item,
+.feed-switch__more {
   flex: 1;
-  height: 64rpx;
-  margin: 0;
-  font-size: 28rpx;
-  color: #64748b;
+  height: 66rpx;
+  font-size: 26rpx;
+  color: #3b352e;
   background: transparent;
   border: 0;
-  border-radius: 999rpx;
+  border-radius: 0;
 }
 
-.nav-row__item--active {
-  font-weight: 800;
-  color: #0f172a;
-  background: #ffffff;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.08);
+.feed-switch__item--active {
+  font-weight: 700;
+  color: #00873c;
+  background: #e8f3ec;
 }
 
-.nav-row__toggle {
-  width: 72rpx;
-  height: 64rpx;
-  margin: 0;
-  font-size: 34rpx;
-  line-height: 64rpx;
-  color: #0f766e;
-  background: #ecfdf5;
-  border: 0;
-  border-radius: 50%;
+.feed-switch__more {
+  max-width: 180rpx;
+  padding: 0 16rpx;
+  color: #736b61;
+  border-left: 2rpx solid #e5e0d6;
 }
 
 .nav-dropdown {
   display: flex;
   flex-wrap: wrap;
-  gap: 14rpx;
-  padding: 18rpx;
-  margin-top: 16rpx;
+  padding: 14rpx 0 0;
+  margin-right: -12rpx;
   background: #ffffff;
-  border-radius: 24rpx;
-  box-shadow: 0 14rpx 32rpx rgba(15, 23, 42, 0.08);
+  border-top: 2rpx solid #e5e0d6;
+  margin-top: 18rpx;
 }
 
 .nav-dropdown__button {
-  min-width: 120rpx;
-  height: 58rpx;
-  margin: 0;
+  min-width: 118rpx;
+  height: 56rpx;
+  margin: 0 12rpx 12rpx 0;
   font-size: 24rpx;
-  line-height: 58rpx;
-  color: #334155;
-  background: #f8fafc;
-  border: 0;
-  border-radius: 999rpx;
+  line-height: 56rpx;
+  color: #3b352e;
+  background: #fdfbf6;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
+}
+
+.nav-dropdown__button--active {
+  color: #00873c;
+  background: #e8f3ec;
+  border-color: #c8dcca;
 }
 
 .filter-strip {
   width: 100%;
-  margin-top: 16rpx;
+  margin-top: 18rpx;
   white-space: nowrap;
 }
 
 .filter-strip__content {
   display: inline-flex;
-  gap: 12rpx;
+  padding-right: 22rpx;
 }
 
 .filter-chip {
   display: inline-flex;
   align-items: center;
-  height: 58rpx;
-  padding: 0 20rpx;
-  margin: 0;
+  height: 56rpx;
+  padding: 0 18rpx;
+  margin: 0 12rpx 0 0;
   font-size: 23rpx;
-  line-height: 58rpx;
-  color: #475569;
+  line-height: 56rpx;
+  color: #736b61;
   background: #ffffff;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 999rpx;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
 }
 
 .filter-chip--active {
-  color: #0f766e;
-  background: #ecfdf5;
-  border-color: #5eead4;
+  color: #00873c;
+  background: #e8f3ec;
+  border-color: #c8dcca;
 }
 
 .feed-space {
-  padding: 24rpx 24rpx 0;
+  padding: 28rpx 28rpx 0;
 }
 
 .waterfall {
   display: flex;
-  gap: 20rpx;
   align-items: flex-start;
   max-width: 720rpx;
   margin: 0 auto;
@@ -482,130 +537,73 @@ onMounted(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 22rpx;
 }
 
 .waterfall__column--right {
+  margin-left: 20rpx;
   padding-top: 44rpx;
 }
 
 .post-card {
   overflow: hidden;
-  background: #ffffff;
-  border: 2rpx solid rgba(226, 232, 240, 0.8);
-  border-radius: 28rpx;
-  box-shadow: 0 16rpx 34rpx rgba(15, 23, 42, 0.07);
+  margin-bottom: 22rpx;
+  background: #fdfbf6;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 8rpx;
+  box-shadow: 0 8rpx 18rpx rgba(120, 113, 108, 0.08);
 }
 
 .post-card--left:nth-child(2n) {
-  transform: translateY(18rpx);
+  transform: translateY(12rpx);
 }
 
 .post-card--right:nth-child(2n + 1) {
-  transform: translateY(-10rpx);
+  transform: translateY(-8rpx);
 }
 
 .post-card__image {
   width: 100%;
-  height: 230rpx;
-  background: #e2e8f0;
+  height: 222rpx;
+  background: #e5e0d6;
 }
 
 .post-card__body {
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
-  padding: 18rpx;
+  padding: 20rpx;
 }
 
 .post-card__title {
-  font-size: 28rpx;
-  font-weight: 800;
+  font-size: 27rpx;
+  font-weight: 700;
   line-height: 1.35;
-  color: #0f172a;
+  color: #1c1c1c;
 }
 
 .post-card__meta,
 .post-card__seller {
+  margin-top: 10rpx;
   font-size: 22rpx;
   line-height: 1.4;
-  color: #64748b;
+  color: #736b61;
 }
 
 .post-card__footer {
   display: flex;
-  gap: 10rpx;
   align-items: center;
   justify-content: space-between;
+  margin-top: 14rpx;
 }
 
 .post-card__price {
   font-size: 30rpx;
-  font-weight: 900;
-  color: #ef4444;
+  font-weight: 800;
+  color: #b3261e;
 }
 
 .loading {
   padding: 36rpx 0;
-  color: #64748b;
+  color: #736b61;
   text-align: center;
-}
-
-.bottom-tabs {
-  position: fixed;
-  right: 24rpx;
-  bottom: 24rpx;
-  left: 24rpx;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.28fr 1fr 1fr;
-  gap: 10rpx;
-  align-items: end;
-  padding: 14rpx;
-  background: #ffffff;
-  border: 2rpx solid rgba(226, 232, 240, 0.82);
-  border-radius: 36rpx;
-  box-shadow: 0 18rpx 44rpx rgba(15, 23, 42, 0.12);
-}
-
-.bottom-tabs__item,
-.bottom-tabs__publish {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 86rpx;
-  padding: 0;
-  margin: 0;
-  font-size: 21rpx;
-  line-height: 1.2;
-  color: #0f766e;
-  background: transparent;
-  border: 0;
-  border-radius: 24rpx;
-}
-
-.bottom-tabs__item--active {
-  color: #0f766e;
-  background: rgba(15, 118, 110, 0.08);
-}
-
-.bottom-tabs__icon {
-  margin-bottom: 6rpx;
-  font-size: 30rpx;
-}
-
-.bottom-tabs__publish {
-  height: 106rpx;
-  color: #ffffff;
-  background: linear-gradient(135deg, #0f766e, #22c55e);
-  box-shadow: 0 14rpx 32rpx rgba(34, 197, 94, 0.32);
-  transform: translateY(-18rpx);
-}
-
-.bottom-tabs__publish-plus {
-  font-size: 42rpx;
-  font-weight: 900;
-  line-height: 1;
 }
 </style>

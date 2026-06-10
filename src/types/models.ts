@@ -19,8 +19,6 @@ export type OrderStatus =
   | 'refunded'
   | 'closed';
 export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
-export type DeliveryMethod = 'mail' | 'self_pickup';
-export type ShippingFeeType = 'free_shipping' | 'paid_shipping' | 'no_shipping';
 export type TradeLocation =
   | 'east_campus'
   | 'west_campus'
@@ -73,12 +71,6 @@ export type ItemDetail = ItemSummary & {
   images: string[];
   image_ids?: ImageId[];
   contact: string;
-  delivery_method: DeliveryMethod;
-  shipping_fee_type: ShippingFeeType;
-  location: string;
-  latitude: number | null;
-  longitude: number | null;
-  address_detail: string;
 };
 
 export type OrderSummary = {
@@ -235,12 +227,6 @@ export type ItemForm = {
   description: string;
   trade_locations: TradeLocation[];
   images: ItemFormImage[];
-  delivery_method: DeliveryMethod;
-  shipping_fee_type: ShippingFeeType;
-  location: string;
-  latitude: number | null;
-  longitude: number | null;
-  address_detail: string;
 };
 
 export type ItemFormImage = {

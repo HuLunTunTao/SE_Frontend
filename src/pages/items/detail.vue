@@ -28,8 +28,7 @@
         <info-row label="分类" :value="item.category" />
         <info-row label="成色" :value="item.condition" />
         <info-row label="交易地点" :value="tradeLocationText" />
-        <info-row label="交付方式" :value="deliveryLabel" />
-        <info-row v-if="item.delivery_method === 'mail'" label="运费" :value="shippingLabel" />
+        <!-- 交付方式和运费字段已移除：不属于 Spec 设计，后端也不支持 -->
       </view>
 
       <!-- 商品描述 -->
@@ -94,7 +93,7 @@ import { ensureVerifiedUser } from '@/services/authGuard';
 import { itemApi, orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
 import { showToast } from '@/store/app';
-import type { DeliveryMethod, ItemDetail, ItemId, ShippingFeeType } from '@/types/models';
+import type { ItemDetail, ItemId } from '@/types/models';
 import { formatPrice } from '@/utils/format';
 
 const item = ref<ItemDetail | null>(null);
@@ -118,27 +117,6 @@ const itemStatusTone = computed(() => {
 const tradeLocationText = computed(() => {
   if (!item.value) return '';
   return item.value.trade_locations.map((tl) => tradeLocationLabelMap[tl] ?? tl).join('、');
-});
-
-const deliveryMethodLabelMap: Record<DeliveryMethod, string> = {
-  mail: '邮寄',
-  self_pickup: '买家自提',
-};
-
-const shippingFeeLabelMap: Record<ShippingFeeType, string> = {
-  free_shipping: '包邮',
-  paid_shipping: '不包邮',
-  no_shipping: '无需邮寄',
-};
-
-const deliveryLabel = computed(() => {
-  if (!item.value) return '';
-  return deliveryMethodLabelMap[item.value.delivery_method] ?? item.value.delivery_method;
-});
-
-const shippingLabel = computed(() => {
-  if (!item.value) return '';
-  return shippingFeeLabelMap[item.value.shipping_fee_type] ?? item.value.shipping_fee_type;
 });
 
 const canBuy = computed(() => item.value?.status === 'on_sale');

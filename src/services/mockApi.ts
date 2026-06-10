@@ -267,12 +267,6 @@ export const itemApi = {
       existing.images = form.images.map((image) => image.url);
       existing.cover = form.images[0]?.url ?? existing.cover;
       existing.trade_locations = form.trade_locations;
-      existing.delivery_method = form.delivery_method;
-      existing.shipping_fee_type = form.shipping_fee_type;
-      existing.location = form.location;
-      existing.latitude = form.latitude;
-      existing.longitude = form.longitude;
-      existing.address_detail = form.address_detail;
       return buildResponse(existing, '商品已更新');
     }
     const created: ItemDetail = {
@@ -291,12 +285,6 @@ export const itemApi = {
       review_status: 'pending_review',
       created_at: now,
       contact: currentUser.contact,
-      delivery_method: form.delivery_method,
-      shipping_fee_type: form.shipping_fee_type,
-      location: form.location,
-      latitude: form.latitude,
-      longitude: form.longitude,
-      address_detail: form.address_detail,
     };
     mockItems.unshift(created);
     return buildResponse(created, '商品已发布');

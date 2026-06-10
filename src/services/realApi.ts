@@ -710,12 +710,6 @@ const toItemDetailFromBuyer = (item: BuyerItemDetailResponse): ItemDetail => ({
   description: item.description,
   images: item.images,
   contact: item.seller.contact ?? '',
-  delivery_method: 'self_pickup',
-  shipping_fee_type: 'no_shipping',
-  location: '',
-  latitude: null,
-  longitude: null,
-  address_detail: '',
 });
 
 const toItemSummaryFromSeller = (item: MyItemListItemResponse): ItemSummary => ({
@@ -750,12 +744,6 @@ const toItemDetailFromSeller = (item: MyItemDetailResponse): ItemDetail => ({
   images: item.images,
   image_ids: item.image_ids.map((imageId) => imageId as ImageId),
   contact: '',
-  delivery_method: 'self_pickup',
-  shipping_fee_type: 'no_shipping',
-  location: '',
-  latitude: null,
-  longitude: null,
-  address_detail: '',
 });
 
 const buildQuery = (params: Record<string, string | number | null>): string => {

@@ -8,7 +8,7 @@
 
       <text class="paper-label">商品分类</text>
       <picker :range="categoryOptions" @change="handleCategoryChange">
-        <view class="paper-input" style="cursor:pointer;">
+        <view class="paper-input" style="cursor: pointer">
           {{ form.category || '请选择分类' }}
         </view>
       </picker>
@@ -47,7 +47,7 @@
       </view>
 
       <!-- 描述 -->
-      <text class="paper-label" style="margin-top:24rpx;">商品描述</text>
+      <text class="paper-label" style="margin-top: 24rpx">商品描述</text>
       <textarea
         v-model="form.description"
         class="paper-textarea"
@@ -78,7 +78,7 @@
           placeholder="请输入价格"
         />
       </view>
-      <text v-if="priceError" class="paper-error" style="display:block;margin-bottom:12rpx;">
+      <text v-if="priceError" class="paper-error" style="display: block; margin-bottom: 12rpx">
         {{ priceError }}
       </text>
 
@@ -89,86 +89,16 @@
           v-for="option in tradeLocationOptions"
           :key="option.value"
           class="trade-location-grid__item"
-          :class="{ 'trade-location-grid__item--active': form.trade_locations.includes(option.value) }"
+          :class="{
+            'trade-location-grid__item--active': form.trade_locations.includes(option.value),
+          }"
           @click="toggleTradeLocation(option.value)"
         >
           <text class="trade-location-grid__text">{{ option.label }}</text>
         </view>
       </view>
-      <text v-if="tradeLocationError" class="paper-error" style="display:block;margin-top:8rpx;">
+      <text v-if="tradeLocationError" class="paper-error" style="display: block; margin-top: 8rpx">
         {{ tradeLocationError }}
-      </text>
-
-      <view class="paper-divider" />
-
-      <!-- 交付方式 -->
-      <text class="paper-label">交付方式</text>
-      <segmented-control
-        v-model="form.delivery_method"
-        :options="deliveryOptions"
-        @update:model-value="form.delivery_method = $event as DeliveryMethod"
-      />
-
-      <!-- 邮寄选项 -->
-      <view v-if="form.delivery_method === 'mail'" style="margin-top:16rpx;">
-        <text class="paper-label">运费方式</text>
-        <view class="shipping-options">
-          <button
-            v-for="option in shippingOptions"
-            :key="option.value"
-            class="shipping-options__item"
-            :class="{ 'shipping-options__item--active': form.shipping_fee_type === option.value }"
-            @click="form.shipping_fee_type = option.value"
-          >
-            {{ option.label }}
-          </button>
-        </view>
-      </view>
-      <text v-else class="paper-hint" style="display:block;margin-top:12rpx;">
-        买家自提时默认无需邮寄，可在位置中写清取货点。
-      </text>
-    </view>
-
-    <!-- 4. 具体交付位置 -->
-    <view class="paper-panel">
-      <text class="paper-section-title">具体交付位置</text>
-      <text class="paper-hint" style="display:block;margin-bottom:16rpx;">
-        填写具体交付地址，与上方「交易地点」（校区）是不同的概念。
-      </text>
-
-      <view class="location-search">
-        <input v-model="locationKeyword" class="paper-input" placeholder="搜索地址，如 图书馆" style="flex:1;margin-bottom:0;" />
-        <button class="paper-btn paper-btn--sm" style="flex-shrink:0;margin-left:12rpx;" @click="handleSearchLocation">
-          搜索
-        </button>
-      </view>
-
-      <button class="paper-btn paper-btn--sm" style="margin-top:14rpx;width:100%;" @click="handleLocate">
-        调用定位获取附近位置
-      </button>
-
-      <view v-if="locationCandidates.length > 0" class="location-candidates">
-        <button
-          v-for="candidate in locationCandidates"
-          :key="candidate.id"
-          class="location-candidates__item"
-          :class="{ 'location-candidates__item--active': form.location === candidate.name }"
-          @click="selectLocation(candidate)"
-        >
-          <text class="location-candidates__name">{{ candidate.name }}</text>
-          <text class="location-candidates__address">{{ candidate.address }}</text>
-        </button>
-      </view>
-
-      <text class="paper-label" style="margin-top:20rpx;">地址补充说明</text>
-      <input
-        v-model="form.address_detail"
-        class="paper-input"
-        placeholder="如 图书馆一楼门口、北门右侧"
-      />
-
-      <text v-if="form.location" class="paper-hint" style="display:block;">
-        已选择：{{ form.location }}{{ form.address_detail ? ' · ' + form.address_detail : '' }}
       </text>
     </view>
 
@@ -186,25 +116,15 @@
 import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import PageShell from '@/components/user/page-shell.vue';
-import SegmentedControl from '@/components/user/segmented-control.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import { categoryOptions, tradeLocationOptions } from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { imageApi, itemApi } from '@/services/api';
 import { back } from '@/services/router';
-import { getLocationCandidates, searchLocationCandidates } from '@/services/location';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { showToast } from '@/store/app';
-import type {
-  DeliveryMethod,
-  ItemForm,
-  ItemFormImage,
-  ItemId,
-  LocationCandidate,
-  ShippingFeeType,
-  TradeLocation,
-} from '@/types/models';
+import type { ItemForm, ItemFormImage, ItemId, TradeLocation } from '@/types/models';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 const MAX_IMAGE_COUNT = 6;
@@ -212,17 +132,6 @@ const MAX_IMAGE_COUNT = 6;
 onShow(() => {
   setCustomTabBarSelected(2);
 });
-
-const deliveryOptions = [
-  { label: '邮寄', value: 'mail' },
-  { label: '买家自提', value: 'self_pickup' },
-];
-
-const shippingOptions: { label: string; value: ShippingFeeType }[] = [
-  { label: '包邮', value: 'free_shipping' },
-  { label: '不包邮', value: 'paid_shipping' },
-  { label: '无需邮寄', value: 'no_shipping' },
-];
 
 const form = reactive<ItemForm>({
   name: '',
@@ -232,19 +141,11 @@ const form = reactive<ItemForm>({
   description: '',
   trade_locations: ['east_campus'],
   images: [],
-  delivery_method: 'mail',
-  shipping_fee_type: 'free_shipping',
-  location: '',
-  latitude: null,
-  longitude: null,
-  address_detail: '',
 });
 
 const priceInput = ref('0');
 const priceError = ref('');
 const tradeLocationError = ref('');
-const locationKeyword = ref('');
-const locationCandidates = ref<LocationCandidate[]>([]);
 const isGenerating = ref(false);
 const isSubmitting = ref(false);
 
@@ -284,14 +185,7 @@ const hydrateForm = async (itemId: ItemId): Promise<void> => {
     image_id: response.data.image_ids?.[index] ?? ((index + 1) as ItemFormImage['image_id']),
     url,
   }));
-  form.delivery_method = response.data.delivery_method;
-  form.shipping_fee_type = response.data.shipping_fee_type;
-  form.location = response.data.location;
-  form.latitude = response.data.latitude;
-  form.longitude = response.data.longitude;
-  form.address_detail = response.data.address_detail;
   priceInput.value = `${response.data.price}`;
-  locationKeyword.value = response.data.location;
 };
 
 const handleChooseImages = async (source: ImageSource): Promise<void> => {
@@ -334,31 +228,6 @@ const handleAiWrite = async (): Promise<void> => {
   showToast('AI 描述已生成');
 };
 
-const handleLocate = async (): Promise<void> => {
-  const [error, candidates] = await getLocationCandidates();
-  if (error) {
-    showToast(error.message, 'warning');
-    return;
-  }
-  locationCandidates.value = candidates;
-  showToast('已获取附近可选位置');
-};
-
-const handleSearchLocation = (): void => {
-  locationCandidates.value = searchLocationCandidates(locationKeyword.value);
-  if (locationCandidates.value.length === 0) {
-    showToast('未找到匹配地址，可手动填写', 'warning');
-  }
-};
-
-const selectLocation = (candidate: LocationCandidate): void => {
-  form.location = candidate.name;
-  form.latitude = candidate.latitude;
-  form.longitude = candidate.longitude;
-  form.address_detail = candidate.address;
-  locationKeyword.value = candidate.name;
-};
-
 const validateForm = (): boolean => {
   priceError.value = '';
   tradeLocationError.value = '';
@@ -384,10 +253,6 @@ const validateForm = (): boolean => {
     tradeLocationError.value = '请至少选择一个交易地点';
     return false;
   }
-  if (!form.location.trim() && !form.address_detail.trim()) {
-    showToast('请选择或填写所在位置', 'warning');
-    return false;
-  }
   return true;
 };
 
@@ -396,9 +261,6 @@ const handleSubmit = async (): Promise<void> => {
   isSubmitting.value = true;
   try {
     form.price = Number(priceInput.value || '0');
-    if (form.delivery_method === 'self_pickup') {
-      form.shipping_fee_type = 'no_shipping';
-    }
     await itemApi.saveItem(form);
     showToast(form.item_id ? '商品已更新' : '商品已发布');
     back();
@@ -548,84 +410,5 @@ onMounted(() => {
 .trade-location-grid__item--active .trade-location-grid__text {
   color: #00873c;
   font-weight: 600;
-}
-
-/* 运费选项 */
-.shipping-options {
-  display: flex;
-  gap: 12rpx;
-}
-
-.shipping-options__item {
-  flex: 1;
-  height: 64rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24rpx;
-  background: #ffffff;
-  color: #3b352e;
-  border: 2rpx solid #e5e0d6;
-  border-radius: 6rpx;
-  padding: 0;
-  margin: 0;
-}
-
-.shipping-options__item::after {
-  border: none;
-}
-
-.shipping-options__item--active {
-  background: #e8f3ec;
-  border-color: #00873c;
-  color: #00873c;
-  font-weight: 600;
-}
-
-/* 位置搜索 */
-.location-search {
-  display: flex;
-  align-items: center;
-}
-
-/* 位置候选 */
-.location-candidates {
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-  margin-top: 14rpx;
-}
-
-.location-candidates__item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 18rpx 22rpx;
-  background: #ffffff;
-  border: 2rpx solid #e5e0d6;
-  border-radius: 6rpx;
-  text-align: left;
-  margin: 0;
-}
-
-.location-candidates__item::after {
-  border: none;
-}
-
-.location-candidates__item--active {
-  background: #e8f3ec;
-  border-color: #00873c;
-}
-
-.location-candidates__name {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #1c1c1c;
-}
-
-.location-candidates__address {
-  margin-top: 6rpx;
-  font-size: 24rpx;
-  color: #736b61;
 }
 </style>

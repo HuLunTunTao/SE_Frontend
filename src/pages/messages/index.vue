@@ -2,37 +2,47 @@
   <page-shell title="消息" subtitle="交易会话与系统通知" is-tab-page>
     <empty-state v-if="!isLoading && conversations.length === 0" title="暂无消息" description="交易消息和系统通知会显示在这里" />
 
-    <view v-else class="conv-list">
-      <view
-        v-for="conv in conversations"
-        :key="conv.conversation_id"
-        class="conv-card paper-panel"
-        @click="goToChat(conv)"
-      >
-        <image
-          v-if="conv.item"
-          class="conv-item-cover"
-          :src="conv.item.cover_image || '/static/default-avatar.png'"
-          mode="aspectFill"
-        />
-        <image
-          v-else
-          class="conv-avatar"
-          :src="conv.peer.avatar || '/static/default-avatar.png'"
-          mode="aspectFill"
-        />
-        <view class="conv-body">
-          <view class="conv-top">
-            <text class="conv-name">{{ conv.peer.nickname }}</text>
-            <text class="conv-time">{{ formatTime(conv.last_message_at) }}</text>
-          </view>
-          <view class="conv-bottom">
-            <text class="conv-preview">{{ previewText(conv.last_message) }}</text>
-            <view v-if="conv.unread_count > 0" class="conv-badge">{{ conv.unread_count > 99 ? '99+' : conv.unread_count }}</view>
+    <scroll-view
+      v-else
+      class="conv-scroll"
+      scroll-y
+      @scrolltolower="loadMore"
+    >
+      <view class="conv-list">
+        <view
+          v-for="conv in conversations"
+          :key="conv.conversation_id"
+          class="conv-card paper-panel"
+          @click="goToChat(conv)"
+        >
+          <image
+            v-if="conv.item"
+            class="conv-item-cover"
+            :src="conv.item.cover_image || '/static/default-avatar.png'"
+            mode="aspectFill"
+          />
+          <image
+            v-else
+            class="conv-avatar"
+            :src="conv.peer.avatar || '/static/default-avatar.png'"
+            mode="aspectFill"
+          />
+          <view class="conv-body">
+            <view class="conv-top">
+              <text class="conv-name">{{ conv.peer.nickname }}</text>
+              <text class="conv-time">{{ formatTime(conv.last_message_at) }}</text>
+            </view>
+            <view class="conv-bottom">
+              <text class="conv-preview">{{ previewText(conv.last_message) }}</text>
+              <view v-if="conv.unread_count > 0" class="conv-badge">{{ conv.unread_count > 99 ? '99+' : conv.unread_count }}</view>
+            </view>
           </view>
         </view>
+
+        <view v-if="loadingMore" class="conv-loading">加载中…</view>
+        <view v-else-if="!hasMore && conversations.length > 0" class="conv-end">— 没有更多了 —</view>
       </view>
-    </view>
+    </scroll-view>
   </page-shell>
 </template>
 
@@ -49,6 +59,9 @@ import type { ConversationSummary } from '@/types/models';
 
 const conversations = ref<ConversationSummary[]>([]);
 const isLoading = ref(true);
+const loadingMore = ref(false);
+const page = ref(1);
+const hasMore = ref(true);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 onShow(() => {
@@ -57,9 +70,9 @@ onShow(() => {
 
 onMounted(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;
-  void fetchConversations();
+  void fetchConversations(true);
   pollTimer = setInterval(() => {
-    void fetchConversations();
+    void fetchConversations(false);
   }, 3000);
 });
 
@@ -77,14 +90,45 @@ onUnload(() => {
   }
 });
 
-async function fetchConversations(): Promise<void> {
+async function fetchConversations(reset = false): Promise<void> {
   try {
-    const res = await conversationApi.listConversations();
-    conversations.value = res.data.list;
+    if (reset) {
+      const res = await conversationApi.listConversations(1);
+      conversations.value = res.data.list;
+      page.value = 1;
+      hasMore.value = res.data.pagination.page < res.data.pagination.total_pages;
+    } else {
+      // 轮询：始终拉第一页获取最新会话，合并更新
+      const res = await conversationApi.listConversations(1);
+      const latest = res.data.list;
+      const latestMap = new Map(latest.map((c) => [c.conversation_id, c]));
+      const existingIds = new Set(conversations.value.map((c) => c.conversation_id));
+      // 更新已有会话的预览信息，插入新增会话
+      const updated = conversations.value.map((c) => latestMap.get(c.conversation_id) ?? c);
+      const newConvs = latest.filter((c) => !existingIds.has(c.conversation_id));
+      conversations.value = [...newConvs, ...updated];
+      hasMore.value = res.data.pagination.page < res.data.pagination.total_pages;
+    }
   } catch {
     // silently ignore poll errors
   } finally {
     isLoading.value = false;
+  }
+}
+
+async function loadMore(): Promise<void> {
+  if (loadingMore.value || !hasMore.value) return;
+  loadingMore.value = true;
+  try {
+    const nextPage = page.value + 1;
+    const res = await conversationApi.listConversations(nextPage);
+    conversations.value = [...conversations.value, ...res.data.list];
+    page.value = nextPage;
+    hasMore.value = res.data.pagination.page < res.data.pagination.total_pages;
+  } catch {
+    // silently ignore
+  } finally {
+    loadingMore.value = false;
   }
 }
 
@@ -118,6 +162,10 @@ function formatTime(ts: number): string {
 </script>
 
 <style scoped>
+.conv-scroll {
+  flex: 1;
+  height: 0;
+}
 .conv-list {
   display: flex;
   flex-direction: column;
@@ -191,5 +239,12 @@ function formatTime(ts: number): string {
   border-radius: 18rpx;
   text-align: center;
   flex-shrink: 0;
+}
+.conv-loading,
+.conv-end {
+  text-align: center;
+  font-size: 24rpx;
+  color: #999;
+  padding: 24rpx 0;
 }
 </style>

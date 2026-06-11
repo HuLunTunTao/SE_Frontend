@@ -95,8 +95,8 @@
 </template>
 
 <script setup lang="ts">
-import { onHide, onMounted, onUnload } from '@dcloudio/uni-app';
-import { nextTick, ref } from 'vue';
+import { onHide, onUnload } from '@dcloudio/uni-app';
+import { nextTick, onMounted, ref } from 'vue';
 import { useAppStore } from '@/store/app';
 import { back, navigate } from '@/services/router';
 import { conversationApi, imageApi } from '@/services/api';

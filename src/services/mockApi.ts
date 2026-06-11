@@ -37,6 +37,7 @@ import type {
   UserProfileUpdatePayload,
   VerificationAppeal,
   VerificationAppealSubmitted,
+  WalletBalance,
 } from '@/types/models';
 import { buildRequestId, toUnixTimestamp } from '@/utils/format';
 
@@ -559,16 +560,7 @@ export const orderApi = {
     }
     return [null, buildResponse(target, '已确认收货')];
   },
-  async getWallet(): Promise<
-    Result<
-      ApiResponse<{
-        user_id: string;
-        available_balance: number;
-        frozen_balance: number;
-        status: string;
-      }>
-    >
-  > {
+  async getWallet(): Promise<Result<ApiResponse<WalletBalance>>> {
     await delay();
     const currentUser = getCurrentUser();
     const wallet = mockWallets[currentUser.user_id];

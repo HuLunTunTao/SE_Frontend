@@ -39,12 +39,11 @@ import PageShell from '@/components/user/page-shell.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import EmptyState from '@/components/empty-state.vue';
 import { ensureVerifiedUser } from '@/services/authGuard';
-import { orderApi } from '@/services/mockApi';
+import { orderApi } from '@/services/api';
+import type { WalletBalance } from '@/types/models';
 import { formatPrice } from '@/utils/format';
 
-const wallet = ref<{ available_balance: string; frozen_balance: string; status: string } | null>(
-  null,
-);
+const wallet = ref<WalletBalance | null>(null);
 
 const fetchWallet = async (): Promise<void> => {
   const [error, response] = await orderApi.getWallet();

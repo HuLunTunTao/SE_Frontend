@@ -119,6 +119,12 @@ export type OrderDetail = OrderSummary & {
   refunded_at?: number | null;
 };
 
+export type WalletBalance = {
+  available_balance: string;
+  frozen_balance: string;
+  status: string;
+};
+
 export type AdminProfile = {
   admin_id: AdminId;
   username: string;

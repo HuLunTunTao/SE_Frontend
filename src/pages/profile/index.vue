@@ -111,7 +111,8 @@ import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { navigate } from '@/services/router';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
-import type { ImageId, VerificationAppeal } from '@/types/models';
+import type { ImageId, VerificationAppeal, WalletBalance } from '@/types/models';
+import { formatPrice } from '@/utils/format';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 onShow(() => {
@@ -131,9 +132,7 @@ const avatarPreview = computed(() =>
     : selectedAvatarPath.value || user.value?.avatar || DEFAULT_AVATAR,
 );
 const latestAppeal = ref<VerificationAppeal | null>(null);
-const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
-  null,
-);
+const wallet = ref<WalletBalance | null>(null);
 const showEdit = ref(false);
 const showLogoutSheet = ref(false);
 const isSaving = ref(false);
@@ -168,7 +167,7 @@ const profileChanged = computed(() => {
 
 const walletSummary = computed(() => {
   if (!wallet.value) return '加载中';
-  return `可用 ¥${wallet.value.available_balance.toFixed(2)}（模拟）`;
+  return `可用 ${formatPrice(wallet.value.available_balance)}（模拟）`;
 });
 
 const appealSummary = computed(() => {

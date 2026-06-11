@@ -1,6 +1,6 @@
 import { request } from '@/services/request';
 import { isUserSessionExpired, useAppStore } from '@/store/app';
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse, Result } from '@/types/api';
 import type {
   AdminAppealDetail,
   AdminAppealSummary,
@@ -43,6 +43,7 @@ import type {
   UserStatus,
   VerificationAppeal,
   VerificationAppealSubmitted,
+  WalletBalance,
 } from '@/types/models';
 import { buildRequestId } from '@/utils/format';
 import type { PagedList } from '@/types/api';
@@ -100,6 +101,16 @@ type VerificationAppealSubmittedResponse = {
   appeal_id: number;
   status: Extract<AppealStatus, 'pending'>;
   created_at: number;
+};
+
+type OrderCreatedResponse = {
+  order_id: number;
+};
+
+type WalletBalanceResponse = {
+  available_balance: string;
+  frozen_balance: string;
+  status: string;
 };
 
 type BuyerItemListItemResponse = {
@@ -872,6 +883,47 @@ export const itemApi = {
       method: 'POST',
     });
     return { ...response, data: { item_id: String(response.data.item_id) as ItemId } };
+  },
+};
+
+export const orderApi = {
+  async createOrder(itemId: ItemId): Promise<Result<ApiResponse<{ order_id: OrderId }>>> {
+    try {
+      const response = await request<OrderCreatedResponse>({
+        url: '/user/orders/create',
+        method: 'POST',
+        data: { item_id: Number(itemId) },
+      });
+      return [
+        null,
+        {
+          ...response,
+          data: { order_id: String(response.data.order_id) as OrderId },
+        },
+      ];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async getWallet(): Promise<Result<ApiResponse<WalletBalance>>> {
+    try {
+      const response = await request<WalletBalanceResponse>({
+        url: '/user/wallet',
+        method: 'GET',
+      });
+      return [
+        null,
+        {
+          ...response,
+          data: {
+            ...response.data,
+            status: response.data.status === 'normal' ? 'active' : response.data.status,
+          },
+        },
+      ];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
   },
 };
 

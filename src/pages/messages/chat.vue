@@ -362,6 +362,7 @@ async function scrollToBottom(): Promise<void> {
   display: flex;
   align-items: flex-start;
   gap: 12rpx;
+  width: 100%;
 }
 .msg-row--mine {
   justify-content: flex-end;
@@ -380,6 +381,7 @@ async function scrollToBottom(): Promise<void> {
   max-width: 70%;
   border-radius: 12rpx;
   padding: 16rpx 20rpx;
+  overflow: hidden;
 }
 .msg-bubble--mine {
   background: #95c99a;

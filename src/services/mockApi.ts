@@ -954,10 +954,18 @@ export const conversationApi = {
     mockMessages[conversationId]!.push(msg);
     return buildResponse(msg);
   },
-  async startConversation(peerUserId: number, itemId?: number): Promise<ApiResponse<{ conversation_id: number }>> {
+  async startConversation(peerUserId: number, itemId?: number): Promise<ApiResponse<import('@/types/models').ConversationSummary>> {
     await delay();
     const id = Date.now();
-    return buildResponse({ conversation_id: id });
+    const summary: import('@/types/models').ConversationSummary = {
+      conversation_id: id,
+      peer: { user_id: peerUserId, nickname: `用户${peerUserId}`, avatar: null },
+      item: itemId ? { item_id: itemId, name: '商品名称', price: '0.00', cover_image: null } : null,
+      last_message: null,
+      unread_count: 0,
+      last_message_at: Math.floor(Date.now() / 1000),
+    };
+    return buildResponse(summary);
   },
   async markRead(_conversationId: number): Promise<ApiResponse<null>> {
     await delay();

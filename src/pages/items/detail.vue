@@ -176,8 +176,10 @@ const handleChatWithSeller = async (): Promise<void> => {
   if (!ensureVerifiedUser()) return;
   try {
     const res = await conversationApi.startConversation(item.value.seller_id, item.value.item_id);
-    const seller = { user_id: item.value.seller_id, nickname: item.value.seller_name, avatar: null };
-    navigate(`/pages/messages/chat?conversation_id=${res.data.conversation_id}&peer=${encodeURIComponent(JSON.stringify(seller))}`);
+    const conv = res.data;
+    const peer = encodeURIComponent(JSON.stringify(conv.peer));
+    const convItem = conv.item ? `&item=${encodeURIComponent(JSON.stringify(conv.item))}` : '';
+    navigate(`/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}${convItem}`);
   } catch {
     showToast('发起会话失败', 'warning');
   }

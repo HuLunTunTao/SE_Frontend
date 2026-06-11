@@ -7,6 +7,20 @@
       <view class="chat-header__spacer" />
     </view>
 
+    <!-- 关联商品卡片 -->
+    <view v-if="convItem" class="chat-item-card" @click="goToItem(convItem.item_id)">
+      <image
+        class="chat-item-card__cover"
+        :src="convItem.cover_image || '/static/default-avatar.png'"
+        mode="aspectFill"
+      />
+      <view class="chat-item-card__body">
+        <text class="chat-item-card__name">{{ convItem.name }}</text>
+        <text class="chat-item-card__price">{{ convItem.price }}</text>
+      </view>
+      <text class="chat-item-card__arrow">›</text>
+    </view>
+
     <!-- 消息列表 -->
     <scroll-view
       class="chat-msgs"
@@ -93,6 +107,7 @@ const store = useAppStore();
 const conversationId = ref(0);
 const peerName = ref('聊天');
 const peerAvatar = ref('/static/default-avatar.png');
+const convItem = ref<ConversationSummary['item']>(null);
 const myUserId = store.user?.user_id ?? 0;
 
 const messages = ref<MessageItem[]>([]);
@@ -114,6 +129,12 @@ onMounted(() => {
       const p = JSON.parse(decodeURIComponent(raw)) as ConversationSummary['peer'];
       peerName.value = p.nickname;
       peerAvatar.value = p.avatar || '/static/default-avatar.png';
+    }
+  } catch { /* ignore parse errors */ }
+  try {
+    const rawItem = current?.options?.item;
+    if (rawItem) {
+      convItem.value = JSON.parse(decodeURIComponent(rawItem)) as ConversationSummary['item'];
     }
   } catch { /* ignore parse errors */ }
 
@@ -212,6 +233,10 @@ function viewOrder(orderId: number): void {
   navigate('/pages/orders/detail?id=' + String(orderId));
 }
 
+function goToItem(itemId: number): void {
+  navigate('/pages/items/detail?id=' + String(itemId));
+}
+
 function goBack(): void {
   back();
 }
@@ -250,6 +275,49 @@ async function scrollToBottom(): Promise<void> {
 .chat-header__spacer {
   width: 80rpx;
 }
+
+/* ── 关联商品卡片 ── */
+.chat-item-card {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 24rpx;
+  background: #fdfbf6;
+  border-bottom: 2rpx solid #e5e0d6;
+  cursor: pointer;
+}
+.chat-item-card__cover {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+  background: #e5e0d6;
+}
+.chat-item-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+.chat-item-card__name {
+  font-size: 28rpx;
+  color: #3d3929;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-item-card__price {
+  font-size: 26rpx;
+  color: #b3261e;
+  font-weight: 600;
+}
+.chat-item-card__arrow {
+  font-size: 36rpx;
+  color: #ccc;
+  flex-shrink: 0;
+}
+
 .chat-msgs {
   flex: 1;
   padding: 16rpx 24rpx;

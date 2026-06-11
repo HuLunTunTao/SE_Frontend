@@ -1332,7 +1332,7 @@ export const conversationApi = {
   async startConversation(peerUserId: number, itemId?: number) {
     const body: Record<string, unknown> = { peer_user_id: peerUserId };
     if (itemId) body.item_id = itemId;
-    return request<{ conversation_id: number }>({
+    return request<import('@/types/models').ConversationSummary>({
       url: '/user/conversations/start',
       method: 'POST',
       data: body,

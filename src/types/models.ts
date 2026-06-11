@@ -76,6 +76,19 @@ export type ItemDetail = ItemSummary & {
   off_shelf_previous_status?: ItemStatus | null;
 };
 
+export type FavoriteStatusFilter = 'all' | 'on_sale' | 'trading' | 'sold' | 'off_shelf';
+
+export type FavoriteItem = {
+  item_id: ItemId;
+  name: string;
+  price: string;
+  cover_image: string;
+  status: ItemStatus;
+  seller_id: UserId;
+  seller_nickname: string;
+  favorited_at: number;
+};
+
 export type OrderSummary = {
   order_id: OrderId;
   item_id: ItemId;

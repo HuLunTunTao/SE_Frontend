@@ -103,6 +103,12 @@
       }
     },
     {
+      "path": "pages/favorites/index",
+      "style": {
+        "navigationBarTitleText": "我的收藏"
+      }
+    },
+    {
       "path": "pages/dev/image-upload-test",
       "style": {
         "navigationBarTitleText": "图片上传测试"

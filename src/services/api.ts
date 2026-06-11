@@ -2,6 +2,7 @@ import { APP_CONFIG } from '@/config/app';
 import * as mock from '@/services/mockApi';
 import * as real from '@/services/realApi';
 import { uploadImage } from '@/services/imageApi';
+export { favoriteApi } from '@/services/favoriteApi';
 
 export const authApi = {
   loginWithWechat: APP_CONFIG.useMockApi

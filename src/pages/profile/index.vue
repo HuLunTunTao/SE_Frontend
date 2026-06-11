@@ -202,9 +202,9 @@ const mainGridItems = computed<ActionGridItem[]>(() => [
     summary: '发布与管理',
   },
   {
-    key: 'myOrders',
-    title: '我的订单',
-    summary: '买家与卖家订单',
+    key: 'favorites',
+    title: '我的收藏',
+    summary: '管理已收藏商品',
   },
 ]);
 
@@ -345,8 +345,8 @@ const handleGridSelect = (item: ActionGridItem): void => {
     case 'myItems':
       navigate('/pages/seller/items');
       return;
-    case 'myOrders':
-      navigate('/pages/orders/list', { mode: 'tab' });
+    case 'favorites':
+      navigate('/pages/favorites/index');
       return;
     case 'imageTest':
       navigate('/pages/dev/image-upload-test');

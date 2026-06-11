@@ -64,7 +64,19 @@
       :primary-label="buyButtonText"
       :primary-disabled="!canBuy"
       @primary="showBuySheet = true"
-    />
+    >
+      <template #left>
+        <button
+          class="favorite-btn"
+          :class="{ 'favorite-btn--active': isFavorited }"
+          :disabled="isOwnItem || isFavoriteSaving"
+          plain
+          @click="handleFavoriteToggle"
+        >
+          {{ isOwnItem ? '自己的商品' : isFavorited ? '已收藏' : '收藏' }}
+        </button>
+      </template>
+    </sticky-action-bar>
 
     <!-- 下单确认弹层 -->
     <confirm-sheet
@@ -88,15 +100,20 @@ import InfoRow from '@/components/user/info-row.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import { itemStatusLabelMap, tradeLocationLabelMap } from '@/constants/options';
-import { ensureVerifiedUser } from '@/services/authGuard';
-import { conversationApi, itemApi, orderApi } from '@/services/api';
+import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
+import { conversationApi, favoriteApi, itemApi, orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
-import { showToast } from '@/store/app';
+import { showToast, useAppStore } from '@/store/app';
 import type { ItemDetail, ItemId } from '@/types/models';
 import { formatPrice } from '@/utils/format';
 
 const item = ref<ItemDetail | null>(null);
 const showBuySheet = ref(false);
+const isFavorited = ref(false);
+const isFavoriteSaving = ref(false);
+const store = useAppStore();
+
+const isOwnItem = computed(() => item.value?.seller_id === store.user?.user_id);
 
 const displayImages = computed(() => {
   if (!item.value) return [];
@@ -148,6 +165,33 @@ const getItemId = (): ItemId => {
 const fetchDetail = async (): Promise<void> => {
   const response = await itemApi.getItemDetail(getItemId());
   item.value = response.data;
+  if (store.user && store.token && !isOwnItem.value) {
+    try {
+      isFavorited.value = (await favoriteApi.getStatus(response.data.item_id)).data.is_favorited;
+    } catch {
+      isFavorited.value = false;
+    }
+  }
+};
+
+const handleFavoriteToggle = async (): Promise<void> => {
+  if (!item.value || isFavoriteSaving.value || isOwnItem.value) return;
+  if (!ensureLoggedIn()) return;
+  const previous = isFavorited.value;
+  isFavorited.value = !previous;
+  isFavoriteSaving.value = true;
+  try {
+    const response = previous
+      ? await favoriteApi.unfavorite(item.value.item_id)
+      : await favoriteApi.favorite(item.value.item_id);
+    isFavorited.value = response.data.is_favorited;
+    showToast(isFavorited.value ? '已收藏' : '已取消收藏');
+  } catch {
+    isFavorited.value = previous;
+    showToast('收藏操作失败', 'warning');
+  } finally {
+    isFavoriteSaving.value = false;
+  }
 };
 
 const handleBuy = async (): Promise<void> => {
@@ -179,7 +223,9 @@ const handleChatWithSeller = async (): Promise<void> => {
     const conv = res.data;
     const peer = encodeURIComponent(JSON.stringify(conv.peer));
     const convItem = conv.item ? `&item=${encodeURIComponent(JSON.stringify(conv.item))}` : '';
-    navigate(`/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}${convItem}`);
+    navigate(
+      `/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}${convItem}`,
+    );
   } catch {
     showToast('发起会话失败', 'warning');
   }
@@ -256,6 +302,28 @@ onMounted(() => {
   font-size: 28rpx;
   color: #1c1c1c;
   line-height: 1.8;
+}
+
+.favorite-btn {
+  width: 190rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 20rpx;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 6rpx;
+  background: #fdfbf6;
+  color: #3b352e;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.favorite-btn--active {
+  border-color: #e5d5c0;
+  background: #f6ebdd;
+  color: #a2622a;
 }
 
 .detail-secondary {

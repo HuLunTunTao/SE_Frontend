@@ -42,7 +42,7 @@
         </view>
 
         <!-- 自己发的：右对齐 -->
-        <view v-else-if="msg.sender_id === myUserId" class="msg-row msg-row--mine">
+        <view v-else-if="String(msg.sender_id) === myUserId" class="msg-row msg-row--mine">
           <view class="msg-bubble msg-bubble--mine">
             <image
               v-if="msg.kind === 'image'"
@@ -108,7 +108,7 @@ const conversationId = ref(0);
 const peerName = ref('聊天');
 const peerAvatar = ref('/static/default-avatar.png');
 const convItem = ref<ConversationSummary['item']>(null);
-const myUserId = store.user?.user_id ?? 0;
+const myUserId = String(store.user?.user_id ?? '');
 
 const messages = ref<MessageItem[]>([]);
 const inputText = ref('');

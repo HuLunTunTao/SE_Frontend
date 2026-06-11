@@ -26,7 +26,7 @@ export type ImageUploadWithDiagnostics = {
   diagnostics: ImageUploadDiagnostics;
 };
 
-export type ImageUploadPurpose = 'default' | 'appeal_evidence';
+export type ImageUploadPurpose = 'default' | 'profile_avatar' | 'appeal_evidence';
 
 export type ImageUploadOptions = {
   purpose?: ImageUploadPurpose;
@@ -145,7 +145,7 @@ async function confirmUploadedImage(
 }
 
 async function prepareImageForUpload(localPath: string): Promise<ImageUploadDiagnostics> {
-  const mime = inferImageMime(localPath);
+  const mime = await resolveImageMime(localPath);
   if (mime === null) {
     showImageFailureModal('图片格式不支持', '请上传 JPEG、PNG、WebP 或 GIF 图片。');
     throw new Error('unsupported_media_type');
@@ -291,6 +291,26 @@ function inferImageMime(localPath: string): string | null {
   if (extension === 'webp') return 'image/webp';
   if (extension === 'gif') return 'image/gif';
   return null;
+}
+
+async function resolveImageMime(localPath: string): Promise<string | null> {
+  const pathMime = inferImageMime(localPath);
+  if (pathMime !== null) return pathMime;
+
+  return await new Promise<string | null>((resolve) => {
+    uni.getImageInfo({
+      src: localPath,
+      success: (result) => {
+        const type = result.type?.toLowerCase();
+        if (type === 'jpg' || type === 'jpeg') resolve('image/jpeg');
+        else if (type === 'png') resolve('image/png');
+        else if (type === 'webp') resolve('image/webp');
+        else if (type === 'gif') resolve('image/gif');
+        else resolve(null);
+      },
+      fail: () => resolve(null),
+    });
+  });
 }
 
 function formatBytes(bytes: number): string {

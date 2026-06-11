@@ -103,12 +103,19 @@
           @chooseavatar="handleChooseAvatar"
         >
           <image
-            v-if="selectedAvatarUrl"
             class="profile-avatar-img"
-            :src="selectedAvatarUrl"
+            :src="avatarPreview"
             mode="aspectFill"
+            @error="handleAvatarLoadError"
           />
-          <text v-else class="profile-avatar-placeholder">选择头像</text>
+        </button>
+      </view>
+      <view class="profile-avatar-actions">
+        <button class="paper-btn paper-btn--sm" @click="chooseAvatarFrom('album')">
+          从相册选择
+        </button>
+        <button class="paper-btn paper-btn--sm" @click="chooseAvatarFrom('camera')">
+          拍照上传
         </button>
       </view>
 
@@ -141,17 +148,20 @@ import { computed, ref } from 'vue';
 import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi, imageApi } from '@/services/api';
+import { chooseImages, type ImageSource } from '@/services/media';
 import { replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
 import type { AuthSession, ImageId, PasswordLoginPayload } from '@/types/models';
 
 const DEFAULT_WECHAT_NICKNAMES = new Set(['微信用户', '微信用户1', '微信用户2']);
+const DEFAULT_AVATAR = '/static/default-avatar.png';
 
 const store = useAppStore();
 const user = computed(() => store.user);
 const step = ref<'login' | 'profile'>('login');
 const nicknameInput = ref('');
-const selectedAvatarUrl = ref('');
+const selectedAvatarPath = ref('');
+const avatarLoadFailed = ref(false);
 const pendingSession = ref<AuthSession | null>(null);
 const pendingLoginMethod = ref<'wechat' | 'dev'>('wechat');
 const isAgreementChecked = ref(false);
@@ -170,8 +180,11 @@ const isUsableNickname = (value: string): boolean => {
   return nickname.length > 0 && !DEFAULT_WECHAT_NICKNAMES.has(nickname);
 };
 
-const shouldUploadImagePath = (value: string): boolean =>
-  value.length > 0 && !/^https?:\/\//i.test(value);
+const avatarPreview = computed(() =>
+  avatarLoadFailed.value
+    ? DEFAULT_AVATAR
+    : selectedAvatarPath.value || pendingSession.value?.user.avatar || DEFAULT_AVATAR,
+);
 
 const getWechatLoginCode = async (): Promise<string> => {
   const loginResult = await uni.login({ provider: 'weixin' });
@@ -183,7 +196,25 @@ const getWechatLoginCode = async (): Promise<string> => {
 };
 
 const handleChooseAvatar = (event: { detail?: { avatarUrl?: string } }): void => {
-  selectedAvatarUrl.value = event.detail?.avatarUrl ?? '';
+  setSelectedAvatar(event.detail?.avatarUrl ?? '');
+};
+
+const setSelectedAvatar = (localPath: string): void => {
+  selectedAvatarPath.value = localPath;
+  avatarLoadFailed.value = false;
+};
+
+const chooseAvatarFrom = async (source: ImageSource): Promise<void> => {
+  const [error, paths] = await chooseImages(source, 1);
+  if (error) {
+    if (error.message !== '已取消选择图片') showToast(error.message, 'warning');
+    return;
+  }
+  setSelectedAvatar(paths[0] ?? '');
+};
+
+const handleAvatarLoadError = (): void => {
+  avatarLoadFailed.value = true;
 };
 
 const shouldCompleteProfile = (session: AuthSession): boolean =>
@@ -194,7 +225,6 @@ const buildSessionWithProfileInput = (session: AuthSession, nickname: string): A
   user: {
     ...session.user,
     nickname: normalizeNickname(nickname),
-    avatar: selectedAvatarUrl.value || session.user.avatar,
   },
 });
 
@@ -204,8 +234,10 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
     nickname: normalizeNickname(nickname),
     contact: session.user.contact,
   };
-  if (session.user.auth_role !== 'guest' && shouldUploadImagePath(selectedAvatarUrl.value)) {
-    const avatarResponse = await imageApi.uploadImage(selectedAvatarUrl.value);
+  if (selectedAvatarPath.value.length > 0) {
+    const avatarResponse = await imageApi.uploadImage(selectedAvatarPath.value, {
+      purpose: 'profile_avatar',
+    });
     updatePayload.avatar_image_id = avatarResponse.data.image_id;
   }
   const response = await authApi.updateProfile(updatePayload);
@@ -213,7 +245,7 @@ const syncProfileInput = async (session: AuthSession, nickname: string): Promise
     ...session,
     user: {
       ...response.data,
-      avatar: response.data.avatar || selectedAvatarUrl.value || session.user.avatar,
+      avatar: response.data.avatar || session.user.avatar,
       auth_role: session.user.auth_role,
       roles: session.user.roles,
     },
@@ -250,7 +282,8 @@ const handleDevLogin = async (): Promise<void> => {
       nicknameInput.value = isUsableNickname(response.data.user.nickname)
         ? response.data.user.nickname
         : '';
-      selectedAvatarUrl.value = response.data.user.avatar;
+      selectedAvatarPath.value = '';
+      avatarLoadFailed.value = false;
       step.value = 'profile';
       showToast('开发测试登录成功，请完善资料');
       return;
@@ -292,7 +325,8 @@ const handlePasswordLogin = async (): Promise<void> => {
       nicknameInput.value = isUsableNickname(response.data.user.nickname)
         ? response.data.user.nickname
         : '';
-      selectedAvatarUrl.value = response.data.user.avatar;
+      selectedAvatarPath.value = '';
+      avatarLoadFailed.value = false;
       step.value = 'profile';
       showToast('测试登录成功，请完善资料');
       return;
@@ -336,7 +370,8 @@ const handleWechatLogin = async (): Promise<void> => {
       nicknameInput.value = isUsableNickname(response.data.user.nickname)
         ? response.data.user.nickname
         : '';
-      selectedAvatarUrl.value = response.data.user.avatar;
+      selectedAvatarPath.value = '';
+      avatarLoadFailed.value = false;
       step.value = 'profile';
       showToast('微信登录成功，请完善资料');
       return;
@@ -375,6 +410,8 @@ const handleProfileSubmit = async (): Promise<void> => {
       nicknameInput.value,
     );
     const finalSession = await syncProfileInput(sessionWithProfile, nicknameInput.value);
+    selectedAvatarPath.value = '';
+    avatarLoadFailed.value = false;
     pendingSession.value = null;
     finishLogin(finalSession, pendingLoginMethod.value);
   } catch {
@@ -567,6 +604,13 @@ const handleProfileSubmit = async (): Promise<void> => {
   margin-bottom: 28rpx;
 }
 
+.profile-avatar-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16rpx;
+  margin-bottom: 28rpx;
+}
+
 .profile-avatar-btn {
   width: 144rpx;
   height: 144rpx;
@@ -588,11 +632,5 @@ const handleProfileSubmit = async (): Promise<void> => {
 .profile-avatar-img {
   width: 100%;
   height: 100%;
-}
-
-.profile-avatar-placeholder {
-  font-size: 24rpx;
-  color: #736b61;
-  text-align: center;
 }
 </style>

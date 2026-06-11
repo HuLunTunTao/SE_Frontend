@@ -215,7 +215,7 @@ export const authApi = {
     const target = getCurrentUser();
     target.nickname = payload.nickname;
     if (payload.avatar_image_id !== undefined && payload.avatar_image_id !== null) {
-      target.avatar = `mock-avatar-${String(payload.avatar_image_id)}`;
+      target.avatar = '/static/default-avatar.png';
     }
     target.contact = payload.contact;
     return buildResponse(target, '资料已更新');

@@ -9,12 +9,11 @@
           @chooseavatar="handleChooseAvatar"
         >
           <image
-            v-if="avatarPreview"
             class="profile-identity__avatar"
             :src="avatarPreview"
             mode="aspectFill"
+            @error="handleAvatarLoadError"
           />
-          <view v-else class="profile-identity__avatar-placeholder" />
         </button>
         <view class="profile-identity__info">
           <text class="profile-identity__name">{{ user?.nickname || '未设置昵称' }}</text>
@@ -38,7 +37,13 @@
         >
           更换头像
         </button>
-        <text v-if="avatarPreview" class="paper-hint">已选择头像</text>
+        <button class="paper-btn paper-btn--sm" @click="chooseAvatarFrom('album')">
+          从相册选择
+        </button>
+        <button class="paper-btn paper-btn--sm" @click="chooseAvatarFrom('camera')">
+          拍照上传
+        </button>
+        <text v-if="selectedAvatarPath" class="paper-hint">已选择头像</text>
       </view>
       <text class="paper-label">昵称</text>
       <input v-model="nickname" class="paper-input" placeholder="请输入昵称" />
@@ -103,6 +108,7 @@ import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import { APP_CONFIG } from '@/config/app';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
+import { chooseImages, type ImageSource } from '@/services/media';
 import { navigate } from '@/services/router';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
 import type { ImageId, VerificationAppeal } from '@/types/models';
@@ -113,11 +119,17 @@ onShow(() => {
 });
 
 const store = useAppStore();
+const DEFAULT_AVATAR = '/static/default-avatar.png';
 const user = computed(() => store.user);
 const nickname = ref(user.value?.nickname ?? '');
 const contact = ref(user.value?.contact ?? '');
-const avatarPreview = ref(user.value?.avatar ?? '');
 const selectedAvatarPath = ref('');
+const avatarLoadFailed = ref(false);
+const avatarPreview = computed(() =>
+  avatarLoadFailed.value
+    ? DEFAULT_AVATAR
+    : selectedAvatarPath.value || user.value?.avatar || DEFAULT_AVATAR,
+);
 const latestAppeal = ref<VerificationAppeal | null>(null);
 const wallet = ref<{ available_balance: number; frozen_balance: number; status: string } | null>(
   null,
@@ -232,7 +244,7 @@ watch(
   (value) => {
     nickname.value = value?.nickname ?? '';
     contact.value = value?.contact ?? '';
-    avatarPreview.value = selectedAvatarPath.value || value?.avatar || '';
+    avatarLoadFailed.value = false;
   },
   { immediate: true },
 );
@@ -258,12 +270,26 @@ const toggleEdit = (): void => {
 };
 
 const handleChooseAvatar = (event: { detail?: { avatarUrl?: string } }): void => {
-  selectedAvatarPath.value = event.detail?.avatarUrl ?? '';
-  avatarPreview.value = selectedAvatarPath.value || user.value?.avatar || '';
+  setSelectedAvatar(event.detail?.avatarUrl ?? '');
 };
 
-const shouldUploadImagePath = (value: string): boolean =>
-  value.length > 0 && !/^https?:\/\//i.test(value);
+const setSelectedAvatar = (localPath: string): void => {
+  selectedAvatarPath.value = localPath;
+  avatarLoadFailed.value = false;
+};
+
+const chooseAvatarFrom = async (source: ImageSource): Promise<void> => {
+  const [error, paths] = await chooseImages(source, 1);
+  if (error) {
+    if (error.message !== '已取消选择图片') showToast(error.message, 'warning');
+    return;
+  }
+  setSelectedAvatar(paths[0] ?? '');
+};
+
+const handleAvatarLoadError = (): void => {
+  avatarLoadFailed.value = true;
+};
 
 const handleSave = async (): Promise<void> => {
   if (!ensureLoggedIn()) return;
@@ -273,19 +299,22 @@ const handleSave = async (): Promise<void> => {
       nickname: nickname.value,
       contact: contact.value,
     };
-    if (shouldUploadImagePath(selectedAvatarPath.value)) {
-      const avatarResponse = await imageApi.uploadImage(selectedAvatarPath.value);
+    if (selectedAvatarPath.value.length > 0) {
+      const avatarResponse = await imageApi.uploadImage(selectedAvatarPath.value, {
+        purpose: 'profile_avatar',
+      });
       updatePayload.avatar_image_id = avatarResponse.data.image_id;
     }
     const response = await authApi.updateProfile(updatePayload);
     setUserSession({
       user: {
         ...response.data,
-        avatar: response.data.avatar || selectedAvatarPath.value || user.value?.avatar || '',
+        avatar: response.data.avatar || user.value?.avatar || '',
       },
       token: store.token,
     });
     selectedAvatarPath.value = '';
+    avatarLoadFailed.value = false;
     showToast('资料已更新');
     showEdit.value = false;
   } catch {
@@ -386,12 +415,6 @@ onMounted(() => {
 .profile-identity__avatar {
   width: 100%;
   height: 100%;
-}
-
-.profile-identity__avatar-placeholder {
-  width: 100%;
-  height: 100%;
-  background: #e5e0d6;
 }
 
 .profile-identity__info {

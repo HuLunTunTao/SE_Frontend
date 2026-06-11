@@ -246,6 +246,11 @@ export const itemApi = {
     const target = mockItems.find((item) => item.item_id === itemId) ?? mockItems[0];
     return buildResponse(target);
   },
+  async getSellerItemDetail(itemId: ItemId): Promise<ApiResponse<ItemDetail>> {
+    await delay();
+    const target = mockItems.find((item) => item.item_id === itemId) ?? mockItems[0];
+    return buildResponse(target);
+  },
   async getSellerItems(): Promise<ApiResponse<PagedList<ItemSummary>>> {
     await delay();
     const currentUser = getCurrentUser();

@@ -172,7 +172,7 @@ const handleCategoryChange = (event: { detail: { value: string } }): void => {
 };
 
 const hydrateForm = async (itemId: ItemId): Promise<void> => {
-  const response = await itemApi.getItemDetail(itemId);
+  const response = await itemApi.getSellerItemDetail(itemId);
   form.item_id = response.data.item_id;
   form.name = response.data.name;
   form.category = response.data.category;

@@ -1,5 +1,5 @@
 import { request } from '@/services/request';
-import { isUserSessionExpired, useAppStore } from '@/store/app';
+import { useAppStore } from '@/store/app';
 import type { ApiResponse, Result } from '@/types/api';
 import type {
   AdminAppealDetail,
@@ -815,26 +815,6 @@ export const itemApi = {
     };
   },
   async getItemDetail(itemId: ItemId): Promise<ApiResponse<ItemDetail>> {
-    const numericItemId = Number(itemId);
-    const store = useAppStore();
-    if (Number.isFinite(numericItemId) && store.token && !isUserSessionExpired()) {
-      try {
-        const sellerResponse = await request<MyItemDetailResponse>({
-          url: `/user/my/items/${String(numericItemId)}`,
-          method: 'GET',
-          authScope: 'none',
-        });
-        return { ...sellerResponse, data: toItemDetailFromSeller(sellerResponse.data) };
-      } catch {
-        const buyerResponse = await request<BuyerItemDetailResponse>({
-          url: `/user/items/${String(numericItemId)}`,
-          method: 'GET',
-          token: null,
-          authScope: 'none',
-        });
-        return { ...buyerResponse, data: toItemDetailFromBuyer(buyerResponse.data) };
-      }
-    }
     const response = await request<BuyerItemDetailResponse>({
       url: `/user/items/${String(itemId)}`,
       method: 'GET',
@@ -842,6 +822,13 @@ export const itemApi = {
       authScope: 'none',
     });
     return { ...response, data: toItemDetailFromBuyer(response.data) };
+  },
+  async getSellerItemDetail(itemId: ItemId): Promise<ApiResponse<ItemDetail>> {
+    const response = await request<MyItemDetailResponse>({
+      url: `/user/my/items/${String(itemId)}`,
+      method: 'GET',
+    });
+    return { ...response, data: toItemDetailFromSeller(response.data) };
   },
   async getSellerItems(): Promise<ApiResponse<PagedList<ItemSummary>>> {
     const response = await request<PagedList<MyItemListItemResponse>>({
@@ -868,14 +855,14 @@ export const itemApi = {
         method: 'POST',
         data: body,
       });
-      return await this.getItemDetail(form.item_id);
+      return await this.getSellerItemDetail(form.item_id);
     }
     const response = await request<{ item_id: number }>({
       url: '/user/items/publish',
       method: 'POST',
       data: body,
     });
-    return await this.getItemDetail(String(response.data.item_id) as ItemId);
+    return await this.getSellerItemDetail(String(response.data.item_id) as ItemId);
   },
   async offShelf(itemId: ItemId): Promise<ApiResponse<{ item_id: ItemId }>> {
     const response = await request<{ item_id: number }>({

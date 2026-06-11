@@ -192,6 +192,7 @@ onMounted(() => {
 .detail-page {
   display: flex;
   flex-direction: column;
+  padding-bottom: 140rpx;
 }
 
 .detail-images__swiper {

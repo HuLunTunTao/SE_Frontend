@@ -246,4 +246,8 @@ onLoad((query) => {
   font-size: 22rpx;
   color: #736b61;
 }
+
+.paper-panel {
+  padding-bottom: 140rpx;
+}
 </style>

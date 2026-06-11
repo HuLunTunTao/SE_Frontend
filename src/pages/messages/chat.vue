@@ -90,21 +90,9 @@ import type { ConversationSummary, MessageItem } from '@/types/models';
 
 const store = useAppStore();
 
-// 从 query 解析参数
-const pages = getCurrentPages();
-const current = pages[pages.length - 1] as { options?: Record<string, string> };
-const conversationId = Number(current.options?.conversation_id ?? '0');
+const conversationId = ref(0);
 const peerName = ref('聊天');
 const peerAvatar = ref('/static/default-avatar.png');
-try {
-  const raw = current.options?.peer;
-  if (raw) {
-    const p = JSON.parse(decodeURIComponent(raw)) as ConversationSummary['peer'];
-    peerName.value = p.nickname;
-    peerAvatar.value = p.avatar || '/static/default-avatar.png';
-  }
-} catch { /* ignore parse errors */ }
-
 const myUserId = store.user?.user_id ?? 0;
 
 const messages = ref<MessageItem[]>([]);
@@ -116,8 +104,21 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 let page = 1;
 
 onMounted(() => {
+  // 在 onMounted 中安全解析页面参数（getCurrentPages 仅在页面上下文中可用）
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1] as { options?: Record<string, string> } | undefined;
+  conversationId.value = Number(current?.options?.conversation_id ?? '0');
+  try {
+    const raw = current?.options?.peer;
+    if (raw) {
+      const p = JSON.parse(decodeURIComponent(raw)) as ConversationSummary['peer'];
+      peerName.value = p.nickname;
+      peerAvatar.value = p.avatar || '/static/default-avatar.png';
+    }
+  } catch { /* ignore parse errors */ }
+
   void fetchMessages();
-  void conversationApi.markRead(conversationId);
+  void conversationApi.markRead(conversationId.value);
   pollTimer = setInterval(() => {
     void fetchLatest();
   }, 3000);
@@ -135,7 +136,7 @@ function clearPoll(): void {
 
 async function fetchMessages(): Promise<void> {
   try {
-    const res = await conversationApi.getMessages(conversationId, 1);
+    const res = await conversationApi.getMessages(conversationId.value, 1);
     messages.value = [...res.data.list].reverse();
     await scrollToBottom();
   } catch {
@@ -145,7 +146,7 @@ async function fetchMessages(): Promise<void> {
 
 async function fetchLatest(): Promise<void> {
   try {
-    const res = await conversationApi.getMessages(conversationId, 1, 20);
+    const res = await conversationApi.getMessages(conversationId.value, 1, 20);
     const latest = [...res.data.list].reverse();
     // 只追加新消息，不覆盖已加载的旧消息
     const existingIds = new Set(messages.value.map((m) => m.message_id));
@@ -162,7 +163,7 @@ async function loadMore(): Promise<void> {
   loadingMore.value = true;
   try {
     page++;
-    const res = await conversationApi.getMessages(conversationId, page);
+    const res = await conversationApi.getMessages(conversationId.value, page);
     const older = [...res.data.list].reverse();
     messages.value = [...older, ...messages.value];
   } catch {
@@ -177,7 +178,7 @@ async function sendText(): Promise<void> {
   if (!text || sending.value) return;
   sending.value = true;
   try {
-    await conversationApi.sendMessage(conversationId, 'text', text);
+    await conversationApi.sendMessage(conversationId.value, 'text', text);
     inputText.value = '';
     await fetchMessages();
   } catch {
@@ -195,7 +196,7 @@ async function pickImage(): Promise<void> {
     uni.showLoading({ title: '上传中…', mask: true });
     const uploadRes = await imageApi.uploadImage(path);
     uni.hideLoading();
-    await conversationApi.sendMessage(conversationId, 'image', undefined, uploadRes.data.image_id);
+    await conversationApi.sendMessage(conversationId.value, 'image', undefined, uploadRes.data.image_id);
     await fetchMessages();
   } catch {
     uni.hideLoading();

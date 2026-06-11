@@ -48,9 +48,8 @@
       <view class="paper-panel">
         <text class="paper-section-title">更多操作</text>
         <view class="detail-secondary">
-          <view class="detail-secondary__item detail-secondary__item--pending">
+          <view class="detail-secondary__item" @click="handleChatWithSeller">
             <text class="detail-secondary__text">私聊卖家</text>
-            <text class="detail-secondary__tag">待接入</text>
           </view>
           <view class="detail-secondary__item detail-secondary__item--pending">
             <text class="detail-secondary__text">举报商品</text>
@@ -90,7 +89,7 @@ import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import { itemStatusLabelMap, tradeLocationLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
-import { itemApi, orderApi } from '@/services/api';
+import { conversationApi, itemApi, orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { ItemDetail, ItemId } from '@/types/models';
@@ -170,6 +169,18 @@ const handleBuy = async (): Promise<void> => {
   }
   showToast('下单成功');
   navigate(`/pages/orders/detail?id=${response.data.order_id}&role=buyer`);
+};
+
+const handleChatWithSeller = async (): Promise<void> => {
+  if (!item.value) return;
+  if (!ensureVerifiedUser()) return;
+  try {
+    const res = await conversationApi.startConversation(item.value.seller_id, item.value.item_id);
+    const seller = { user_id: item.value.seller_id, nickname: item.value.seller_name, avatar: null };
+    navigate(`/pages/messages/chat?conversation_id=${res.data.conversation_id}&peer=${encodeURIComponent(JSON.stringify(seller))}`);
+  } catch {
+    showToast('发起会话失败', 'warning');
+  }
 };
 
 onMounted(() => {

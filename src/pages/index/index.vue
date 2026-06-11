@@ -92,10 +92,22 @@
             hover-class="post-card--pressed"
             @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
           >
-            <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
+            <image
+              class="post-card__image"
+              :src="entry.cover"
+              mode="aspectFill"
+              :style="{ height: getImageHeight(entry.item_id) }"
+            />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
               <text class="post-card__meta">{{ entry.category }} · {{ entry.condition }}</text>
+              <text
+                v-if="getTimeLabel(entry.created_at)"
+                class="time-tag"
+                :class="getTimeLabel(entry.created_at)?.className"
+              >
+                {{ getTimeLabel(entry.created_at)?.text }}
+              </text>
               <view class="post-card__locations">
                 <text v-for="location in entry.trade_locations" :key="location">
                   {{ tradeLocationLabelMap[location] }}
@@ -123,10 +135,22 @@
             hover-class="post-card--pressed"
             @click="goTo(`/pages/items/detail?id=${entry.item_id}`)"
           >
-            <image class="post-card__image" :src="entry.cover" mode="aspectFill" />
+            <image
+              class="post-card__image"
+              :src="entry.cover"
+              mode="aspectFill"
+              :style="{ height: getImageHeight(entry.item_id) }"
+            />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
               <text class="post-card__meta">{{ entry.category }} · {{ entry.condition }}</text>
+              <text
+                v-if="getTimeLabel(entry.created_at)"
+                class="time-tag"
+                :class="getTimeLabel(entry.created_at)?.className"
+              >
+                {{ getTimeLabel(entry.created_at)?.text }}
+              </text>
               <view class="post-card__locations">
                 <text v-for="location in entry.trade_locations" :key="location">
                   {{ tradeLocationLabelMap[location] }}
@@ -261,6 +285,36 @@ import { showToast, useAppStore } from '@/store/app';
 import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 import { setCustomTabBarHidden, setCustomTabBarSelected } from '@/utils/tabBar';
+
+/* ---------- 发布时间标签 ---------- */
+type TimeLabel = { text: string; className: string } | null;
+
+const getTimeLabel = (createdAt: number): TimeLabel => {
+  const nowSec = Date.now() / 1000;
+  const diffMin = (nowSec - createdAt) / 60;
+  const diffHour = diffMin / 60;
+  const diffDay = diffHour / 24;
+
+  if (diffMin <= 10) return { text: '刚刚发布', className: 'time-tag--just-now' };
+  if (diffMin <= 30) return { text: '半小时内', className: 'time-tag--half-hour' };
+  if (diffHour <= 1) return { text: '1小时内', className: 'time-tag--one-hour' };
+  if (diffHour <= 5) return { text: '5小时内', className: 'time-tag--five-hours' };
+  if (diffDay <= 1) return { text: '1天内', className: 'time-tag--one-day' };
+  if (diffDay <= 3) return { text: '3天内', className: 'time-tag--three-days' };
+  if (diffDay <= 7) return { text: '1周内', className: 'time-tag--one-week' };
+  return null;
+};
+
+/* ---------- 瀑布流图片高度 ---------- */
+const getImageHeight = (itemId: string): string => {
+  const heights = ['200rpx', '240rpx', '280rpx', '320rpx'];
+  let hash = 0;
+  for (let i = 0; i < itemId.length; i++) {
+    hash = ((hash << 5) - hash) + itemId.charCodeAt(i);
+    hash |= 0;
+  }
+  return heights[Math.abs(hash) % heights.length];
+};
 
 type FeedType = 'following' | 'recommend';
 type FeedItem = ItemSummary & {
@@ -741,6 +795,52 @@ onMounted(() => {
   color: #00873c;
   background: #e8f3ec;
   border-radius: 6rpx;
+}
+
+/* 发布时间标签 */
+.time-tag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 8rpx;
+  padding: 4rpx 12rpx;
+  font-size: 20rpx;
+  line-height: 28rpx;
+  border-radius: 6rpx;
+}
+
+.time-tag--just-now {
+  color: #b3261e;
+  background: #fce8e6;
+}
+
+.time-tag--half-hour {
+  color: #c25e00;
+  background: #fef0e0;
+}
+
+.time-tag--one-hour {
+  color: #8a6d00;
+  background: #fcf8e0;
+}
+
+.time-tag--five-hours {
+  color: #4a7c3f;
+  background: #e8f3e6;
+}
+
+.time-tag--one-day {
+  color: #0f6b3f;
+  background: #e0f0e8;
+}
+
+.time-tag--three-days {
+  color: #1c4c7c;
+  background: #e0eaf8;
+}
+
+.time-tag--one-week {
+  color: #736b61;
+  background: #f0ebe0;
 }
 
 .post-card__footer {

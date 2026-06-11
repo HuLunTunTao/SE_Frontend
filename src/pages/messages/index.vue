@@ -10,6 +10,13 @@
         @click="goToChat(conv)"
       >
         <image
+          v-if="conv.item"
+          class="conv-item-cover"
+          :src="conv.item.cover_image || '/static/default-avatar.png'"
+          mode="aspectFill"
+        />
+        <image
+          v-else
           class="conv-avatar"
           :src="conv.peer.avatar || '/static/default-avatar.png'"
           mode="aspectFill"
@@ -128,6 +135,13 @@ function formatTime(ts: number): string {
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
+  flex-shrink: 0;
+  background: #e5e0d6;
+}
+.conv-item-cover {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 8rpx;
   flex-shrink: 0;
   background: #e5e0d6;
 }

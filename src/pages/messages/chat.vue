@@ -1,0 +1,364 @@
+<template>
+  <view class="chat-page">
+    <!-- 顶栏 -->
+    <view class="chat-header">
+      <view class="chat-header__back" @click="goBack">← 返回</view>
+      <text class="chat-header__title">{{ peerName }}</text>
+      <view class="chat-header__spacer" />
+    </view>
+
+    <!-- 消息列表 -->
+    <scroll-view
+      class="chat-msgs"
+      scroll-y
+      :scroll-top="scrollTop"
+      @scrolltoupper="loadMore"
+    >
+      <view v-if="loadingMore" class="chat-loading">加载中…</view>
+
+      <view v-for="msg in messages" :key="msg.message_id" class="msg-wrap">
+        <!-- 系统消息：居中卡片 -->
+        <view v-if="msg.kind === 'system'" class="msg-system">
+          <text class="msg-system__text">{{ msg.content }}</text>
+          <text
+            v-if="msg.order_id"
+            class="msg-system__link"
+            @click="viewOrder(msg.order_id)"
+          >查看订单 ›</text>
+        </view>
+
+        <!-- 自己发的：右对齐 -->
+        <view v-else-if="msg.sender_id === myUserId" class="msg-row msg-row--mine">
+          <view class="msg-bubble msg-bubble--mine">
+            <image
+              v-if="msg.kind === 'image'"
+              :src="msg.image_url"
+              mode="widthFix"
+              class="msg-img"
+              @click="previewImage(msg.image_url!)"
+            />
+            <text v-else class="msg-text">{{ msg.content }}</text>
+          </view>
+        </view>
+
+        <!-- 对方发的：左对齐 + 头像 -->
+        <view v-else class="msg-row msg-row--peer">
+          <image class="msg-avatar" :src="peerAvatar" mode="aspectFill" />
+          <view class="msg-bubble msg-bubble--peer">
+            <image
+              v-if="msg.kind === 'image'"
+              :src="msg.image_url"
+              mode="widthFix"
+              class="msg-img"
+              @click="previewImage(msg.image_url!)"
+            />
+            <text v-else class="msg-text">{{ msg.content }}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="chat-bottom-spacer" />
+    </scroll-view>
+
+    <!-- 输入栏 -->
+    <view class="chat-input-bar">
+      <view class="chat-input-bar__img" @click="pickImage">📷</view>
+      <input
+        v-model="inputText"
+        class="chat-input-bar__input"
+        placeholder="输入消息…"
+        :maxlength="2000"
+        confirm-type="send"
+        @confirm="sendText"
+      />
+      <view
+        class="chat-input-bar__send"
+        :class="{ 'chat-input-bar__send--disabled': !inputText.trim() || sending }"
+        @click="sendText"
+      >发送</view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onMounted, onUnload } from '@dcloudio/uni-app';
+import { nextTick, ref } from 'vue';
+import { useAppStore } from '@/store/app';
+import { back, navigate } from '@/services/router';
+import { conversationApi, imageApi } from '@/services/api';
+import type { ConversationSummary, MessageItem } from '@/types/models';
+
+const store = useAppStore();
+
+// 从 query 解析参数
+const pages = getCurrentPages();
+const current = pages[pages.length - 1] as { options?: Record<string, string> };
+const conversationId = Number(current.options?.conversation_id ?? '0');
+const peerName = ref('聊天');
+const peerAvatar = ref('/static/default-avatar.png');
+try {
+  const raw = current.options?.peer;
+  if (raw) {
+    const p = JSON.parse(decodeURIComponent(raw)) as ConversationSummary['peer'];
+    peerName.value = p.nickname;
+    peerAvatar.value = p.avatar || '/static/default-avatar.png';
+  }
+} catch { /* ignore parse errors */ }
+
+const myUserId = store.user?.user_id ?? 0;
+
+const messages = ref<MessageItem[]>([]);
+const inputText = ref('');
+const sending = ref(false);
+const scrollTop = ref(0);
+const loadingMore = ref(false);
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+let page = 1;
+
+onMounted(() => {
+  void fetchMessages();
+  void conversationApi.markRead(conversationId);
+  pollTimer = setInterval(() => {
+    void fetchLatest();
+  }, 3000);
+});
+
+onHide(() => clearPoll());
+onUnload(() => clearPoll());
+
+function clearPoll(): void {
+  if (pollTimer !== null) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+
+async function fetchMessages(): Promise<void> {
+  try {
+    const res = await conversationApi.getMessages(conversationId, 1);
+    messages.value = res.data.list.reverse();
+    await scrollToBottom();
+  } catch { /* ignore */ }
+}
+
+async function fetchLatest(): Promise<void> {
+  try {
+    const res = await conversationApi.getMessages(conversationId, 1, 20);
+    const latest = res.data.list.reverse();
+    if (latest.length > messages.value.length) {
+      messages.value = latest;
+      await scrollToBottom();
+    }
+  } catch { /* ignore */ }
+}
+
+async function loadMore(): Promise<void> {
+  if (loadingMore.value) return;
+  loadingMore.value = true;
+  try {
+    page++;
+    const res = await conversationApi.getMessages(conversationId, page);
+    const older = res.data.list.reverse();
+    messages.value = [...older, ...messages.value];
+  } catch {
+    page--;
+  } finally {
+    loadingMore.value = false;
+  }
+}
+
+async function sendText(): Promise<void> {
+  const text = inputText.value.trim();
+  if (!text || sending.value) return;
+  sending.value = true;
+  try {
+    await conversationApi.sendMessage(conversationId, 'text', text);
+    inputText.value = '';
+    await fetchMessages();
+  } catch {
+    uni.showToast({ title: '发送失败', icon: 'none' });
+  } finally {
+    sending.value = false;
+  }
+}
+
+async function pickImage(): Promise<void> {
+  try {
+    const res = await uni.chooseImage({ count: 1, sizeType: ['compressed'] });
+    const path = res.tempFilePaths[0];
+    if (!path) return;
+    uni.showLoading({ title: '上传中…', mask: true });
+    const uploadRes = await imageApi.uploadImage(path);
+    uni.hideLoading();
+    await conversationApi.sendMessage(conversationId, 'image', undefined, uploadRes.data.image_id);
+    await fetchMessages();
+  } catch {
+    uni.hideLoading();
+    uni.showToast({ title: '图片发送失败', icon: 'none' });
+  }
+}
+
+function previewImage(url: string): void {
+  uni.previewImage({ urls: [url] });
+}
+
+function viewOrder(orderId: number): void {
+  navigate('/pages/orders/detail?id=' + String(orderId));
+}
+
+function goBack(): void {
+  back();
+}
+
+async function scrollToBottom(): Promise<void> {
+  await nextTick();
+  scrollTop.value = 999999;
+}
+</script>
+
+<style scoped>
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #f3f1e8;
+}
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 24rpx;
+  background: #fdfbf6;
+  border-bottom: 2rpx solid #e5e0d6;
+}
+.chat-header__back {
+  font-size: 28rpx;
+  color: #698cd4;
+  cursor: pointer;
+}
+.chat-header__title {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #3d3929;
+}
+.chat-header__spacer {
+  width: 80rpx;
+}
+.chat-msgs {
+  flex: 1;
+  padding: 16rpx 24rpx;
+  overflow-y: auto;
+}
+.chat-loading {
+  text-align: center;
+  font-size: 24rpx;
+  color: #999;
+  padding: 16rpx;
+}
+.chat-bottom-spacer {
+  height: 16rpx;
+}
+
+/* ── 系统消息 ── */
+.msg-system {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20rpx 0;
+}
+.msg-system__text {
+  font-size: 24rpx;
+  color: #999;
+  background: #ece8dd;
+  border-radius: 8rpx;
+  padding: 8rpx 20rpx;
+  text-align: center;
+}
+.msg-system__link {
+  font-size: 24rpx;
+  color: #698cd4;
+  margin-top: 6rpx;
+}
+
+/* ── 消息行 ── */
+.msg-wrap {
+  margin-bottom: 24rpx;
+}
+.msg-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+}
+.msg-row--mine {
+  justify-content: flex-end;
+}
+.msg-row--peer {
+  justify-content: flex-start;
+}
+.msg-avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #e5e0d6;
+}
+.msg-bubble {
+  max-width: 70%;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+}
+.msg-bubble--mine {
+  background: #95c99a;
+  border-bottom-right-radius: 4rpx;
+}
+.msg-bubble--peer {
+  background: #fdfbf6;
+  border: 2rpx solid #e5e0d6;
+  border-bottom-left-radius: 4rpx;
+}
+.msg-text {
+  font-size: 30rpx;
+  color: #3d3929;
+  line-height: 1.5;
+  word-break: break-all;
+}
+.msg-img {
+  max-width: 360rpx;
+  border-radius: 8rpx;
+}
+
+/* ── 输入栏 ── */
+.chat-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 24rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  background: #fdfbf6;
+  border-top: 2rpx solid #e5e0d6;
+}
+.chat-input-bar__img {
+  font-size: 44rpx;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.chat-input-bar__input {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 20rpx;
+  background: #f3f1e8;
+  border-radius: 36rpx;
+  font-size: 28rpx;
+}
+.chat-input-bar__send {
+  font-size: 28rpx;
+  color: #fff;
+  background: #698cd4;
+  padding: 12rpx 24rpx;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+}
+.chat-input-bar__send--disabled {
+  opacity: 0.5;
+}
+</style>

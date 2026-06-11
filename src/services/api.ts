@@ -29,3 +29,4 @@ export const imageApi = {
 };
 export const orderApi = mock.orderApi;
 export const adminApi = APP_CONFIG.useMockApi ? mock.adminApi : real.adminApi;
+export const conversationApi = APP_CONFIG.useMockApi ? mock.conversationApi : real.conversationApi;

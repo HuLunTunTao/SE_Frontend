@@ -921,3 +921,46 @@ export const adminApi = {
     return buildResponse([]);
   },
 };
+
+// ─── 会话与消息 ────────────────────────────────────────────────────────
+
+const mockConversations: import('@/types/models').ConversationSummary[] = [];
+const mockMessages: Record<number, import('@/types/models').MessageItem[]> = {};
+
+export const conversationApi = {
+  async listConversations(): Promise<ApiResponse<{ list: import('@/types/models').ConversationSummary[]; pagination: import('@/types/api').Pagination }>> {
+    await delay();
+    return buildResponse({ list: mockConversations, pagination: { page: 1, page_size: 20, total: mockConversations.length, total_pages: 1 } });
+  },
+  async getMessages(conversationId: number): Promise<ApiResponse<{ list: import('@/types/models').MessageItem[]; pagination: import('@/types/api').Pagination }>> {
+    await delay();
+    const msgs = mockMessages[conversationId] ?? [];
+    return buildResponse({ list: msgs, pagination: { page: 1, page_size: 50, total: msgs.length, total_pages: 1 } });
+  },
+  async sendMessage(conversationId: number, kind: 'text' | 'image', content?: string, imageId?: number): Promise<ApiResponse<import('@/types/models').MessageItem>> {
+    await delay();
+    const msg: import('@/types/models').MessageItem = {
+      message_id: Date.now(),
+      conversation_id: conversationId,
+      sender_id: 0,
+      kind,
+      content: content ?? null,
+      image_url: null,
+      system_event: null,
+      order_id: null,
+      created_at: Math.floor(Date.now() / 1000),
+    };
+    if (!mockMessages[conversationId]) mockMessages[conversationId] = [];
+    mockMessages[conversationId]!.push(msg);
+    return buildResponse(msg);
+  },
+  async startConversation(peerUserId: number, itemId?: number): Promise<ApiResponse<{ conversation_id: number }>> {
+    await delay();
+    const id = Date.now();
+    return buildResponse({ conversation_id: id });
+  },
+  async markRead(_conversationId: number): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null);
+  },
+};

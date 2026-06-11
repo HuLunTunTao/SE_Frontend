@@ -353,3 +353,46 @@ export type AdminUserOrderSummary = {
   price: string; // "18.50"
   created_at: number;
 };
+
+// ─── 消息与会话 ────────────────────────────────────────────────────────
+
+export type MessageKind = 'text' | 'image' | 'system';
+
+export interface ConversationSummary {
+  conversation_id: number;
+  peer: {
+    user_id: number;
+    nickname: string;
+    avatar: string | null;
+  };
+  item: {
+    item_id: number;
+    name: string;
+    price: string;
+    cover_image: string | null;
+  } | null;
+  last_message: {
+    message_id: number;
+    kind: MessageKind;
+    content: string | null;
+    image_url: string | null;
+    sender_id: number;
+    system_event: string | null;
+    order_id: number | null;
+    created_at: number;
+  } | null;
+  unread_count: number;
+  last_message_at: number;
+}
+
+export interface MessageItem {
+  message_id: number;
+  conversation_id: number;
+  sender_id: number;
+  kind: MessageKind;
+  content: string | null;
+  image_url: string | null;
+  system_event: string | null;
+  order_id: number | null;
+  created_at: number;
+}

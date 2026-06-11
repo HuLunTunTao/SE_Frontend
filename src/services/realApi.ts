@@ -1303,3 +1303,45 @@ export const adminApi = {
     return { ...response, data: response.data.map(toAdminCategoryStat) };
   },
 };
+
+// ─── 会话与消息 ────────────────────────────────────────────────────────
+
+export const conversationApi = {
+  async listConversations(page?: number, pageSize?: number) {
+    return request<{ list: import('@/types/models').ConversationSummary[]; pagination: import('@/types/api').Pagination }>({
+      url: `/user/conversations${buildQuery({ page: page ?? 1, page_size: pageSize ?? 20 })}`,
+      method: 'GET',
+    });
+  },
+  async getMessages(conversationId: number, page?: number, pageSize?: number) {
+    return request<{ list: import('@/types/models').MessageItem[]; pagination: import('@/types/api').Pagination }>({
+      url: `/user/conversations/${conversationId}/messages${buildQuery({ page: page ?? 1, page_size: pageSize ?? 50 })}`,
+      method: 'GET',
+    });
+  },
+  async sendMessage(conversationId: number, kind: 'text' | 'image', content?: string, imageId?: number) {
+    const body: Record<string, unknown> = { kind };
+    if (kind === 'text') body.content = content;
+    if (kind === 'image') body.image_id = imageId;
+    return request<import('@/types/models').MessageItem>({
+      url: `/user/conversations/${conversationId}/messages`,
+      method: 'POST',
+      data: body,
+    });
+  },
+  async startConversation(peerUserId: number, itemId?: number) {
+    const body: Record<string, unknown> = { peer_user_id: peerUserId };
+    if (itemId) body.item_id = itemId;
+    return request<{ conversation_id: number }>({
+      url: '/user/conversations/start',
+      method: 'POST',
+      data: body,
+    });
+  },
+  async markRead(conversationId: number) {
+    return request<null>({
+      url: `/user/conversations/${conversationId}/read`,
+      method: 'POST',
+    });
+  },
+};

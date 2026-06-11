@@ -6,13 +6,17 @@
         <text v-if="message" class="confirm-sheet__message">{{ message }}</text>
       </view>
       <view class="confirm-sheet__actions">
-        <button class="confirm-sheet__btn confirm-sheet__btn--cancel" @click="handleCancel">
+        <button class="confirm-sheet__btn confirm-sheet__btn--cancel" plain @click="handleCancel">
           {{ cancelText }}
         </button>
         <button
           class="confirm-sheet__btn confirm-sheet__btn--danger"
-          :class="{ 'confirm-sheet__btn--primary': !danger }"
+          :class="{
+            'confirm-sheet__btn--primary': !danger,
+            'confirm-sheet__btn--disabled': submitting,
+          }"
           :disabled="submitting"
+          plain
           @click="handleConfirm"
         >
           {{ submitting ? '处理中...' : confirmText }}
@@ -133,10 +137,6 @@ defineExpose({ setSubmitting: (val: boolean) => (submitting.value = val) });
   margin: 0;
 }
 
-.confirm-sheet__btn::after {
-  border: none;
-}
-
 .confirm-sheet__btn--cancel {
   border-right: 1rpx solid #e5e0d6;
 }
@@ -149,7 +149,7 @@ defineExpose({ setSubmitting: (val: boolean) => (submitting.value = val) });
   color: #00873c;
 }
 
-.confirm-sheet__btn[disabled] {
+.confirm-sheet__btn--disabled {
   opacity: 0.5;
 }
 </style>

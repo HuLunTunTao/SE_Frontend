@@ -7,8 +7,10 @@
         class="sticky-action-bar__primary"
         :class="{
           'sticky-action-bar__primary--danger': primaryDanger,
+          'sticky-action-bar__primary--disabled': primaryDisabled,
         }"
         :disabled="primaryDisabled"
+        plain
         @click="handlePrimary"
       >
         {{ primaryLabel }}
@@ -82,15 +84,11 @@ const handlePrimary = (): void => {
   margin: 0;
 }
 
-.sticky-action-bar__primary::after {
-  border: none;
-}
-
 .sticky-action-bar__primary--danger {
   background: #b3261e;
 }
 
-.sticky-action-bar__primary[disabled] {
+.sticky-action-bar__primary--disabled {
   background: #b8d8c4;
   color: rgba(255, 255, 255, 0.7);
 }

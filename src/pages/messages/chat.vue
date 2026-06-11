@@ -22,56 +22,51 @@
     </view>
 
     <!-- 消息列表 -->
-    <scroll-view
-      class="chat-msgs"
-      scroll-y
-      :scroll-top="scrollTop"
-      @scrolltoupper="loadMore"
-    >
-      <view v-if="loadingMore" class="chat-loading">加载中…</view>
+    <scroll-view class="chat-msgs" scroll-y :scroll-top="scrollTop" @scrolltoupper="loadMore">
+      <view class="chat-msgs__content">
+        <view v-if="loadingMore" class="chat-loading">加载中…</view>
 
-      <view v-for="msg in messages" :key="msg.message_id" class="msg-wrap">
-        <!-- 系统消息：居中卡片 -->
-        <view v-if="msg.kind === 'system'" class="msg-system">
-          <text class="msg-system__text">{{ msg.content }}</text>
-          <text
-            v-if="msg.order_id"
-            class="msg-system__link"
-            @click="viewOrder(msg.order_id)"
-          >查看订单 ›</text>
-        </view>
+        <view v-for="msg in messages" :key="msg.message_id" class="msg-wrap">
+          <!-- 系统消息：居中卡片 -->
+          <view v-if="msg.kind === 'system'" class="msg-system">
+            <text class="msg-system__text">{{ msg.content }}</text>
+            <text v-if="msg.order_id" class="msg-system__link" @click="viewOrder(msg.order_id)"
+              >查看订单 ›</text
+            >
+          </view>
 
-        <!-- 自己发的：右对齐 -->
-        <view v-else-if="String(msg.sender_id) === myUserId" class="msg-row msg-row--mine">
-          <view class="msg-bubble msg-bubble--mine">
-            <image
-              v-if="msg.kind === 'image'"
-              :src="msg.image_url"
-              mode="widthFix"
-              class="msg-img"
-              @click="previewImage(msg.image_url!)"
-            />
-            <text v-else class="msg-text">{{ msg.content }}</text>
+          <!-- 自己发的：右对齐 -->
+          <view v-else-if="String(msg.sender_id) === myUserId" class="msg-row msg-row--mine">
+            <view class="msg-bubble msg-bubble--mine">
+              <image
+                v-if="msg.kind === 'image'"
+                :src="msg.image_url"
+                mode="widthFix"
+                class="msg-img"
+                @click="previewImage(msg.image_url!)"
+              />
+              <text v-else class="msg-text">{{ msg.content }}</text>
+            </view>
+          </view>
+
+          <!-- 对方发的：左对齐 + 头像 -->
+          <view v-else class="msg-row msg-row--peer">
+            <image class="msg-avatar" :src="peerAvatar" mode="aspectFill" />
+            <view class="msg-bubble msg-bubble--peer">
+              <image
+                v-if="msg.kind === 'image'"
+                :src="msg.image_url"
+                mode="widthFix"
+                class="msg-img"
+                @click="previewImage(msg.image_url!)"
+              />
+              <text v-else class="msg-text">{{ msg.content }}</text>
+            </view>
           </view>
         </view>
 
-        <!-- 对方发的：左对齐 + 头像 -->
-        <view v-else class="msg-row msg-row--peer">
-          <image class="msg-avatar" :src="peerAvatar" mode="aspectFill" />
-          <view class="msg-bubble msg-bubble--peer">
-            <image
-              v-if="msg.kind === 'image'"
-              :src="msg.image_url"
-              mode="widthFix"
-              class="msg-img"
-              @click="previewImage(msg.image_url!)"
-            />
-            <text v-else class="msg-text">{{ msg.content }}</text>
-          </view>
-        </view>
+        <view class="chat-bottom-spacer" />
       </view>
-
-      <view class="chat-bottom-spacer" />
     </scroll-view>
 
     <!-- 输入栏 -->
@@ -89,7 +84,8 @@
         class="chat-input-bar__send"
         :class="{ 'chat-input-bar__send--disabled': !inputText.trim() || sending }"
         @click="sendText"
-      >发送</view>
+        >发送</view
+      >
     </view>
   </view>
 </template>
@@ -130,13 +126,17 @@ onMounted(() => {
       peerName.value = p.nickname;
       peerAvatar.value = p.avatar || '/static/default-avatar.png';
     }
-  } catch { /* ignore parse errors */ }
+  } catch {
+    /* ignore parse errors */
+  }
   try {
     const rawItem = current?.options?.item;
     if (rawItem) {
       convItem.value = JSON.parse(decodeURIComponent(rawItem)) as ConversationSummary['item'];
     }
-  } catch { /* ignore parse errors */ }
+  } catch {
+    /* ignore parse errors */
+  }
 
   void fetchMessages();
   void conversationApi.markRead(conversationId.value);
@@ -176,7 +176,9 @@ async function fetchLatest(): Promise<void> {
       messages.value = [...messages.value, ...newMsgs];
       await scrollToBottom();
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 async function loadMore(): Promise<void> {
@@ -217,7 +219,12 @@ async function pickImage(): Promise<void> {
     uni.showLoading({ title: '上传中…', mask: true });
     const uploadRes = await imageApi.uploadImage(path);
     uni.hideLoading();
-    await conversationApi.sendMessage(conversationId.value, 'image', undefined, uploadRes.data.image_id);
+    await conversationApi.sendMessage(
+      conversationId.value,
+      'image',
+      undefined,
+      uploadRes.data.image_id,
+    );
     await fetchMessages();
   } catch {
     uni.hideLoading();
@@ -251,7 +258,9 @@ async function scrollToBottom(): Promise<void> {
 .chat-page {
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100vh;
+  overflow: hidden;
   background: #f3f1e8;
 }
 .chat-header {
@@ -320,8 +329,12 @@ async function scrollToBottom(): Promise<void> {
 
 .chat-msgs {
   flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.chat-msgs__content {
+  width: 100%;
   padding: 16rpx 24rpx;
-  overflow-y: auto;
 }
 .chat-loading {
   text-align: center;
@@ -356,6 +369,7 @@ async function scrollToBottom(): Promise<void> {
 
 /* ── 消息行 ── */
 .msg-wrap {
+  width: 100%;
   margin-bottom: 24rpx;
 }
 .msg-row {
@@ -363,6 +377,7 @@ async function scrollToBottom(): Promise<void> {
   align-items: flex-start;
   gap: 12rpx;
   width: 100%;
+  min-width: 0;
 }
 .msg-row--mine {
   justify-content: flex-end;
@@ -379,6 +394,7 @@ async function scrollToBottom(): Promise<void> {
 }
 .msg-bubble {
   max-width: 70%;
+  min-width: 0;
   border-radius: 12rpx;
   padding: 16rpx 20rpx;
   overflow: hidden;
@@ -393,13 +409,16 @@ async function scrollToBottom(): Promise<void> {
   border-bottom-left-radius: 4rpx;
 }
 .msg-text {
+  display: block;
   font-size: 30rpx;
   color: #3d3929;
   line-height: 1.5;
   word-break: break-all;
 }
 .msg-img {
-  max-width: 360rpx;
+  display: block;
+  width: 360rpx;
+  max-width: 100%;
   border-radius: 8rpx;
 }
 
@@ -420,6 +439,7 @@ async function scrollToBottom(): Promise<void> {
 }
 .chat-input-bar__input {
   flex: 1;
+  min-width: 0;
   height: 72rpx;
   padding: 0 20rpx;
   background: #f3f1e8;

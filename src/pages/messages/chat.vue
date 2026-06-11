@@ -136,17 +136,22 @@ function clearPoll(): void {
 async function fetchMessages(): Promise<void> {
   try {
     const res = await conversationApi.getMessages(conversationId, 1);
-    messages.value = res.data.list.reverse();
+    messages.value = [...res.data.list].reverse();
     await scrollToBottom();
-  } catch { /* ignore */ }
+  } catch {
+    uni.showToast({ title: '加载消息失败', icon: 'none' });
+  }
 }
 
 async function fetchLatest(): Promise<void> {
   try {
     const res = await conversationApi.getMessages(conversationId, 1, 20);
-    const latest = res.data.list.reverse();
-    if (latest.length > messages.value.length) {
-      messages.value = latest;
+    const latest = [...res.data.list].reverse();
+    // 只追加新消息，不覆盖已加载的旧消息
+    const existingIds = new Set(messages.value.map((m) => m.message_id));
+    const newMsgs = latest.filter((m) => !existingIds.has(m.message_id));
+    if (newMsgs.length > 0) {
+      messages.value = [...messages.value, ...newMsgs];
       await scrollToBottom();
     }
   } catch { /* ignore */ }
@@ -158,7 +163,7 @@ async function loadMore(): Promise<void> {
   try {
     page++;
     const res = await conversationApi.getMessages(conversationId, page);
-    const older = res.data.list.reverse();
+    const older = [...res.data.list].reverse();
     messages.value = [...older, ...messages.value];
   } catch {
     page--;

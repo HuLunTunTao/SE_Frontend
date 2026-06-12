@@ -175,7 +175,7 @@ const filterSegments = [
 
 const hasMore = computed(() => currentPage.value < totalPages.value);
 const canAdjust = computed(() => adjustAmount.value.trim() !== '' && adjustReason.value.trim() !== '');
-const userStatusLabel = computed(() => (userStatus.value === 'active' || userStatus.value === 'normal' ? '正常' : userStatus.value));
+const userStatusLabel = computed(() => (userStatus.value === 'active' ? '正常' : userStatus.value));
 
 const TX_LABELS: Record<string, string> = {
   payment_hold: '模拟付款',

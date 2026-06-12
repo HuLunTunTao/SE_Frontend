@@ -371,7 +371,7 @@ export type AdminTrendPoint = {
 export type AdminWalletBalance = {
   available_balance: string;
   frozen_balance: string;
-  status: string; // 'normal' | 'frozen'
+  status: string; // 'active' | 'frozen'
 };
 
 export type AdminWalletTransaction = {

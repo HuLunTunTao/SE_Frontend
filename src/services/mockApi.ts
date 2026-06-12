@@ -960,11 +960,11 @@ export const adminApi = {
     await delay();
     const uid = String(userId);
     const wallet = mockWallets[uid] ?? mockWallets[Object.keys(mockWallets)[0] ?? ''];
-    if (!wallet) return buildResponse({ available_balance: '0.00', frozen_balance: '0.00', status: 'normal' });
+    if (!wallet) return buildResponse({ available_balance: '0.00', frozen_balance: '0.00', status: 'active' });
     return buildResponse({
       available_balance: wallet.available_balance,
       frozen_balance: wallet.frozen_balance,
-      status: wallet.status === 'active' ? 'normal' : wallet.status,
+      status: wallet.status,
     });
   },
   async getUserWalletTransactions(

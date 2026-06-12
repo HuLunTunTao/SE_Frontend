@@ -1050,10 +1050,7 @@ export const orderApi = {
         null,
         {
           ...response,
-          data: {
-            ...response.data,
-            status: response.data.status === 'normal' ? 'active' : response.data.status,
-          },
+          data: response.data,
         },
       ];
     } catch (error) {

@@ -44,6 +44,7 @@ import type {
   ReportId,
   ReportStatus,
   SmsLoginPayload,
+  SellerStats,
   UserId,
   UserProfile,
   UserProfileUpdatePayload,
@@ -142,6 +143,7 @@ type OrderApiOrderListItemResponse = {
 
 type OrderApiOrderDetailResponse = OrderApiOrderListItemResponse & {
   end_reason: string | null;
+  item_category: string;
   paid_at: number | null;
   payment_txn_id: string | null;
   refunded_at: number | null;
@@ -188,7 +190,7 @@ function toOrderDetail(item: OrderApiOrderDetailResponse): OrderDetail {
   return {
     ...toOrderSummary(item),
     item_cover: item.item_cover ?? '',
-    item_category: '',
+    item_category: item.item_category,
     contact: item.counterparty.contact,
     quantity: item.quantity,
     proposed_price: item.proposed_price,
@@ -1198,6 +1200,28 @@ export const orderApi = {
       data: params,
     });
     return response;
+  },
+};
+
+type SellerStatsResponse = {
+  on_sale_count: number;
+  off_shelf_count: number;
+  completed_order_count: number;
+  total_gmv: string;
+  in_progress_order_count: number;
+};
+
+export const sellerApi = {
+  async getStats(): Promise<Result<ApiResponse<SellerStats>>> {
+    try {
+      const response = await request<SellerStatsResponse>({
+        url: '/user/my/statistics',
+        method: 'GET',
+      });
+      return [null, { ...response, data: response.data }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
   },
 };
 

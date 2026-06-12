@@ -621,6 +621,31 @@ export const orderApi = {
   },
 };
 
+export const sellerApi = {
+  async getStats(): Promise<
+    [null, ApiResponse<import('@/types/models').SellerStats>]
+  > {
+    await delay();
+    const items = mockItems.filter((item) => item.status === 'on_sale');
+    const soldItems = mockItems.filter((item) => item.status === 'sold');
+    const gmv = soldItems
+      .reduce((sum, item) => sum + Number(item.price), 0)
+      .toFixed(2);
+    return [
+      null,
+      buildResponse({
+        on_sale_count: items.length,
+        off_shelf_count: mockItems.filter((item) => item.status === 'off_shelf').length,
+        completed_order_count: mockOrders.filter((o) => o.status === 'completed').length,
+        total_gmv: gmv,
+        in_progress_order_count: mockOrders.filter(
+          (o) => o.status === 'pending_payment' || o.status === 'escrowed' || o.status === 'shipped',
+        ).length,
+      }),
+    ];
+  },
+};
+
 /* eslint-disable no-unused-vars */
 export const adminApi = {
   async login(username: string, password: string): Promise<ApiResponse<AdminSession>> {

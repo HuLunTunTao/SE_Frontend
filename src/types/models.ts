@@ -366,6 +366,14 @@ export type AdminTrendPoint = {
   value: number;
 };
 
+export type SellerStats = {
+  on_sale_count: number;
+  off_shelf_count: number;
+  completed_order_count: number;
+  total_gmv: string;
+  in_progress_order_count: number;
+};
+
 // ─── Admin wallet types ───────────────────────────────────────────────
 
 export type AdminWalletBalance = {

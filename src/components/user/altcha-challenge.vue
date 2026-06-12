@@ -66,9 +66,10 @@
 import { computed, onMounted, ref } from 'vue';
 import { request } from '@/services/request';
 import { altchaApi } from '@/services/api';
-import { solveChallenge, encodeAltchaPayload } from '@/utils/altchaPow';
+import { solveChallenge, encodeAltchaPayload, setSolverImpl } from '@/utils/altchaPow';
 import type { Challenge } from '@/utils/altchaPow';
 import type { AltchaVerifyResponse } from '@/services/real/altcha';
+import { getWasmSolver } from '@/utils/sha256Wasm';
 
 // ── Props & emits ────────────────────────────────────────────────────
 
@@ -97,6 +98,7 @@ type Phase = 'idle' | 'creating' | 'fetching' | 'solving' | 'verifying' | 'verif
 const phase = ref<Phase>('idle');
 const errorMessage = ref('');
 const solvingCounter = ref(0);
+const elapsed = ref(0);
 
 /** Maps phase → original widget's data-state attribute */
 const widgetState = computed(() => {
@@ -121,7 +123,13 @@ const labelText = computed(() => {
     case 'fetching':
       return '正在获取验证挑战…';
     case 'solving':
-      return `正在进行安全计算（${solvingCounter.value}）…`;
+      if (solvingCounter.value > 0) {
+        const rate = solvingCounter.value > 1 && elapsed.value > 0
+          ? `，${(elapsed.value / solvingCounter.value).toFixed(0)} ms/次`
+          : '';
+        return `正在进行安全计算（已尝试 ${solvingCounter.value} 次${rate}）…`;
+      }
+      return '正在进行安全计算…';
     case 'verifying':
       return '正在校验结果…';
     case 'verified':
@@ -230,6 +238,7 @@ async function start(): Promise<void> {
       counterMode: 'uint32',
       onProgress: (state) => {
         solvingCounter.value = state.counter;
+        elapsed.value = state.elapsed;
       },
     });
 
@@ -264,7 +273,11 @@ async function start(): Promise<void> {
 
 // ── Lifecycle ────────────────────────────────────────────────────────
 
-onMounted(() => {
+onMounted(async () => {
+  // Try WASM solver (entire brute-force loop in WASM — one call total).
+  const wasmSolve = await getWasmSolver();
+  if (wasmSolve) setSolverImpl(wasmSolve);
+
   if (props.autoStart) {
     void start();
   }

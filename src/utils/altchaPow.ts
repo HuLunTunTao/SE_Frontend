@@ -1,26 +1,37 @@
 /**
- * Pure-JS ALTCHA PoW solver for WeChat Mini-Program (Uni-app) environments.
+ * ALTCHA PoW solver for WeChat Mini-Program (Uni-app) environments.
  *
- * Replicates the `altcha-lib` solveChallenge algorithm using hand-written
- * SHA-256, HMAC-SHA256, and PBKDF2-SHA256.  Zero external dependencies.
+ * Replicates the `altcha-lib` solveChallenge algorithm. Uses WASM-accelerated
+ * SHA-256 when available (via WXWebAssembly), falling back to pure JS.
  *
  * All cryptographic primitives are verified against NIST/RFC test vectors
  * AND against altcha-lib's own output (see scripts/altcha-test-vectors.json).
  *
- * ## Why pure JS?
- *
- * WeChat Mini-Program JS runtime does NOT expose:
- * - `crypto.subtle` (Web Crypto API) → no native PBKDF2
- * - `node:crypto` → no Node.js crypto
- * - `wx.getUserCryptoManager()` → user-key management only, not general crypto
- *
  * ## Algorithm chain
  *
- *   SHA-256 (FIPS 180-4)
- *     → HMAC-SHA256 (RFC 2104) — the PRF
- *       → PBKDF2-SHA256 (RFC 2898) — the deriveKey
+ *   SHA-256 (WASM or pure JS)
+ *     → HMAC-SHA256 (pure JS, calls SHA-256)
+ *       → PBKDF2-SHA256 (pure JS, calls HMAC)
  *         → solveChallenge — loops counters until keyPrefix matches
  */
+
+// ── Pluggable SHA-256 ──────────────────────────────────────────────────
+
+export type Sha256Fn = (input: Uint8Array) => Uint8Array;
+export type Pbkdf2Fn = (password: Uint8Array, salt: Uint8Array, iterations: number, keyLen: number) => Uint8Array;
+export type SolverFn = (nonce: Uint8Array, salt: Uint8Array, cost: number, keyLen: number, keyPrefix: Uint8Array) => { counter: number; derivedKey: Uint8Array } | null;
+
+export function setSha256Impl(fn: Sha256Fn): void { _sha256Impl = fn; }
+export function setPbkdf2Impl(fn: Pbkdf2Fn): void { _pbkdf2Impl = fn; }
+export function setSolverImpl(fn: SolverFn): void { _solverImpl = fn; }
+
+let _sha256Impl: Sha256Fn | null = null;
+let _pbkdf2Impl: Pbkdf2Fn | null = null;
+let _solverImpl: SolverFn | null = null;
+
+function sha256Call(input: Uint8Array): Uint8Array {
+  return _sha256Impl ? _sha256Impl(input) : sha256(input);
+}
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -87,114 +98,73 @@ const H0 = new Uint32Array([
 function rotr(x: number, n: number): number {
   return (x >>> n) | (x << (32 - n));
 }
+function ch(x: number, y: number, z: number): number { return (x & y) ^ (~x & z); }
+function maj(x: number, y: number, z: number): number { return (x & y) ^ (x & z) ^ (y & z); }
+function bigSigma0(x: number): number { return rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22); }
+function bigSigma1(x: number): number { return rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25); }
+function smallSigma0(x: number): number { return rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3); }
+function smallSigma1(x: number): number { return rotr(x, 17) ^ rotr(x, 19) ^ (x >>> 10); }
 
-function ch(x: number, y: number, z: number): number {
-  return (x & y) ^ (~x & z);
-}
-
-function maj(x: number, y: number, z: number): number {
-  return (x & y) ^ (x & z) ^ (y & z);
-}
-
-function bigSigma0(x: number): number {
-  return rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22);
-}
-
-function bigSigma1(x: number): number {
-  return rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25);
-}
-
-function smallSigma0(x: number): number {
-  return rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
-}
-
-function smallSigma1(x: number): number {
-  return rotr(x, 17) ^ rotr(x, 19) ^ (x >>> 10);
-}
+// Pre-allocated buffers for the hot path (SHA-256 inside PBKDF2).
+// Avoids allocating new arrays on every call — critical for iOS JSC performance.
+const _shaW = new Uint32Array(64);
+const _shaPad = new Uint8Array(256); // generous — handles messages up to ~200 bytes
+const _shaH = new Uint32Array(8);
 
 /**
  * SHA-256 hash function (FIPS 180-4).
  *
- * Returns a 32-byte Uint8Array.
+ * Returns a 32-byte Uint8Array.  Uses pre-allocated buffers internally
+ * for the message schedule and state — safe because SHA-256 runs
+ * synchronously to completion.
  */
 export function sha256(message: Uint8Array): Uint8Array {
-  // ── Padding ──
+  if (_sha256Impl) return _sha256Impl(message);
   const msgByteLen = message.length;
   const msgBitLen = msgByteLen * 8;
-
-  // Pad so that (msgByteLen + 1 + padZeros + 8) is a multiple of 64
   const padZeros = (64 - ((msgByteLen + 9) & 0x3f)) & 0x3f;
   const totalLen = msgByteLen + 1 + padZeros + 8;
-  const padded = new Uint8Array(totalLen);
+
+  // Use pre-allocated pad buffer (expand if needed — rarely)
+  const padded = totalLen <= _shaPad.length ? _shaPad : new Uint8Array(totalLen);
+  if (padded === _shaPad) padded.fill(0, 0, totalLen);
   padded.set(message);
-  padded[msgByteLen] = 0x80; // append '1' bit as 0x80 byte
+  padded[msgByteLen] = 0x80;
 
-  // Append 64-bit big-endian length
-  // For messages < 2^32 bytes, high 32 bits are 0
-  const view = new DataView(padded.buffer);
-  view.setUint32(totalLen - 8, 0, false); // high 32 bits
-  view.setUint32(totalLen - 4, msgBitLen, false); // low 32 bits
+  const view = new DataView(padded.buffer, padded.byteOffset, totalLen);
+  view.setUint32(totalLen - 8, 0, false);
+  view.setUint32(totalLen - 4, msgBitLen, false);
 
-  // ── Process 512-bit blocks ──
-  const H = new Uint32Array(H0);
-  const W = new Uint32Array(64);
+  const H = _shaH;
+  H.set(H0);
 
   for (let offset = 0; offset < totalLen; offset += 64) {
-    // Message schedule: first 16 words from the block
     for (let t = 0; t < 16; t++) {
       const b = offset + t * 4;
-      W[t] =
-        ((padded[b] << 24) |
-          (padded[b + 1] << 16) |
-          (padded[b + 2] << 8) |
-          padded[b + 3]) >>>
-        0;
+      _shaW[t] = ((padded[b] << 24) | (padded[b + 1] << 16) | (padded[b + 2] << 8) | padded[b + 3]) >>> 0;
     }
-    // Extend to 64 words
     for (let t = 16; t < 64; t++) {
-      W[t] =
-        (smallSigma1(W[t - 2]) + W[t - 7] + smallSigma0(W[t - 15]) + W[t - 16]) >>> 0;
+      _shaW[t] = (smallSigma1(_shaW[t - 2]) + _shaW[t - 7] + smallSigma0(_shaW[t - 15]) + _shaW[t - 16]) >>> 0;
     }
 
-    // Compression
-    let a = H[0];
-    let b = H[1];
-    let c = H[2];
-    let d = H[3];
-    let e = H[4];
-    let f = H[5];
-    let g = H[6];
-    let h = H[7];
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
 
     for (let t = 0; t < 64; t++) {
-      const T1 = (h + bigSigma1(e) + ch(e, f, g) + K[t] + W[t]) >>> 0;
+      const T1 = (h + bigSigma1(e) + ch(e, f, g) + K[t] + _shaW[t]) >>> 0;
       const T2 = (bigSigma0(a) + maj(a, b, c)) >>> 0;
-      h = g;
-      g = f;
-      f = e;
-      e = (d + T1) >>> 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (T1 + T2) >>> 0;
+      h = g; g = f; f = e; e = (d + T1) >>> 0;
+      d = c; c = b; b = a; a = (T1 + T2) >>> 0;
     }
 
-    H[0] = (H[0] + a) >>> 0;
-    H[1] = (H[1] + b) >>> 0;
-    H[2] = (H[2] + c) >>> 0;
-    H[3] = (H[3] + d) >>> 0;
-    H[4] = (H[4] + e) >>> 0;
-    H[5] = (H[5] + f) >>> 0;
-    H[6] = (H[6] + g) >>> 0;
-    H[7] = (H[7] + h) >>> 0;
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
   }
 
-  // ── Produce output ──
   const out = new Uint8Array(32);
   const outView = new DataView(out.buffer);
-  for (let i = 0; i < 8; i++) {
-    outView.setUint32(i * 4, H[i], false);
-  }
+  for (let i = 0; i < 8; i++) outView.setUint32(i * 4, H[i], false);
   return out;
 }
 
@@ -318,19 +288,80 @@ export function pbkdf2Sha256(
   return full.slice(0, keyLen);
 }
 
+// Pre-allocated scratch buffer for hmacWithPrecomputedPads.
+// In PBKDF2 hot loop messages are ≤68 bytes (salt+4 for block 1, or 32-byte U).
+// 64 + 68 = 132 bytes max inner; 64 + 32 = 96 bytes max outer.
+const _hmacScratch = new Uint8Array(160);
+
 /**
  * HMAC-SHA256 using pre-computed ipad/opad key material.
- * Avoids re-computing the key schedule for every HMAC call in the PBKDF2 inner loop.
+ * Uses a pre-allocated scratch buffer to avoid GC pressure during the PBKDF2 hot loop.
  */
 function hmacWithPrecomputedPads(
   keyIpad: Uint8Array,
   keyOpad: Uint8Array,
   message: Uint8Array,
 ): Uint8Array {
-  const innerData = concatBuffers(keyIpad, message);
-  const innerHash = sha256(innerData);
-  const outerData = concatBuffers(keyOpad, innerHash);
-  return sha256(outerData);
+  // inner = sha256(keyIpad || message)
+  _hmacScratch.set(keyIpad, 0);
+  _hmacScratch.set(message, 64);
+  const innerHash = sha256Len(_hmacScratch, 64 + message.length);
+
+  // outer = sha256(keyOpad || innerHash)
+  _hmacScratch.set(keyOpad, 0);
+  _hmacScratch.set(innerHash, 64);
+  return sha256Len(_hmacScratch, 64 + 32);
+}
+
+/** Like sha256 but operates on a slice of a larger buffer. */
+function sha256Len(buf: Uint8Array, len: number): Uint8Array {
+  // If WASM is active, create a view and delegate
+  if (_sha256Impl) {
+    return _sha256Impl(new Uint8Array(buf.buffer, buf.byteOffset, len));
+  }
+
+  // Pure JS fast path with pre-allocated buffers
+  const msgBitLen = len * 8;
+  const padZeros = (64 - ((len + 9) & 0x3f)) & 0x3f;
+  const totalLen = len + 1 + padZeros + 8;
+
+  const padded = totalLen <= _shaPad.length ? _shaPad : new Uint8Array(totalLen);
+  if (padded === _shaPad) padded.fill(0, 0, totalLen);
+  for (let i = 0; i < len; i++) padded[i] = buf[i];
+  padded[len] = 0x80;
+
+  const view = new DataView(padded.buffer, padded.byteOffset, totalLen);
+  view.setUint32(totalLen - 8, 0, false);
+  view.setUint32(totalLen - 4, msgBitLen, false);
+
+  const H = _shaH;
+  H.set(H0);
+
+  for (let offset = 0; offset < totalLen; offset += 64) {
+    for (let t = 0; t < 16; t++) {
+      const b = offset + t * 4;
+      _shaW[t] = ((padded[b] << 24) | (padded[b + 1] << 16) | (padded[b + 2] << 8) | padded[b + 3]) >>> 0;
+    }
+    for (let t = 16; t < 64; t++) {
+      _shaW[t] = (smallSigma1(_shaW[t - 2]) + _shaW[t - 7] + smallSigma0(_shaW[t - 15]) + _shaW[t - 16]) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let t = 0; t < 64; t++) {
+      const T1 = (h + bigSigma1(e) + ch(e, f, g) + K[t] + _shaW[t]) >>> 0;
+      const T2 = (bigSigma0(a) + maj(a, b, c)) >>> 0;
+      h = g; g = f; f = e; e = (d + T1) >>> 0;
+      d = c; c = b; b = a; a = (T1 + T2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) outView.setUint32(i * 4, H[i], false);
+  return out;
 }
 
 // ── Helpers (1:1 matching altcha-lib's helpers) ──────────────────────
@@ -455,35 +486,50 @@ export async function solveChallenge(
 
   const password = new PasswordBuffer(nonceBuf, counterMode);
 
+  // ── WASM fast path: entire brute-force loop in one boundary crossing ──
+  if (_solverImpl) {
+    const start = Date.now();
+    if (onProgress) onProgress({ counter: 0, iterations: 0, elapsed: 0 });
+    const result = _solverImpl(nonceBuf, saltBuf, cost, keyLength, keyPrefixBuf ?? hexToBuffer(keyPrefix));
+    if (result === null) return null;
+    return {
+      counter: result.counter,
+      derivedKey: bufferToHex(result.derivedKey),
+      time: Math.floor((Date.now() - start) * 10) / 10,
+    };
+  }
+
+  // ── Pure JS / WASM PBKDF2 fast path ──
   const start = Date.now();
   let counter = counterStart;
   let iterations = 0;
   let lastYield = start;
 
+  if (onProgress) onProgress({ counter, iterations, elapsed: 0 });
+
   while (true) {
-    // Check abort signal or timeout every 10 iterations
+    // Check abort signal or timeout every iteration (was every 10)
     if (
       controller?.signal.aborted ||
-      (timeout > 0 && iterations % 10 === 0 && Date.now() - start > timeout)
+      (timeout > 0 && Date.now() - start > timeout)
     ) {
       return null;
     }
 
-    const derivedKey = pbkdf2Sha256(
-      password.setCounter(counter),
-      saltBuf,
-      cost,
-      keyLength,
-    );
+    // PBKDF2 — WASM-accelerated when available, pure JS fallback otherwise
+    const derivedKey = _pbkdf2Impl
+      ? _pbkdf2Impl(password.setCounter(counter), saltBuf, cost, keyLength)
+      : pbkdf2Sha256(password.setCounter(counter), saltBuf, cost, keyLength);
 
-    // Yield to the event loop periodically to keep UI responsive
-    if (iterations % 10 === 0 && Date.now() - lastYield > 200) {
+    // Yield after every iteration on slow devices (>200ms since last yield)
+    if (Date.now() - lastYield > 200) {
       await delay(0);
       lastYield = Date.now();
-      // Fire progress callback after yield
-      if (onProgress) {
-        onProgress({ counter, iterations, elapsed: Date.now() - start });
-      }
+    }
+
+    // Fire progress callback
+    if (onProgress) {
+      onProgress({ counter, iterations, elapsed: Date.now() - start });
     }
 
     // Check prefix match

@@ -11,7 +11,6 @@ type AppConfig = {
   apiBaseUrl: string;
   showDevLogin: boolean;
   showDevTools: boolean;
-  showAltchaTest: boolean;
   imageUpload: ImageUploadConfig;
 };
 
@@ -33,21 +32,18 @@ const configMap: Record<AppEnv, RawAppConfig> = {
     apiBaseUrl: '',
     showDevLogin: false,
     showDevTools: true,
-    showAltchaTest: true,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,
   },
   dev: {
     apiBaseUrl: 'https://swe.hltt.online/api/v1',
     showDevLogin: true,
     showDevTools: true,
-    showAltchaTest: true,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,
   },
   prod: {
     apiBaseUrl: 'https://swe.hltt.online/api/v1',
     showDevLogin: false,
     showDevTools: true,
-    showAltchaTest: false,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,
   },
 };

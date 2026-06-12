@@ -221,15 +221,13 @@ const testGridItems = computed<ActionGridItem[]>(() => {
       summary: '可用',
       statusTone: 'info',
     },
-  ];
-  if (APP_CONFIG.showAltchaTest) {
-    items.push({
+    {
       key: 'test2',
       title: 'ALTCHA 验证测试',
       summary: '可用',
       statusTone: 'info',
-    });
-  }
+    },
+  ];
   items.push(
     {
       key: 'test3',

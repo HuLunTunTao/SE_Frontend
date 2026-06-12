@@ -280,8 +280,8 @@ export type ItemFilter = {
   keyword: string;
   category: string;
   condition: string;
-  minPrice: string | null;
-  maxPrice: string | null;
+  minPrice: number | null;
+  maxPrice: number | null;
   sortBy: 'latest' | 'price_asc' | 'price_desc';
   status: ItemStatus | 'all';
   tradeLocations: TradeLocation[];

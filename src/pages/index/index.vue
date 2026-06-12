@@ -392,8 +392,10 @@ const leftColumnItems = computed(() => feedItems.value.filter((_, index) => inde
 const rightColumnItems = computed(() => feedItems.value.filter((_, index) => index % 2 === 1));
 
 const parsePrice = (value: string): number | null => {
+  if (value.trim() === '') return null;
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed;
 };
 
 const fetchBaseItems = async (): Promise<void> => {

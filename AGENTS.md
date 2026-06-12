@@ -3,6 +3,21 @@
     遵循docs中的规范和接口文档.
     不允许修改docs/*中的任何文件
 
+## Worktree 约定
+
+需要隔离开发时，在共享目录下创建 git worktree：
+
+```bash
+cd SE_Frontend && git worktree add -b <分支名> /Users/hltt/projects/SWE_Project/code/worktree/frontend-<任务名> develop
+```
+
+使用完毕删除：
+```bash
+cd SE_Frontend && git worktree remove /Users/hltt/projects/SWE_Project/code/worktree/frontend-<任务名>
+```
+
+详见: `/Users/hltt/projects/SWE_Project/code/CLAUDE.md#worktree-convention`
+
 ## 添加新页面的三步注册
 
 新增页面（如 `pages/messages/chat`）必须在 **两个文件** 中完成注册，缺一不可：

@@ -1,6 +1,6 @@
 import { reactive } from 'vue';
 import { defaultItemFilter } from '@/constants/options';
-import type { AdminProfile, ItemFilter, UserProfile } from '@/types/models';
+import type { ItemFilter, UserProfile } from '@/types/models';
 
 type ToastState = {
   text: string;
@@ -11,9 +11,6 @@ type AppState = {
   user: UserProfile | null;
   token: string;
   tokenExpiresAt: number | null;
-  admin: AdminProfile | null;
-  adminToken: string;
-  adminTokenExpiresAt: number | null;
   itemFilter: ItemFilter;
   toast: ToastState | null;
   orderRoleIntent: 'buyer' | 'seller';
@@ -23,16 +20,12 @@ const appState = reactive<AppState>({
   user: null,
   token: '',
   tokenExpiresAt: null,
-  admin: null,
-  adminToken: '',
-  adminTokenExpiresAt: null,
   itemFilter: { ...defaultItemFilter },
   toast: null,
   orderRoleIntent: 'buyer',
 });
 
 const USER_SESSION_STORAGE_KEY = 'swe_user_session';
-const ADMIN_SESSION_STORAGE_KEY = 'swe_admin_session';
 
 export const useAppStore = (): AppState => appState;
 
@@ -90,54 +83,6 @@ export const clearUserSession = (): void => {
   appState.token = '';
   appState.tokenExpiresAt = null;
   uni.removeStorageSync(USER_SESSION_STORAGE_KEY);
-};
-
-export const setAdminSession = (payload: {
-  admin: AdminProfile;
-  token: string;
-  expiresIn?: number;
-  expiresAt?: number | null;
-}): void => {
-  const adminTokenExpiresAt =
-    payload.expiresAt ?? buildExpiresAt(payload.expiresIn) ?? appState.adminTokenExpiresAt;
-  appState.admin = payload.admin;
-  appState.adminToken = payload.token;
-  appState.adminTokenExpiresAt = adminTokenExpiresAt;
-  uni.setStorageSync(ADMIN_SESSION_STORAGE_KEY, { ...payload, adminTokenExpiresAt });
-};
-
-export const restoreAdminSession = (): void => {
-  const session = uni.getStorageSync(ADMIN_SESSION_STORAGE_KEY) as
-    | { admin?: AdminProfile; token?: string; adminTokenExpiresAt?: number | null }
-    | ''
-    | null;
-  if (
-    session &&
-    typeof session === 'object' &&
-    session.admin !== undefined &&
-    typeof session.token === 'string' &&
-    !isExpired(session.adminTokenExpiresAt)
-  ) {
-    appState.admin = session.admin;
-    appState.adminToken = session.token;
-    appState.adminTokenExpiresAt = session.adminTokenExpiresAt ?? null;
-    return;
-  }
-  clearAdminSession();
-};
-
-export const isAdminSessionExpired = (): boolean => {
-  if (!appState.admin || !appState.adminToken) {
-    return true;
-  }
-  return isExpired(appState.adminTokenExpiresAt);
-};
-
-export const clearAdminSession = (): void => {
-  appState.admin = null;
-  appState.adminToken = '';
-  appState.adminTokenExpiresAt = null;
-  uni.removeStorageSync(ADMIN_SESSION_STORAGE_KEY);
 };
 
 export const showToast = (text: string, type: 'success' | 'warning' = 'success'): void => {

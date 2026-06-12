@@ -109,7 +109,6 @@ const typeOptions = [
   { label: '付款', value: 'payment_hold' },
   { label: '结算', value: 'settlement' },
   { label: '退款', value: 'refund' },
-  { label: '调额', value: 'admin_adjust' },
 ];
 
 const hasMore = computed(() => currentPage.value < totalPages.value);
@@ -118,14 +117,12 @@ const TX_ICONS: Record<WalletTransactionType, string> = {
   payment_hold: '💰',
   settlement: '📥',
   refund: '↩️',
-  admin_adjust: '🔧',
 };
 
 const TX_LABELS: Record<WalletTransactionType, string> = {
   payment_hold: '模拟付款',
   settlement: '模拟结算',
   refund: '模拟退款',
-  admin_adjust: '管理员调额',
 };
 
 function txIcon(type: string): string {
@@ -140,7 +137,6 @@ function txLabel(type: string): string {
 function txAmountPrefix(type: string): string {
   if (type === 'payment_hold') return '-';
   if (type === 'settlement' || type === 'refund') return '+';
-  // admin_adjust: 简单按金额正负判断
   return '';
 }
 

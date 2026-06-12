@@ -1,5 +1,4 @@
 export {
-  ensureAdmin,
   ensureLoggedIn,
   ensureVerifiedUser,
   getRedirectParam,

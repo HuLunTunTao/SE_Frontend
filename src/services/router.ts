@@ -1,14 +1,7 @@
-import {
-  clearAdminSession,
-  clearUserSession,
-  isAdminSessionExpired,
-  isUserSessionExpired,
-  showToast,
-  useAppStore,
-} from '@/store/app';
+import { clearUserSession, isUserSessionExpired, showToast, useAppStore } from '@/store/app';
 import { setCustomTabBarSelectedByPath } from '@/utils/tabBar';
 
-export type AccessLevel = 'public' | 'logged_in' | 'verified' | 'admin';
+export type AccessLevel = 'public' | 'logged_in' | 'verified';
 export type NavigationMode = 'push' | 'replace' | 'relaunch' | 'tab';
 
 type RouteDefinition = {
@@ -22,7 +15,6 @@ type NavigationOptions = {
 const DEFAULT_ROUTE = '/pages/index/index';
 const LOGIN_ROUTE = '/pages/auth/login';
 const EMAIL_VERIFY_ROUTE = '/pages/auth/email-verify';
-const ADMIN_LOGIN_ROUTE = '/pages/admin/login';
 
 export const ROUTES = {
   home: DEFAULT_ROUTE,
@@ -44,9 +36,6 @@ export const ROUTES = {
   imageUploadTest: '/pages/dev/image-upload-test',
   reportCenter: '/pages/reports/index',
   reportCreate: '/pages/reports/create',
-  adminLogin: ADMIN_LOGIN_ROUTE,
-  adminDashboard: '/pages/admin/dashboard',
-  adminUserWallet: '/pages/admin/users/wallet',
 } as const;
 
 const routeDefinitions: Record<string, RouteDefinition> = {
@@ -69,9 +58,6 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.imageUploadTest]: { access: 'verified' },
   [ROUTES.reportCenter]: { access: 'logged_in' },
   [ROUTES.reportCreate]: { access: 'logged_in' },
-  [ROUTES.adminLogin]: { access: 'public' },
-  [ROUTES.adminDashboard]: { access: 'admin' },
-  [ROUTES.adminUserWallet]: { access: 'admin' },
 };
 
 const stripQuery = (url: string): string => url.split('?')[0] ?? url;
@@ -105,8 +91,6 @@ const buildAuthUrl = (path: string, redirectUrl: string): string =>
 const hasAccess = (access: AccessLevel): boolean => {
   const store = useAppStore();
   if (access === 'public') return true;
-  if (access === 'admin')
-    return Boolean(store.admin && store.adminToken && !isAdminSessionExpired());
   if (!store.user || !store.token || isUserSessionExpired()) return false;
   if (access === 'logged_in') return true;
   return store.user.auth_role === 'user';
@@ -114,14 +98,6 @@ const hasAccess = (access: AccessLevel): boolean => {
 
 const resolveDeniedRoute = (access: AccessLevel, redirectUrl: string): string => {
   const store = useAppStore();
-  if (access === 'admin') {
-    const hadAdminSession = Boolean(store.admin || store.adminToken);
-    if (isAdminSessionExpired()) {
-      clearAdminSession();
-    }
-    showToast(hadAdminSession ? '管理端登录已失效' : '请先登录管理端', 'warning');
-    return buildAuthUrl(ADMIN_LOGIN_ROUTE, redirectUrl);
-  }
   if (!store.user || !store.token || isUserSessionExpired()) {
     const hadSession = Boolean(store.user || store.token);
     if (hadSession) {
@@ -222,18 +198,6 @@ export const ensureVerifiedUser = (
     return true;
   }
   const target = resolveDeniedRoute('verified', redirectUrl);
-  invokeNavigation(target, options.replace ? 'replace' : 'push');
-  return false;
-};
-
-export const ensureAdmin = (
-  redirectUrl = buildCurrentUrl(),
-  options: { replace?: boolean } = {},
-): boolean => {
-  if (hasAccess('admin')) {
-    return true;
-  }
-  const target = resolveDeniedRoute('admin', redirectUrl);
   invokeNavigation(target, options.replace ? 'replace' : 'push');
   return false;
 };

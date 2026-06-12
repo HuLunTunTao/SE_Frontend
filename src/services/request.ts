@@ -1,16 +1,14 @@
 import { APP_CONFIG } from '@/config/app';
-import { clearAdminSession, clearUserSession, showToast, useAppStore } from '@/store/app';
+import { clearUserSession, showToast, useAppStore } from '@/store/app';
 import type { ApiResponse } from '@/types/api';
 
 type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type RequestData = string | Record<string, unknown> | ArrayBuffer;
-type AuthScope = 'user' | 'admin' | 'none';
+type AuthScope = 'user' | 'none';
 
 const USER_LOGIN_ROUTE = '/pages/auth/login';
-const ADMIN_LOGIN_ROUTE = '/pages/admin/login';
 
 let isHandlingUserUnauthorized = false;
-let isHandlingAdminUnauthorized = false;
 
 export class ApiRequestError extends Error {
   readonly statusCode?: number;
@@ -108,16 +106,12 @@ function resolveAuthScope(
   if (token === null) {
     return 'none';
   }
-  return url.startsWith('/admin/') ? 'admin' : 'user';
+  return 'user';
 }
 
 function handleUnauthorized(authScope: AuthScope): void {
   if (authScope === 'user') {
     handleUserUnauthorized();
-    return;
-  }
-  if (authScope === 'admin') {
-    handleAdminUnauthorized();
   }
 }
 
@@ -131,19 +125,6 @@ function handleUserUnauthorized(): void {
   redirectToLogin(USER_LOGIN_ROUTE);
   setTimeout(() => {
     isHandlingUserUnauthorized = false;
-  }, 1000);
-}
-
-function handleAdminUnauthorized(): void {
-  if (isHandlingAdminUnauthorized) {
-    return;
-  }
-  isHandlingAdminUnauthorized = true;
-  clearAdminSession();
-  showToast('管理端登录已失效，请重新登录', 'warning');
-  redirectToLogin(ADMIN_LOGIN_ROUTE);
-  setTimeout(() => {
-    isHandlingAdminUnauthorized = false;
   }, 1000);
 }
 

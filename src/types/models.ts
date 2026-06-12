@@ -1,4 +1,4 @@
-export type UserRole = 'buyer' | 'seller' | 'admin';
+export type UserRole = 'buyer' | 'seller';
 export type UserAuthRole = 'guest' | 'user';
 export type UserStatus = 'active' | 'banned';
 export type ItemStatus =
@@ -37,7 +37,6 @@ export type TradeLocation =
 export type UserId = string & { readonly __brand: 'UserId' };
 export type ItemId = string & { readonly __brand: 'ItemId' };
 export type OrderId = string & { readonly __brand: 'OrderId' };
-export type AdminId = string & { readonly __brand: 'AdminId' };
 export type ImageId = number & { readonly __brand: 'ImageId' };
 export type AppealId = string & { readonly __brand: 'AppealId' };
 export type ReportId = string & { readonly __brand: 'ReportId' };
@@ -151,7 +150,7 @@ export type WalletBalance = {
   status: string;
 };
 
-export type WalletTransactionType = 'payment_hold' | 'settlement' | 'refund' | 'admin_adjust';
+export type WalletTransactionType = 'payment_hold' | 'settlement' | 'refund';
 
 export type WalletTransaction = {
   id: number;
@@ -164,62 +163,6 @@ export type WalletTransaction = {
   created_at: number; // Unix 秒
 };
 
-export type AdminProfile = {
-  admin_id: AdminId;
-  username: string;
-  created_at: number;
-  last_login_at: number;
-};
-
-export type AdminUserSummary = {
-  user_id: UserId;
-  username: string;
-  status: UserStatus;
-  created_at: number;
-};
-
-export type AdminUserDetail = AdminUserSummary & {
-  open_id: string;
-  avatar: string | null;
-  contact: string | null;
-  banned_reason: string | null;
-  banned_until: number | null;
-  last_login_at: number | null;
-  updated_at: number | null;
-  on_sale_amount: number;
-  sold_amount: number;
-  total_sales: string; // "18.50"
-};
-
-export type AdminPunishment = {
-  punishment_id: string;
-  reason: string;
-  duration: number;
-  created_at: number;
-};
-
-export type AdminItemSummary = {
-  item_id: ItemId;
-  name: string;
-  status: ItemStatus;
-  review_status: ReviewStatus;
-  category: string;
-  price: string; // "18.50"
-  created_at: number;
-};
-
-export type AdminOrderSummary = {
-  order_id: OrderId;
-  item_id: ItemId;
-  item_name: string;
-  buyer_id: UserId;
-  seller_id: UserId;
-  status: OrderStatus;
-  price: string; // "18.50"
-  created_at: number;
-  escrow_status?: string | null;
-};
-
 export type VerificationAppeal = {
   appeal_id: AppealId;
   email: string;
@@ -227,7 +170,7 @@ export type VerificationAppeal = {
   evidence_image_ids: ImageId[];
   evidence_images: string[];
   status: AppealStatus;
-  handled_by_admin_id: AdminId | null;
+  handled_by_admin_id: number | null;
   handled_at: number | null;
   admin_note: string | null;
   created_at: number;
@@ -238,13 +181,6 @@ export type VerificationAppealSubmitted = {
   appeal_id: AppealId;
   status: Extract<AppealStatus, 'pending'>;
   created_at: number;
-};
-
-export type AdminOverview = {
-  new_users: number;
-  new_items: number;
-  completed_orders: number;
-  gmv: string; // "18.50"
 };
 
 export type LoginPayload = {
@@ -273,12 +209,6 @@ export type UserProfileUpdatePayload = {
   nickname: string;
   avatar_image_id?: ImageId | null;
   contact: string;
-};
-
-export type AdminSession = {
-  jwt: string;
-  expires_in: number;
-  profile: AdminProfile;
 };
 
 export type ItemFilter = {
@@ -317,36 +247,6 @@ export type LocationCandidate = {
   longitude: number;
 };
 
-// ─── Admin extended types ───────────────────────────────────────────────
-
-export type AdminOperationLog = {
-  log_id: LogId;
-  admin_id: AdminId;
-  operation: string;
-  target_type: string;
-  target_id: number;
-  meta: Record<string, unknown> | null;
-  created_at: number;
-};
-
-export type AdminReportSummary = {
-  report_id: ReportId;
-  item_id: ItemId;
-  item_name: string;
-  reporter_id: UserId;
-  reporter_nickname: string;
-  reason: string;
-  status: ReportStatus;
-  created_at: number;
-};
-
-export type AdminReportDetail = AdminReportSummary & {
-  handled_by_admin_id: AdminId | null;
-  handled_at: number | null;
-  admin_note: string | null;
-  updated_at: number;
-};
-
 // ─── User-facing Report types ─────────────────────────────────────────
 
 export type ReportType = 'fraud' | 'prohibited' | 'counterfeit' | 'inappropriate' | 'other';
@@ -367,98 +267,12 @@ export type ReportSubmitted = {
   created_at: number;
 };
 
-export type AdminAppealSummary = {
-  appeal_id: AppealId;
-  user_id: UserId;
-  user_nickname: string;
-  email: string;
-  status: AppealStatus;
-  created_at: number;
-};
-
-export type AdminAppealDetail = AdminAppealSummary & {
-  description: string;
-  evidence_image_ids: ImageId[];
-  evidence_images: string[];
-  handled_by_admin_id: AdminId | null;
-  handled_at: number | null;
-  admin_note: string | null;
-  updated_at: number;
-};
-
-export type AdminTrendPoint = {
-  ts: number;
-  value: number;
-};
-
 export type SellerStats = {
   on_sale_count: number;
   off_shelf_count: number;
   completed_order_count: number;
   total_gmv: string;
   in_progress_order_count: number;
-};
-
-// ─── Admin wallet types ───────────────────────────────────────────────
-
-export type AdminWalletBalance = {
-  available_balance: string;
-  frozen_balance: string;
-  status: string; // 'active' | 'frozen'
-};
-
-export type AdminWalletTransaction = {
-  transaction_id: number;
-  type: WalletTransactionType;
-  amount: string;
-  balance_after: string;
-  reason: string | null;
-  order_id: number | null;
-  created_at: number;
-};
-
-export type AdminWalletAdjustInput = {
-  amount: string; // "100.00" 格式
-  reason: string;
-};
-
-export type AdminWalletAdjustResult = {
-  previous_balance: string;
-  new_balance: string;
-  adjust_amount: string;
-};
-
-export type AdminCategoryStat = {
-  category: string;
-  item_count: number;
-  gmv: string; // "18.50"
-};
-
-export type AdminItemDetail = AdminItemSummary & {
-  seller_id: UserId;
-  category: string;
-  description: string;
-  images: string[];
-  condition: ItemCondition;
-  reviewed_by_admin_id: AdminId | null;
-};
-
-export type AdminOrderDetail = AdminOrderSummary & {
-  end_reason: string | null;
-  closed_by_admin_id: AdminId | null;
-  escrow_amount?: string | null;
-  buyer_nickname?: string;
-  seller_nickname?: string;
-};
-
-export type AdminUserOrderSummary = {
-  order_id: OrderId;
-  item_id: ItemId;
-  item_name: string;
-  role: 'buyer' | 'seller';
-  status: OrderStatus;
-  price: string; // "18.50"
-  created_at: number;
 };
 
 // ─── 消息与会话 ────────────────────────────────────────────────────────

@@ -1,29 +1,10 @@
-import { useAppStore } from '@/store/app';
 import type {
-  AdminAppealDetail,
-  AdminAppealSummary,
-  AdminCategoryStat,
-  AdminId,
-  AdminItemDetail,
-  AdminItemSummary,
-  AdminOperationLog,
-  AdminOrderDetail,
-  AdminOrderSummary,
-  AdminProfile,
-  AdminPunishment,
-  AdminReportDetail,
-  AdminReportSummary,
-  AdminTrendPoint,
-  AdminUserDetail,
-  AdminUserOrderSummary,
-  AdminUserSummary,
   AppealId,
   ImageId,
   ItemCondition,
   ItemDetail,
   ItemId,
   ItemSummary,
-  LogId,
   OrderDetail,
   OrderId,
   OrderSummary,
@@ -38,31 +19,15 @@ import type {
 } from '@/types/models';
 
 import type {
-  AdminItemDetailResponse,
-  AdminItemSummaryResponse,
-  AdminOrderDetailResponse,
-  AdminOrderSummaryResponse,
-  AdminProfileResponse,
-  AdminPunishmentResponse,
-  AdminUserDetailResponse,
-  AdminUserOrderListItemResponse,
-  AdminUserSummaryResponse,
-  AppealDetailResponse,
-  AppealListItemResponse,
   BuyerItemDetailResponse,
   BuyerItemListItemResponse,
-  CategoryStatResponse,
   LoginRole,
   MyItemDetailResponse,
   MyItemListItemResponse,
   MyReportResponse,
-  OperationLogResponse,
   OrderApiOrderDetailResponse,
   OrderApiOrderListItemResponse,
-  ReportDetailResponse,
-  ReportListItemResponse,
   ReportSubmittedResponse,
-  TrendPointResponse,
   UserAuthRole,
   UserProfileResponse,
   VerificationAppealResponse,
@@ -73,8 +38,6 @@ import type {
 
 export const normalizeRole = (role: LoginRole): UserAuthRole =>
   role === 'verified' ? 'user' : role;
-
-export const getAdminToken = (): string => useAppStore().adminToken;
 
 export const buildQuery = (params: Record<string, string | number | null>): string => {
   const entries = Object.entries(params).filter(([, value]) => value !== null && value !== '');
@@ -115,8 +78,7 @@ export const toAppeal = (appeal: VerificationAppealResponse): VerificationAppeal
   evidence_image_ids: appeal.evidence_image_ids.map((imageId) => imageId as ImageId),
   evidence_images: appeal.evidence_images,
   status: appeal.status,
-  handled_by_admin_id:
-    appeal.handled_by_admin_id === null ? null : (String(appeal.handled_by_admin_id) as AdminId),
+  handled_by_admin_id: appeal.handled_by_admin_id,
   handled_at: appeal.handled_at,
   admin_note: appeal.admin_note,
   created_at: appeal.created_at,
@@ -257,181 +219,6 @@ export const toItemDetailFromSeller = (item: MyItemDetailResponse): ItemDetail =
   off_shelf_previous_status: item.off_shelf_previous_status,
   template_fields: item.template_fields,
   custom_fields: item.custom_fields,
-});
-
-// ─── Admin converters ───────────────────────────────────────────────────
-
-export const toAdminProfile = (profile: AdminProfileResponse): AdminProfile => ({
-  admin_id: String(profile.admin_id) as AdminId,
-  username: profile.username,
-  created_at: profile.created_at,
-  last_login_at: profile.last_login_at ?? 0,
-});
-
-export const toAdminUserSummary = (user: AdminUserSummaryResponse): AdminUserSummary => ({
-  user_id: String(user.user_id) as UserId,
-  username: user.username ?? user.nickname ?? '',
-  status: user.status,
-  created_at: user.created_at,
-});
-
-export const toAdminUserDetail = (user: AdminUserDetailResponse): AdminUserDetail => ({
-  ...toAdminUserSummary(user),
-  open_id: user.open_id,
-  avatar: user.avatar,
-  contact: user.contact,
-  banned_reason: user.banned_reason,
-  banned_until: user.banned_until,
-  last_login_at: user.last_login_at,
-  updated_at: user.updated_at,
-  on_sale_amount: user.on_sale_amount,
-  sold_amount: user.sold_amount,
-  total_sales: user.total_sales,
-});
-
-export const toAdminItemSummary = (item: AdminItemSummaryResponse): AdminItemSummary => ({
-  item_id: String(item.item_id) as ItemId,
-  name: item.name,
-  status: item.status,
-  review_status:
-    item.status === 'pending_review'
-      ? 'pending_review'
-      : item.status === 'rejected'
-        ? 'rejected'
-        : 'approved',
-  category: item.category ?? '',
-  price: item.price,
-  created_at: item.created_at,
-});
-
-export const toAdminOrderSummary = (order: AdminOrderSummaryResponse): AdminOrderSummary => ({
-  order_id: String(order.order_id) as OrderId,
-  item_id: String(order.item_id) as ItemId,
-  item_name: order.item_name,
-  buyer_id: String(order.buyer_id) as UserId,
-  seller_id: String(order.seller_id) as UserId,
-  status: order.status,
-  price: order.price,
-  created_at: order.created_at,
-  escrow_status: order.escrow_status ?? null,
-});
-
-export const toAdminPunishment = (record: AdminPunishmentResponse): AdminPunishment => ({
-  punishment_id: String(record.punishment_id),
-  reason: record.reason,
-  duration: record.duration,
-  created_at: record.created_at,
-});
-
-export const toAdminItemDetail = (item: AdminItemDetailResponse): AdminItemDetail => ({
-  ...toAdminItemSummary({
-    item_id: item.item_id,
-    name: item.name,
-    status: item.status,
-    price: item.price,
-    created_at: item.created_at,
-  }),
-  seller_id: String(item.seller_id) as UserId,
-  category: item.category,
-  description: item.description,
-  images: item.images,
-  condition: item.condition as ItemCondition,
-  reviewed_by_admin_id:
-    item.reviewed_by_admin_id === null ? null : (String(item.reviewed_by_admin_id) as AdminId),
-});
-
-export const toAdminOrderDetail = (order: AdminOrderDetailResponse): AdminOrderDetail => ({
-  ...toAdminOrderSummary({
-    order_id: order.order_id,
-    item_id: order.item_id,
-    item_name: order.item_name,
-    buyer_id: order.buyer_id,
-    seller_id: order.seller_id,
-    status: order.status,
-    price: order.price,
-    created_at: order.created_at,
-    escrow_status: order.escrow_status ?? null,
-  }),
-  end_reason: order.end_reason,
-  closed_by_admin_id:
-    order.closed_by_admin_id === null ? null : (String(order.closed_by_admin_id) as AdminId),
-  escrow_amount: order.escrow_amount ?? null,
-  buyer_nickname: order.buyer_nickname ?? '',
-  seller_nickname: order.seller_nickname ?? '',
-});
-
-export const toAdminUserOrderSummary = (
-  order: AdminUserOrderListItemResponse,
-): AdminUserOrderSummary => ({
-  order_id: String(order.order_id) as OrderId,
-  item_id: String(order.item_id) as ItemId,
-  item_name: order.item_name,
-  role: order.role,
-  status: order.status,
-  price: order.price,
-  created_at: order.created_at,
-});
-
-export const toAdminReportSummary = (report: ReportListItemResponse): AdminReportSummary => ({
-  report_id: String(report.report_id) as ReportId,
-  item_id: String(report.item_id) as ItemId,
-  item_name: report.item_name,
-  reporter_id: String(report.reporter_id) as UserId,
-  reporter_nickname: report.reporter_nickname,
-  reason: report.reason,
-  status: report.status,
-  created_at: report.created_at,
-});
-
-export const toAdminReportDetail = (report: ReportDetailResponse): AdminReportDetail => ({
-  ...toAdminReportSummary(report),
-  handled_by_admin_id:
-    report.handled_by_admin_id === null ? null : (String(report.handled_by_admin_id) as AdminId),
-  handled_at: report.handled_at,
-  admin_note: report.admin_note,
-  updated_at: report.updated_at,
-});
-
-export const toAdminAppealSummary = (appeal: AppealListItemResponse): AdminAppealSummary => ({
-  appeal_id: String(appeal.appeal_id) as AppealId,
-  user_id: String(appeal.user_id) as UserId,
-  user_nickname: appeal.user_nickname,
-  email: appeal.email,
-  status: appeal.status,
-  created_at: appeal.created_at,
-});
-
-export const toAdminAppealDetail = (appeal: AppealDetailResponse): AdminAppealDetail => ({
-  ...toAdminAppealSummary(appeal),
-  description: appeal.description,
-  evidence_image_ids: appeal.evidence_image_ids.map((id) => id as ImageId),
-  evidence_images: appeal.evidence_images,
-  handled_by_admin_id:
-    appeal.handled_by_admin_id === null ? null : (String(appeal.handled_by_admin_id) as AdminId),
-  handled_at: appeal.handled_at,
-  admin_note: appeal.admin_note,
-  updated_at: appeal.updated_at,
-});
-
-export const toAdminOperationLog = (log: OperationLogResponse): AdminOperationLog => ({
-  log_id: String(log.log_id) as LogId,
-  admin_id: String(log.admin_id) as AdminId,
-  operation: log.operation,
-  target_type: log.target_type,
-  target_id: log.target_id,
-  meta: log.meta,
-  created_at: log.created_at,
-});
-
-export const toAdminTrendPoint = (point: TrendPointResponse): AdminTrendPoint => ({
-  ts: point.ts,
-  value: point.value,
-});
-
-export const toAdminCategoryStat = (stat: CategoryStatResponse): AdminCategoryStat => ({
-  category: stat.category,
-  item_count: stat.item_count,
-  gmv: stat.gmv,
 });
 
 // ─── Report converters ──────────────────────────────────────────────────

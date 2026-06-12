@@ -85,24 +85,6 @@
       }
     },
     {
-      "path": "pages/admin/dashboard",
-      "style": {
-        "navigationBarTitleText": "管理端"
-      }
-    },
-    {
-      "path": "pages/admin/login",
-      "style": {
-        "navigationBarTitleText": "管理端登录"
-      }
-    },
-    {
-      "path": "pages/admin/users/wallet",
-      "style": {
-        "navigationBarTitleText": "用户钱包管理"
-      }
-    },
-    {
       "path": "pages/wallet/index",
       "style": {
         "navigationBarTitleText": "模拟钱包"

@@ -91,7 +91,7 @@
           :class="{ 'paper-btn--danger': action.danger }"
           style="width: 100%; margin-bottom: 12rpx"
           :disabled="isActing"
-          @click="executeSecondaryAction(action)"
+          @click="handleSecondaryAction(action)"
         >
           {{ action.label }}
         </button>
@@ -112,6 +112,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import PageShell from '@/components/user/page-shell.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -300,6 +301,18 @@ const executePrimaryAction = (): void => {
   showConfirmSheet.value = true;
 };
 
+const handleSecondaryAction = (action: OrderAction): void => {
+  // 争议：直接跳转到表单页，跳过 confirm sheet（确认弹窗"此操作不可撤销"会误导用户）
+  if (action.key === 'dispute') {
+    if (!order.value) return;
+    navigate(
+      `/pages/orders/dispute/create?order_id=${encodeURIComponent(String(order.value.order_id))}`,
+    );
+    return;
+  }
+  executeSecondaryAction(action);
+};
+
 const executeSecondaryAction = (action: OrderAction): void => {
   pendingActionKey.value = action.key;
   confirmSheetTitle.value = action.label;
@@ -352,7 +365,10 @@ const handleConfirmAction = async (): Promise<void> => {
         break;
       }
       case 'dispute': {
-        showToast('争议功能即将上线', 'warning');
+        if (!order.value) return;
+        navigate(
+          `/pages/orders/dispute/create?order_id=${encodeURIComponent(String(order.value.order_id))}`,
+        );
         break;
       }
       default:
@@ -379,6 +395,13 @@ const handleActionError = (message: string): void => {
 onMounted(() => {
   if (!ensureVerifiedUser(undefined, { replace: true })) return;
   void fetchOrder();
+});
+
+// 从争议表单页返回时，刷新订单状态（争议提交后状态变为 disputed）
+onShow(() => {
+  if (order.value) {
+    void fetchOrder();
+  }
 });
 </script>
 

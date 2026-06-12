@@ -6,7 +6,7 @@
  *
  * ## WASM file
  *
- *   src/static/sha256.wasm — compiled from sha256.c via clang --target=wasm32
+ *   src/static/altcha_solver.wasm — compiled from altcha_solver.c via clang --target=wasm32
  */
 
 export interface WasmSha256 {
@@ -37,12 +37,12 @@ async function loadWasm(): Promise<WasmExports> {
   const g = globalThis as Record<string, unknown>;
   const WX = g.WXWebAssembly as { instantiate(p: string, i?: Record<string, unknown>): Promise<WebAssembly.WebAssemblyInstantiatedSource> } | undefined;
   if (WX?.instantiate) {
-    try { return (await WX.instantiate('/static/sha256.wasm', {})).instance.exports as unknown as WasmExports; } catch { /* noop */ }
-    try { return (await WX.instantiate('static/sha256.wasm', {})).instance.exports as unknown as WasmExports; } catch { /* noop */ }
+    try { return (await WX.instantiate('/static/altcha_solver.wasm', {})).instance.exports as unknown as WasmExports; } catch { /* noop */ }
+    try { return (await WX.instantiate('static/altcha_solver.wasm', {})).instance.exports as unknown as WasmExports; } catch { /* noop */ }
   }
 
   if (typeof WebAssembly !== 'undefined' && typeof fetch === 'function') {
-    const resp = await fetch('/static/sha256.wasm');
+    const resp = await fetch('/static/altcha_solver.wasm');
     if (resp.ok) return (await WebAssembly.instantiate(await resp.arrayBuffer(), {})).instance.exports as unknown as WasmExports;
   }
 

@@ -1,15 +1,20 @@
 /**
- * SHA-256 + HMAC-SHA256 + PBKDF2-SHA256 in WASM.
+ * ALTCHA PoW solver — SHA-256 + HMAC-SHA256 + PBKDF2-SHA256 + brute-force loop.
  *
- * JS calls: pbkdf2_sha256(pw_ptr, pw_len, salt_ptr, salt_len, iters, key_len, out_ptr)
- * One boundary crossing for the entire PBKDF2 computation.
+ * Exports:
+ *   sha256_hash      — single SHA-256 hash
+ *   hmac_sha256      — HMAC-SHA256
+ *   pbkdf2_sha256    — PBKDF2-HMAC-SHA256 (RFC 2898)
+ *   solve_challenge  — full ALTCHA counter brute-force search
+ *
+ * JS calls solve_challenge() once; the entire PoW runs inside WASM.
  *
  * Compile:
- *   clang --target=wasm32 -O3 -nostdlib -mbulk-memory \
- *     -fuse-ld=/opt/homebrew/opt/lld/bin/wasm-ld \
+ *   /opt/homebrew/opt/llvm/bin/clang --target=wasm32 -O3 -nostdlib \
+ *     -mbulk-memory -fuse-ld=/opt/homebrew/opt/lld/bin/wasm-ld \
  *     -Wl,--no-entry -Wl,--export-all \
  *     -Wl,--initial-memory=131072 -Wl,--max-memory=131072 \
- *     -o sha256.wasm sha256.c
+ *     -o altcha_solver.wasm altcha_solver.c
  */
 
 #include <stdint.h>

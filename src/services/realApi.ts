@@ -1661,6 +1661,115 @@ export const adminApi = {
     });
     return response;
   },
+
+  // ─── Dispute management ────────────────────────────────────────────
+  async markDisputed(
+    orderId: OrderId,
+    reason: string,
+  ): Promise<ApiResponse<AdminOrderDetail>> {
+    const response = await request<AdminOrderDetailResponse>({
+      url: `/admin/orders/${String(orderId)}/mark_disputed`,
+      method: 'POST',
+      data: { reason },
+      token: getAdminToken(),
+    });
+    return { ...response, data: toAdminOrderDetail(response.data) };
+  },
+  async resolveDispute(
+    orderId: OrderId,
+    payload: {
+      dispute_result: 'rejected_continue' | 'complete_order' | 'refund_buyer' | 'platform_closed';
+      admin_note?: string;
+      fund_action?: 'refund_buyer' | 'complete_order';
+    },
+  ): Promise<ApiResponse<AdminOrderDetail>> {
+    const response = await request<AdminOrderDetailResponse>({
+      url: `/admin/orders/${String(orderId)}/resolve_dispute`,
+      method: 'POST',
+      data: payload,
+      token: getAdminToken(),
+    });
+    return { ...response, data: toAdminOrderDetail(response.data) };
+  },
+
+  // ─── Review management ─────────────────────────────────────────────
+  async getReviews(params?: {
+    status?: 'normal' | 'hidden';
+    keyword?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<unknown>>> {
+    return await request<PagedList<unknown>>({
+      url: `/admin/reviews${buildQuery({
+        status: params?.status ?? null,
+        keyword: params?.keyword ?? null,
+        page: params?.page ?? null,
+        page_size: params?.page_size ?? null,
+      })}`,
+      method: 'GET',
+      token: getAdminToken(),
+    });
+  },
+  async hideReview(
+    reviewId: number,
+    reason?: string,
+  ): Promise<ApiResponse<null>> {
+    return await request<null>({
+      url: `/admin/reviews/${reviewId}/hide`,
+      method: 'POST',
+      data: reason ? { reason } : undefined,
+      token: getAdminToken(),
+    });
+  },
+  async restoreReview(reviewId: number): Promise<ApiResponse<null>> {
+    return await request<null>({
+      url: `/admin/reviews/${reviewId}/restore`,
+      method: 'POST',
+      token: getAdminToken(),
+    });
+  },
+
+  // ─── Conversation management ───────────────────────────────────────
+  async listOrderConversations(
+    orderId: number,
+    params?: { page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<unknown>>> {
+    return await request<PagedList<unknown>>({
+      url: `/admin/orders/${orderId}/conversations${buildQuery({
+        page: params?.page ?? null,
+        page_size: params?.page_size ?? null,
+      })}`,
+      method: 'GET',
+      token: getAdminToken(),
+    });
+  },
+  async listConversationMessages(
+    orderId: number,
+    conversationId: number,
+    params?: { page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<unknown>>> {
+    return await request<PagedList<unknown>>({
+      url: `/admin/orders/${orderId}/conversations/${conversationId}/messages${buildQuery({
+        page: params?.page ?? null,
+        page_size: params?.page_size ?? null,
+      })}`,
+      method: 'GET',
+      token: getAdminToken(),
+    });
+  },
+  async hideMessage(
+    orderId: number,
+    conversationId: number,
+    messageId: number,
+    reason?: string,
+  ): Promise<ApiResponse<null>> {
+    return await request<null>({
+      url: `/admin/orders/${orderId}/conversations/${conversationId}/messages/${messageId}/hide`,
+      method: 'POST',
+      data: reason ? { reason } : undefined,
+      token: getAdminToken(),
+    });
+  },
 };
 
 // ─── 会话与消息 ────────────────────────────────────────────────────────

@@ -1023,6 +1023,105 @@ export const adminApi = {
       adjust_amount: payload.amount,
     });
   },
+
+  // ─── Dispute management ────────────────────────────────────────────
+  async markDisputed(
+    orderId: string,
+    reason: string,
+  ): Promise<ApiResponse<import('@/types/models').AdminOrderDetail>> {
+    await delay();
+    const order = mockOrders.find((o) => o.order_id === orderId);
+    if (!order) return { code: 404, message: 'not_found', data: {} as import('@/types/models').AdminOrderDetail, request_id: '' };
+    order.status = 'disputed';
+    return buildResponse({
+      order_id: order.order_id as import('@/types/models').OrderId,
+      item_id: order.item_id,
+      item_name: order.item_name,
+      buyer_id: order.buyer_id,
+      seller_id: order.seller_id,
+      status: 'disputed' as const,
+      price: order.price,
+      created_at: order.created_at,
+      end_reason: null,
+      closed_by_admin_id: null,
+    });
+  },
+  async resolveDispute(
+    orderId: string,
+    payload: {
+      dispute_result: 'rejected_continue' | 'complete_order' | 'refund_buyer' | 'platform_closed';
+      admin_note?: string;
+      fund_action?: 'refund_buyer' | 'complete_order';
+    },
+  ): Promise<ApiResponse<import('@/types/models').AdminOrderDetail>> {
+    await delay();
+    const order = mockOrders.find((o) => o.order_id === orderId);
+    if (!order) return { code: 404, message: 'not_found', data: {} as import('@/types/models').AdminOrderDetail, request_id: '' };
+    const statusMap: Record<string, string> = {
+      rejected_continue: 'escrowed',
+      complete_order: 'completed',
+      refund_buyer: 'refunded',
+      platform_closed: 'closed',
+    };
+    order.status = statusMap[payload.dispute_result] ?? 'closed';
+    return buildResponse({
+      order_id: order.order_id as import('@/types/models').OrderId,
+      item_id: order.item_id,
+      item_name: order.item_name,
+      buyer_id: order.buyer_id,
+      seller_id: order.seller_id,
+      status: order.status as import('@/types/models').OrderStatus,
+      price: order.price,
+      created_at: order.created_at,
+      end_reason: payload.admin_note ?? null,
+      closed_by_admin_id: null,
+    });
+  },
+
+  // ─── Review management ─────────────────────────────────────────────
+  async getReviews(_params?: {
+    status?: 'normal' | 'hidden';
+    keyword?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<unknown>>> {
+    await delay();
+    return buildResponse({ list: [], pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 } });
+  },
+  async hideReview(_reviewId: number, _reason?: string): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null);
+  },
+  async restoreReview(_reviewId: number): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null);
+  },
+
+  // ─── Conversation management ───────────────────────────────────────
+  async listOrderConversations(
+    _orderId: number,
+    _params?: { page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<unknown>>> {
+    await delay();
+    return buildResponse({ list: [], pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 } });
+  },
+  async listConversationMessages(
+    _orderId: number,
+    _conversationId: number,
+    _params?: { page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<unknown>>> {
+    await delay();
+    return buildResponse({ list: [], pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 } });
+  },
+  async hideMessage(
+    _orderId: number,
+    _conversationId: number,
+    _messageId: number,
+    _reason?: string,
+  ): Promise<ApiResponse<null>> {
+    await delay();
+    return buildResponse(null);
+  },
 };
 
 // ─── 会话与消息 ────────────────────────────────────────────────────────

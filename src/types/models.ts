@@ -89,7 +89,7 @@ export type FavoriteItem = {
   item_id: ItemId;
   name: string;
   price: string;
-  cover_image: string;
+  cover_image: string | null;
   status: ItemStatus;
   seller_id: UserId;
   seller_nickname: string;

@@ -7,25 +7,6 @@
   height: calc(160rpx + env(safe-area-inset-bottom));
 }
 
-.tab-backdrop {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: calc(80rpx + env(safe-area-inset-bottom));
-  background: linear-gradient(
-    to bottom,
-    rgba(243, 241, 232, 0),
-    rgba(243, 241, 232, 0.72) 42%,
-    rgba(243, 241, 232, 0.94) 72%,
-    #f3f1e8
-  );
-  -webkit-backdrop-filter: blur(20rpx);
-  backdrop-filter: blur(20rpx);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 42%, #000);
-  mask-image: linear-gradient(to bottom, transparent, #000 42%, #000);
-}
-
 .tab-shadow {
   position: absolute;
   right: 24rpx;

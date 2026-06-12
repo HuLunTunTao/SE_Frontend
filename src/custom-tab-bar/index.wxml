@@ -1,5 +1,4 @@
 <cover-view wx:if="{{!hidden}}" class="tab-shell">
-  <cover-view class="tab-backdrop"></cover-view>
   <cover-view class="tab-shadow"></cover-view>
   <cover-view class="tab-bar">
     <cover-view

@@ -292,6 +292,8 @@
         </view>
       </view>
     </view>
+
+    <view class="tab-fade"></view>
   </view>
 </template>
 
@@ -535,6 +537,23 @@ onMounted(() => {
   padding-bottom: 190rpx;
   margin-top: -6rpx;
   background: #f3f1e8;
+}
+
+.tab-fade {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  height: calc(160rpx + env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(243, 241, 232, 0.82) 42%,
+    rgba(243, 241, 232, 0.96) 72%,
+    #f3f1e8
+  );
 }
 
 .ui-button {

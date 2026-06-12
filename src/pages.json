@@ -109,6 +109,12 @@
       }
     },
     {
+      "path": "pages/orders/dispute/create",
+      "style": {
+        "navigationBarTitleText": "发起争议"
+      }
+    },
+    {
       "path": "pages/dev/image-upload-test",
       "style": {
         "navigationBarTitleText": "图片上传测试"

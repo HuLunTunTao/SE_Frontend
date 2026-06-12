@@ -36,6 +36,7 @@ export const ROUTES = {
   imageUploadTest: '/pages/dev/image-upload-test',
   reportCenter: '/pages/reports/index',
   reportCreate: '/pages/reports/create',
+  disputeCreate: '/pages/orders/dispute/create',
 } as const;
 
 const routeDefinitions: Record<string, RouteDefinition> = {
@@ -58,6 +59,7 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.imageUploadTest]: { access: 'verified' },
   [ROUTES.reportCenter]: { access: 'logged_in' },
   [ROUTES.reportCreate]: { access: 'logged_in' },
+  [ROUTES.disputeCreate]: { access: 'logged_in' },
 };
 
 const stripQuery = (url: string): string => url.split('?')[0] ?? url;

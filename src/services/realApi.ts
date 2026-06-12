@@ -29,6 +29,7 @@ import type {
   AppealStatus,
   AuthSession,
   ImageId,
+  ItemCondition,
   ItemDetail,
   ItemFilter,
   ItemForm,
@@ -462,7 +463,7 @@ const toAdminItemDetail = (item: AdminItemDetailResponse): AdminItemDetail => ({
   category: item.category,
   description: item.description,
   images: item.images,
-  condition: item.condition,
+  condition: item.condition as ItemCondition,
   reviewed_by_admin_id:
     item.reviewed_by_admin_id === null ? null : (String(item.reviewed_by_admin_id) as AdminId),
 });
@@ -737,7 +738,7 @@ const toItemSummaryFromBuyer = (item: BuyerItemListItemResponse): ItemSummary =>
   seller_name: item.seller_nickname,
   name: item.name,
   category: item.category,
-  condition: item.condition,
+  condition: item.condition as ItemCondition,
   price: item.price,
   trade_locations: item.trade_locations ?? [],
   cover: item.cover_image ?? '',
@@ -771,7 +772,7 @@ const toItemSummaryFromSeller = (item: MyItemListItemResponse): ItemSummary => (
   seller_name: '',
   name: item.name,
   category: item.category,
-  condition: item.condition,
+  condition: item.condition as ItemCondition,
   price: item.price,
   trade_locations: item.trade_locations ?? [],
   cover: item.cover_image ?? '',
@@ -816,6 +817,7 @@ export const itemApi = {
       url: `/user/items${buildQuery({
         keyword: filter.keyword,
         category: filter.category,
+        condition: filter.condition || null,
         min_price: filter.minPrice,
         max_price: filter.maxPrice,
         sort: filter.sortBy === 'latest' ? 'newest' : filter.sortBy,

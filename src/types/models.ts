@@ -19,6 +19,7 @@ export type OrderStatus =
   | 'refunded'
   | 'closed';
 export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
+export type ItemCondition = 'brand_new' | 'like_new' | 'lightly_used' | 'visibly_used' | 'defective';
 export type TradeLocation =
   | 'east_campus'
   | 'west_campus'
@@ -57,7 +58,7 @@ export type ItemSummary = {
   seller_name: string;
   name: string;
   category: string;
-  condition: string;
+  condition: ItemCondition;
   price: string; // "18.50"
   trade_locations: TradeLocation[];
   cover: string;
@@ -268,6 +269,7 @@ export type AdminSession = {
 export type ItemFilter = {
   keyword: string;
   category: string;
+  condition: string;
   minPrice: string | null;
   maxPrice: string | null;
   sortBy: 'latest' | 'price_asc' | 'price_desc';
@@ -279,7 +281,7 @@ export type ItemForm = {
   item_id?: ItemId;
   name: string;
   category: string;
-  condition: string;
+  condition: ItemCondition;
   price: string; // "18.50"
   description: string;
   trade_locations: TradeLocation[];
@@ -394,7 +396,7 @@ export type AdminItemDetail = AdminItemSummary & {
   category: string;
   description: string;
   images: string[];
-  condition: string;
+  condition: ItemCondition;
   reviewed_by_admin_id: AdminId | null;
 };
 

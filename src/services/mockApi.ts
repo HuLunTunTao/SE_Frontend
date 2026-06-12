@@ -75,6 +75,7 @@ const matchFilter = (item: ItemDetail, filter: ItemFilter): boolean => {
     item.name.includes(filter.keyword) ||
     item.description.includes(filter.keyword);
   const categoryMatched = filter.category.length === 0 || item.category === filter.category;
+  const conditionMatched = filter.condition.length === 0 || item.condition === filter.condition;
   const statusMatched = filter.status === 'all' || item.status === filter.status;
   const minPriceMatched = filter.minPrice === null || Number(item.price) >= Number(filter.minPrice);
   const maxPriceMatched = filter.maxPrice === null || Number(item.price) <= Number(filter.maxPrice);
@@ -84,6 +85,7 @@ const matchFilter = (item: ItemDetail, filter: ItemFilter): boolean => {
   return (
     keywordMatched &&
     categoryMatched &&
+    conditionMatched &&
     statusMatched &&
     minPriceMatched &&
     maxPriceMatched &&
@@ -775,7 +777,7 @@ export const adminApi = {
       seller_id: '1' as import('@/types/models').UserId,
       description: 'mock description',
       images: [],
-      condition: '全新',
+      condition: target.condition,
       reviewed_by_admin_id: null,
     };
     return buildResponse(result);

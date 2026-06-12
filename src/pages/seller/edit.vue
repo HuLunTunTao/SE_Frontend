@@ -14,7 +14,11 @@
       </picker>
 
       <text class="paper-label">成色</text>
-      <input v-model="form.condition" class="paper-input" placeholder="如 9成新" />
+      <picker :range="conditionOptions" :range-key="'label'" @change="handleConditionChange">
+        <view class="paper-input" style="cursor: pointer">
+          {{ conditionLabelMap[form.condition] || '请选择成色' }}
+        </view>
+      </picker>
     </view>
 
     <!-- 2. 图片与描述 -->
@@ -117,14 +121,14 @@ import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import PageShell from '@/components/user/page-shell.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
-import { categoryOptions, tradeLocationOptions } from '@/constants/options';
+import { categoryOptions, conditionLabelMap, conditionOptions, tradeLocationOptions } from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { imageApi, itemApi } from '@/services/api';
 import { back } from '@/services/router';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { showToast } from '@/store/app';
-import type { ItemForm, ItemFormImage, ItemId, TradeLocation } from '@/types/models';
+import type { ItemCondition, ItemForm, ItemFormImage, ItemId, TradeLocation } from '@/types/models';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 const MAX_IMAGE_COUNT = 6;
@@ -136,7 +140,7 @@ onShow(() => {
 const form = reactive<ItemForm>({
   name: '',
   category: categoryOptions[0],
-  condition: '',
+  condition: conditionOptions[0].value as ItemCondition,
   price: '0.00',
   description: '',
   trade_locations: ['east_campus'],
@@ -171,12 +175,16 @@ const handleCategoryChange = (event: { detail: { value: string } }): void => {
   form.category = categoryOptions[Number(event.detail.value)];
 };
 
+const handleConditionChange = (event: { detail: { value: string } }): void => {
+  form.condition = (conditionOptions[Number(event.detail.value)]?.value ?? conditionOptions[0].value) as ItemCondition;
+};
+
 const hydrateForm = async (itemId: ItemId): Promise<void> => {
   const response = await itemApi.getSellerItemDetail(itemId);
   form.item_id = response.data.item_id;
   form.name = response.data.name;
   form.category = response.data.category;
-  form.condition = response.data.condition;
+  form.condition = response.data.condition as ItemCondition;
   form.price = response.data.price;
   form.description = response.data.description;
   form.trade_locations =

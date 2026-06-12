@@ -100,7 +100,7 @@
             />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta">{{ entry.category }} · {{ entry.condition }}</text>
+              <text class="post-card__meta">{{ entry.category }} · {{ conditionLabelMap[entry.condition] || entry.condition }}</text>
               <text
                 v-if="getTimeLabel(entry.created_at)"
                 class="time-tag"
@@ -143,7 +143,7 @@
             />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta">{{ entry.category }} · {{ entry.condition }}</text>
+              <text class="post-card__meta">{{ entry.category }} · {{ conditionLabelMap[entry.condition] || entry.condition }}</text>
               <text
                 v-if="getTimeLabel(entry.created_at)"
                 class="time-tag"
@@ -199,6 +199,28 @@
               @click="filterDraft.category = category"
             >
               {{ category }}
+            </button>
+          </view>
+        </view>
+
+        <view class="sheet-section">
+          <text class="sheet-section__title">成色</text>
+          <view class="option-grid">
+            <button
+              class="option-chip ui-button"
+              :class="{ 'option-chip--active': filterDraft.condition === '' }"
+              @click="filterDraft.condition = ''"
+            >
+              全部
+            </button>
+            <button
+              v-for="option in conditionOptions"
+              :key="option.value"
+              class="option-chip ui-button"
+              :class="{ 'option-chip--active': filterDraft.condition === option.value }"
+              @click="filterDraft.condition = option.value"
+            >
+              {{ option.label }}
             </button>
           </view>
         </view>
@@ -274,6 +296,8 @@ import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import {
   categoryOptions,
+  conditionLabelMap,
+  conditionOptions,
   defaultItemFilter,
   itemStatusLabelMap,
   tradeLocationLabelMap,
@@ -322,6 +346,7 @@ type FeedItem = ItemSummary & {
 };
 type FilterDraft = {
   category: string;
+  condition: string;
   minPrice: string;
   maxPrice: string;
   sortBy: ItemFilter['sortBy'];
@@ -347,6 +372,7 @@ const sortOptions: { label: string; value: ItemFilter['sortBy'] }[] = [
 ];
 const filterDraft = reactive<FilterDraft>({
   category: '',
+  condition: '',
   minPrice: '',
   maxPrice: '',
   sortBy: 'latest',
@@ -356,6 +382,7 @@ const filterDraft = reactive<FilterDraft>({
 const activeFilterCount = computed(() => {
   let count = 0;
   if (store.itemFilter.category.length > 0) count += 1;
+  if (store.itemFilter.condition.length > 0) count += 1;
   if (store.itemFilter.minPrice !== null || store.itemFilter.maxPrice !== null) count += 1;
   if (store.itemFilter.sortBy !== 'latest') count += 1;
   if (store.itemFilter.tradeLocations.length > 0) count += 1;
@@ -427,6 +454,7 @@ const clearTradeLocations = async (): Promise<void> => {
 
 const openFilterSheet = (): void => {
   filterDraft.category = store.itemFilter.category;
+  filterDraft.condition = store.itemFilter.condition;
   filterDraft.minPrice =
     store.itemFilter.minPrice === null ? '' : String(store.itemFilter.minPrice);
   filterDraft.maxPrice =
@@ -450,6 +478,7 @@ const toggleDraftTradeLocation = (value: TradeLocation): void => {
 
 const resetFilterDraft = (): void => {
   filterDraft.category = '';
+  filterDraft.condition = '';
   filterDraft.minPrice = '';
   filterDraft.maxPrice = '';
   filterDraft.sortBy = 'latest';
@@ -458,6 +487,7 @@ const resetFilterDraft = (): void => {
 
 const applyFilterSheet = async (): Promise<void> => {
   store.itemFilter.category = filterDraft.category;
+  store.itemFilter.condition = filterDraft.condition;
   store.itemFilter.minPrice = parsePrice(filterDraft.minPrice);
   store.itemFilter.maxPrice = parsePrice(filterDraft.maxPrice);
   store.itemFilter.sortBy = filterDraft.sortBy;

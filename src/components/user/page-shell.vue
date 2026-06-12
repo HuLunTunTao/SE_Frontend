@@ -37,7 +37,7 @@ defineProps<{
 }
 
 .page-shell--tab {
-  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(280rpx + env(safe-area-inset-bottom));
 }
 
 .page-shell__header {

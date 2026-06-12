@@ -46,10 +46,15 @@ export type UserProfile = {
   nickname: string;
   avatar: string;
   contact: string;
+  email: string | null;
+  email_verified: boolean;
   roles: UserRole[];
   auth_role?: UserAuthRole;
   status: UserStatus;
+  banned_reason: string | null;
+  banned_until: number | null;
   created_at: number;
+  last_login_at: number | null;
 };
 
 export type ItemSummary = {

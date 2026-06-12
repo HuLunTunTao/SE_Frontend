@@ -72,8 +72,13 @@ type UserProfileResponse = {
   nickname: string;
   avatar: string | null;
   contact: string | null;
+  email: string | null;
+  email_verified: boolean;
   status: 'active' | 'banned';
+  banned_reason: string | null;
+  banned_until: number | null;
   created_at: number;
+  last_login_at: number | null;
 };
 
 type EmailSendCodeResponse = {
@@ -457,10 +462,15 @@ const toUserProfile = (profile: UserProfileResponse, role: UserAuthRole): UserPr
   nickname: profile.nickname,
   avatar: profile.avatar ?? '',
   contact: profile.contact ?? '',
+  email: profile.email,
+  email_verified: profile.email_verified,
   roles: role === 'user' ? ['buyer', 'seller'] : ['buyer'],
-  status: profile.status,
-  created_at: profile.created_at,
   auth_role: role,
+  status: profile.status,
+  banned_reason: profile.banned_reason,
+  banned_until: profile.banned_until,
+  created_at: profile.created_at,
+  last_login_at: profile.last_login_at,
 });
 
 const toAppeal = (appeal: VerificationAppealResponse): VerificationAppeal => ({

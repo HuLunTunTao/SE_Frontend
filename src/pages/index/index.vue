@@ -495,6 +495,7 @@ onMounted(() => {
 .home-page {
   min-height: 100vh;
   padding-bottom: 190rpx;
+  margin-top: -6rpx;
   background: #f3f1e8;
 }
 
@@ -515,8 +516,9 @@ onMounted(() => {
   position: sticky;
   top: 0;
   z-index: 10;
-  padding: 28rpx 30rpx 22rpx;
+  padding: 36rpx 30rpx 22rpx;
   background: #f3f1e8;
+  transform: translateY(-6rpx);
 }
 
 .home-heading {

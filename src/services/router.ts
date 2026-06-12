@@ -34,6 +34,8 @@ export const ROUTES = {
   wallet: '/pages/wallet/index',
   favorites: '/pages/favorites/index',
   imageUploadTest: '/pages/dev/image-upload-test',
+  altchaTest: '/pages/dev/altcha-test',
+  altchaWebview: '/pages/dev/altcha-webview',
   reportCenter: '/pages/reports/index',
   reportCreate: '/pages/reports/create',
 } as const;
@@ -56,6 +58,8 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.wallet]: { access: 'verified' },
   [ROUTES.favorites]: { access: 'logged_in' },
   [ROUTES.imageUploadTest]: { access: 'verified' },
+  [ROUTES.altchaTest]: { access: 'logged_in' },
+  [ROUTES.altchaWebview]: { access: 'logged_in' },
   [ROUTES.reportCenter]: { access: 'logged_in' },
   [ROUTES.reportCreate]: { access: 'logged_in' },
 };

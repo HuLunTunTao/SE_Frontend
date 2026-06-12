@@ -113,6 +113,18 @@
       "style": {
         "navigationBarTitleText": "图片上传测试"
       }
+    },
+    {
+      "path": "pages/dev/altcha-test",
+      "style": {
+        "navigationBarTitleText": "ALTCHA 验证测试"
+      }
+    },
+    {
+      "path": "pages/dev/altcha-webview",
+      "style": {
+        "navigationBarTitleText": "安全验证"
+      }
     }
   ],
   "globalStyle": {

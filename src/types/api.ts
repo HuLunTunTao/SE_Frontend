@@ -1,4 +1,4 @@
-export type ApiCode = 200 | 400 | 401 | 403 | 404 | 409 | 500;
+export type ApiCode = 200 | 400 | 401 | 403 | 404 | 409 | 429 | 500;
 
 export type ApiResponse<T> = {
   code: ApiCode;

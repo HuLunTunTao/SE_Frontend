@@ -213,35 +213,41 @@ const mainGridItems = computed<ActionGridItem[]>(() => [
   },
 ]);
 
-const testGridItems = computed<ActionGridItem[]>(() => [
-  {
-    key: 'imageTest',
-    title: '图片功能测试',
-    summary: '可用',
-    statusTone: 'info',
-  },
-  {
-    key: 'test2',
-    title: '测试入口二',
-    summary: '待接入',
-    disabled: true,
-    statusTone: 'pending',
-  },
-  {
-    key: 'test3',
-    title: '测试入口三',
-    summary: '待接入',
-    disabled: true,
-    statusTone: 'pending',
-  },
-  {
-    key: 'test4',
-    title: '测试入口四',
-    summary: '待接入',
-    disabled: true,
-    statusTone: 'pending',
-  },
-]);
+const testGridItems = computed<ActionGridItem[]>(() => {
+  const items: ActionGridItem[] = [
+    {
+      key: 'imageTest',
+      title: '图片功能测试',
+      summary: '可用',
+      statusTone: 'info',
+    },
+  ];
+  if (APP_CONFIG.showAltchaTest) {
+    items.push({
+      key: 'test2',
+      title: 'ALTCHA 验证测试',
+      summary: '可用',
+      statusTone: 'info',
+    });
+  }
+  items.push(
+    {
+      key: 'test3',
+      title: '测试入口三',
+      summary: '待接入',
+      disabled: true,
+      statusTone: 'pending',
+    },
+    {
+      key: 'test4',
+      title: '测试入口四',
+      summary: '待接入',
+      disabled: true,
+      statusTone: 'pending',
+    },
+  );
+  return items;
+});
 
 watch(
   user,
@@ -358,6 +364,9 @@ const handleGridSelect = (item: ActionGridItem): void => {
       return;
     case 'imageTest':
       navigate('/pages/dev/image-upload-test');
+      return;
+    case 'test2':
+      navigate('/pages/dev/altcha-test');
       return;
     default:
       return;

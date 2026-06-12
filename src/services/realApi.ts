@@ -38,6 +38,8 @@ import type {
   LogId,
   OrderId,
   OrderStatus,
+  OrderDetail,
+  OrderSummary,
   PasswordLoginPayload,
   ReportId,
   ReportStatus,
@@ -112,6 +114,100 @@ type VerificationAppealSubmittedResponse = {
 type OrderCreatedResponse = {
   order_id: number;
 };
+
+// 后端订单列表/详情返回形状 (MyOrderListItemDto / MyOrderDetailDto)
+type OrderApiCounterpartyResponse = {
+  user_id: number;
+  nickname: string;
+  contact: string | null;
+};
+
+type OrderApiOrderListItemResponse = {
+  order_id: number;
+  item_id: number;
+  item_name: string;
+  item_cover: string | null;
+  price: string;
+  role: 'buyer' | 'seller';
+  counterparty: OrderApiCounterpartyResponse;
+  status: OrderStatus;
+  created_at: number;
+  updated_at: number;
+};
+
+type OrderApiOrderDetailResponse = OrderApiOrderListItemResponse & {
+  end_reason: string | null;
+  paid_at: number | null;
+  payment_txn_id: string | null;
+  refunded_at: number | null;
+  quantity: number;
+  proposed_price: string | null;
+  bargain_note: string | null;
+  handover_method: string | null;
+  handover_location: string | null;
+  remark: string | null;
+  seller_note: string | null;
+  shipped_at: number | null;
+  shipping_method: string | null;
+  shipping_location: string | null;
+  shipping_note: string | null;
+  shipping_evidence_image_ids: number[];
+  dispute_reason: string | null;
+  dispute_description: string | null;
+  dispute_evidence_image_ids: number[];
+  dispute_result: string | null;
+  escrow_amount: string | null;
+  escrow_status: string | null;
+};
+
+// 后端返回 counterparty (对方)，前端类型使用 buyer_id/seller_id 扁平字段。
+// 映射规则：role=buyer 时 counterparty 是卖家；role=seller 时 counterparty 是买家。
+function toOrderSummary(item: OrderApiOrderListItemResponse): OrderSummary {
+  return {
+    order_id: String(item.order_id) as OrderId,
+    item_id: String(item.item_id) as ItemId,
+    item_name: item.item_name,
+    buyer_id: (item.role === 'buyer' ? '' : String(item.counterparty.user_id)) as UserId,
+    buyer_name: item.role === 'buyer' ? '' : item.counterparty.nickname,
+    seller_id: (item.role === 'seller' ? '' : String(item.counterparty.user_id)) as UserId,
+    seller_name: item.role === 'seller' ? '' : item.counterparty.nickname,
+    role: item.role,
+    status: item.status,
+    price: item.price,
+    created_at: item.created_at,
+    updated_at: item.updated_at,
+  };
+}
+
+function toOrderDetail(item: OrderApiOrderDetailResponse): OrderDetail {
+  return {
+    ...toOrderSummary(item),
+    item_cover: item.item_cover ?? '',
+    item_category: '',
+    contact: item.counterparty.contact,
+    quantity: item.quantity,
+    proposed_price: item.proposed_price,
+    bargain_note: item.bargain_note,
+    handover_method: item.handover_method,
+    handover_location: item.handover_location,
+    remark: item.remark,
+    seller_note: item.seller_note,
+    shipped_at: item.shipped_at,
+    shipping_method: item.shipping_method,
+    shipping_location: item.shipping_location,
+    shipping_note: item.shipping_note,
+    shipping_evidence_image_ids: item.shipping_evidence_image_ids,
+    end_reason: item.end_reason,
+    dispute_reason: item.dispute_reason,
+    dispute_description: item.dispute_description,
+    dispute_evidence_image_ids: item.dispute_evidence_image_ids,
+    dispute_result: item.dispute_result,
+    escrow_amount: item.escrow_amount,
+    escrow_status: item.escrow_status,
+    paid_at: item.paid_at,
+    refunded_at: item.refunded_at,
+  };
+}
 
 type WalletBalanceResponse = {
   available_balance: string;
@@ -866,6 +962,7 @@ export const itemApi = {
       price: form.price,
       description: form.description,
       image_ids: form.images.map((image) => image.image_id),
+      trade_locations: form.trade_locations,
     };
     if (form.item_id) {
       await request<{ item_id: number; status: string }>({
@@ -963,6 +1060,114 @@ export const orderApi = {
     } catch (error) {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
+  },
+  async payOrder(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    try {
+      const response = await request<OrderApiOrderDetailResponse>({
+        url: `/user/orders/${String(orderId)}/pay`,
+        method: 'POST',
+      });
+      return [null, { ...response, data: toOrderDetail(response.data) }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async getOrders(role: 'buyer' | 'seller'): Promise<ApiResponse<PagedList<OrderSummary>>> {
+    const response = await request<PagedList<OrderApiOrderListItemResponse>>({
+      url: '/user/my/orders',
+      method: 'GET',
+      data: { role },
+    });
+    return {
+      ...response,
+      data: {
+        list: response.data.list.map(toOrderSummary),
+        pagination: response.data.pagination,
+      },
+    };
+  },
+  async getOrderDetail(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    try {
+      const response = await request<OrderApiOrderDetailResponse>({
+        url: `/user/orders/${String(orderId)}`,
+        method: 'GET',
+      });
+      return [null, { ...response, data: toOrderDetail(response.data) }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async cancelOrder(orderId: OrderId, reason?: string): Promise<Result<ApiResponse<OrderDetail>>> {
+    try {
+      const response = await request<OrderApiOrderDetailResponse>({
+        url: `/user/orders/${String(orderId)}/cancel`,
+        method: 'POST',
+        data: reason ? { reason } : undefined,
+      });
+      return [null, { ...response, data: toOrderDetail(response.data) }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async shipOrder(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    try {
+      const response = await request<OrderApiOrderDetailResponse>({
+        url: `/user/orders/${String(orderId)}/ship`,
+        method: 'POST',
+      });
+      return [null, { ...response, data: toOrderDetail(response.data) }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async confirmReceipt(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+    try {
+      const response = await request<OrderApiOrderDetailResponse>({
+        url: `/user/orders/${String(orderId)}/confirm_receipt`,
+        method: 'POST',
+      });
+      return [null, { ...response, data: toOrderDetail(response.data) }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async dispute(
+    orderId: OrderId,
+    data: { dispute_reason: string; description?: string; evidence_image_ids?: number[] },
+  ): Promise<Result<ApiResponse<OrderDetail>>> {
+    try {
+      const response = await request<OrderApiOrderDetailResponse>({
+        url: `/user/orders/${String(orderId)}/dispute`,
+        method: 'POST',
+        data,
+      });
+      return [null, { ...response, data: toOrderDetail(response.data) }];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async submitReview(
+    orderId: OrderId,
+    data: { description_score: number; communication_score: number; fulfillment_score: number; content: string },
+  ): Promise<Result<ApiResponse<unknown>>> {
+    try {
+      const response = await request<unknown>({
+        url: `/user/orders/${String(orderId)}/review`,
+        method: 'POST',
+        data,
+      });
+      return [null, response];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
+  async listMyReviews(params?: { page?: number; page_size?: number }): Promise<ApiResponse<PagedList<unknown>>> {
+    const response = await request<PagedList<unknown>>({
+      url: '/user/my/reviews',
+      method: 'GET',
+      data: params,
+    });
+    return response;
   },
 };
 

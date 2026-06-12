@@ -1,6 +1,6 @@
 import type { ItemFilter, ItemStatus, OrderStatus, TradeLocation } from '@/types/models';
 
-export const categoryOptions: string[] = ['教材', '数码', '日用', '服饰', '运动', '其他'];
+export const categoryOptions: string[] = ['教材', '数码', '日用', '办公', '运动', '其他'];
 
 export const tradeLocationOptions: { label: string; value: TradeLocation }[] = [
   { label: '东校区', value: 'east_campus' },

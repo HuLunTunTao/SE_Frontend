@@ -44,16 +44,15 @@
         <info-row label="联系方式" :value="item.contact" />
       </view>
 
-      <!-- 更多操作（待接入） -->
+      <!-- 更多操作 -->
       <view class="paper-panel">
         <text class="paper-section-title">更多操作</text>
         <view class="detail-secondary">
           <view class="detail-secondary__item" @click="handleChatWithSeller">
             <text class="detail-secondary__text">私聊卖家</text>
           </view>
-          <view class="detail-secondary__item detail-secondary__item--pending">
+          <view class="detail-secondary__item" @click="handleReport">
             <text class="detail-secondary__text">举报商品</text>
-            <text class="detail-secondary__tag">待接入</text>
           </view>
         </view>
       </view>
@@ -213,6 +212,16 @@ const handleBuy = async (): Promise<void> => {
   }
   showToast('下单成功');
   navigate(`/pages/orders/detail?id=${response.data.order_id}&role=buyer`);
+};
+
+const handleReport = (): void => {
+  if (!item.value) return;
+  if (isOwnItem.value) {
+    showToast('不能举报自己的商品');
+    return;
+  }
+  if (!ensureLoggedIn()) return;
+  navigate(`/pages/reports/create?item_id=${encodeURIComponent(String(item.value.item_id))}`);
 };
 
 const handleChatWithSeller = async (): Promise<void> => {

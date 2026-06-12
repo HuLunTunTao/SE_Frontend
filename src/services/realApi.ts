@@ -43,6 +43,9 @@ import type {
   PasswordLoginPayload,
   ReportId,
   ReportStatus,
+  ReportType,
+  MyReport,
+  ReportSubmitted,
   SmsLoginPayload,
   SellerStats,
   UserId,
@@ -1104,11 +1107,11 @@ export const orderApi = {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
   },
-  async getOrders(role: 'buyer' | 'seller'): Promise<ApiResponse<PagedList<OrderSummary>>> {
+  async getOrders(role: 'buyer' | 'seller', params?: { status?: string; page?: number; page_size?: number }): Promise<ApiResponse<PagedList<OrderSummary>>> {
     const response = await request<PagedList<OrderApiOrderListItemResponse>>({
       url: '/user/my/orders',
       method: 'GET',
-      data: { role },
+      data: { role, ...(params?.status ? { status: params.status } : {}), page: params?.page ?? 1, page_size: params?.page_size ?? 20 },
     });
     return {
       ...response,
@@ -1835,5 +1838,69 @@ export const conversationApi = {
       url: `/user/conversations/${conversationId}/read`,
       method: 'POST',
     });
+  },
+};
+
+// ─── 用户举报 ──────────────────────────────────────────────────────────
+
+type MyReportResponse = {
+  report_id: number;
+  item_id: number;
+  item_name: string;
+  reason: string;
+  report_type: string | null;
+  status: ReportStatus;
+  created_at: number;
+};
+
+type ReportSubmittedResponse = {
+  report_id: number;
+  item_id: number;
+  report_type: string | null;
+  status: Extract<ReportStatus, 'pending'>;
+  created_at: number;
+};
+
+const toMyReport = (r: MyReportResponse): MyReport => ({
+  report_id: String(r.report_id) as ReportId,
+  item_id: String(r.item_id) as ItemId,
+  item_name: r.item_name,
+  reason: r.reason,
+  report_type: r.report_type as ReportType | null,
+  status: r.status,
+  created_at: r.created_at,
+});
+
+const toReportSubmitted = (r: ReportSubmittedResponse): ReportSubmitted => ({
+  report_id: String(r.report_id) as ReportId,
+  status: r.status,
+  created_at: r.created_at,
+});
+
+export const reportApi = {
+  async submitReport(
+    itemId: ItemId,
+    data: { reason: string; report_type?: string; evidence_image_ids?: number[] },
+  ): Promise<ApiResponse<ReportSubmitted>> {
+    const response = await request<ReportSubmittedResponse>({
+      url: `/user/items/${String(itemId)}/report`,
+      method: 'POST',
+      data,
+    });
+    return { ...response, data: toReportSubmitted(response.data) };
+  },
+  async getMyReports(params?: {
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<MyReport>>> {
+    const response = await request<PagedList<MyReportResponse>>({
+      url: '/user/my/reports',
+      method: 'GET',
+      data: params as Record<string, unknown>,
+    });
+    return {
+      ...response,
+      data: { ...response.data, list: response.data.list.map(toMyReport) },
+    };
   },
 };

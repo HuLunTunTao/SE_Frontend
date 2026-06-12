@@ -206,6 +206,11 @@ const mainGridItems = computed<ActionGridItem[]>(() => [
     title: '我的收藏',
     summary: '管理已收藏商品',
   },
+  {
+    key: 'reports',
+    title: '举报和申诉',
+    summary: '商品举报与订单申诉',
+  },
 ]);
 
 const testGridItems = computed<ActionGridItem[]>(() => [
@@ -347,6 +352,9 @@ const handleGridSelect = (item: ActionGridItem): void => {
       return;
     case 'favorites':
       navigate('/pages/favorites/index');
+      return;
+    case 'reports':
+      navigate('/pages/reports/index');
       return;
     case 'imageTest':
       navigate('/pages/dev/image-upload-test');

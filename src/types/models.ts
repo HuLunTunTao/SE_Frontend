@@ -342,6 +342,26 @@ export type AdminReportDetail = AdminReportSummary & {
   updated_at: number;
 };
 
+// ─── User-facing Report types ─────────────────────────────────────────
+
+export type ReportType = 'fraud' | 'prohibited' | 'counterfeit' | 'inappropriate' | 'other';
+
+export type MyReport = {
+  report_id: ReportId;
+  item_id: ItemId;
+  item_name: string;
+  reason: string;
+  report_type: ReportType | null;
+  status: ReportStatus;
+  created_at: number;
+};
+
+export type ReportSubmitted = {
+  report_id: ReportId;
+  status: Extract<ReportStatus, 'pending'>;
+  created_at: number;
+};
+
 export type AdminAppealSummary = {
   appeal_id: AppealId;
   user_id: UserId;

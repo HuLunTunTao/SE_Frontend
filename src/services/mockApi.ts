@@ -1,9 +1,11 @@
 import { categoryOptions } from '@/constants/options';
 import {
   mockAdminProfile,
+  mockDisputedOrders,
   mockItems,
   mockOrders,
   mockPunishments,
+  mockReports,
   mockUsers,
   mockWallets,
   mockWalletTransactions,
@@ -44,6 +46,11 @@ import type {
   AdminWalletTransaction,
   WalletBalance,
   WalletTransaction,
+  MyReport,
+  ReportId,
+  ReportStatus,
+  ReportType,
+  ReportSubmitted,
 } from '@/types/models';
 import { buildRequestId, toUnixTimestamp } from '@/utils/format';
 
@@ -467,17 +474,22 @@ export const orderApi = {
     target.updated_at = toUnixTimestamp();
     return [null, buildResponse(target, '模拟付款成功，平台托管中')];
   },
-  async getOrders(role: 'buyer' | 'seller'): Promise<ApiResponse<PagedList<OrderSummary>>> {
+  async getOrders(role: 'buyer' | 'seller', params?: { status?: string; page?: number; page_size?: number }): Promise<ApiResponse<PagedList<OrderSummary>>> {
     await delay();
     const currentUser = getCurrentUser();
-    const list = mockOrders
-      .filter((order) =>
-        role === 'buyer'
-          ? order.buyer_id === currentUser.user_id
-          : order.seller_id === currentUser.user_id,
-      )
+    const statusFilter = params?.status;
+    let allOrders = mockOrders;
+    if (statusFilter === 'disputed') {
+      allOrders = [...mockOrders, ...mockDisputedOrders];
+    }
+    const list = allOrders
+      .filter((order) => {
+        if (role === 'buyer' ? order.buyer_id !== currentUser.user_id : order.seller_id !== currentUser.user_id) return false;
+        if (statusFilter && order.status !== statusFilter) return false;
+        return true;
+      })
       .map((order) => toOrderSummary(order, role));
-    return buildResponse(paginate(list));
+    return buildResponse(paginate(list, params?.page, params?.page_size));
   },
   async getOrderDetail(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
     await delay();
@@ -1200,5 +1212,51 @@ export const conversationApi = {
   async markRead(_conversationId: number): Promise<ApiResponse<null>> {
     await delay();
     return buildResponse(null);
+  },
+};
+
+// ─── 用户举报 ──────────────────────────────────────────────────────────
+
+export const reportApi = {
+  async submitReport(
+    itemId: ItemId,
+    data: { reason: string; report_type?: string; evidence_image_ids?: number[] },
+  ): Promise<ApiResponse<ReportSubmitted>> {
+    await delay();
+    void data;
+    const currentUser = getCurrentUser();
+    void currentUser;
+    // 检查重复 pending 举报
+    const existing = mockReports.find(
+      (r) => r.item_id === itemId && r.status === 'pending',
+    );
+    if (existing) {
+      throw new Error('conflict');
+    }
+    const now = toUnixTimestamp();
+    const created: ReportSubmitted = {
+      report_id: `report_${mockReports.length + 1}` as ReportId,
+      status: 'pending',
+      created_at: now,
+    };
+    // 推入 mockReports 以便列表查询可见
+    const targetItem = mockItems.find((it) => it.item_id === itemId);
+    mockReports.unshift({
+      report_id: created.report_id,
+      item_id: itemId,
+      item_name: targetItem?.name ?? '(商品已下架)',
+      reason: data.reason,
+      report_type: (data.report_type as ReportType) ?? null,
+      status: 'pending',
+      created_at: now,
+    });
+    return buildResponse(created, '举报已提交');
+  },
+  async getMyReports(params?: {
+    page?: number;
+    page_size?: number;
+  }): Promise<ApiResponse<PagedList<MyReport>>> {
+    await delay();
+    return buildResponse(paginate(mockReports, params?.page, params?.page_size));
   },
 };

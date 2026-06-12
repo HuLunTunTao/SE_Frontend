@@ -7,9 +7,11 @@ import type {
   ItemDetail,
   ItemId,
   ItemSummary,
+  MyReport,
   OrderDetail,
   OrderId,
   OrderSummary,
+  ReportId,
   ReviewStatus,
   UserId,
   UserProfile,
@@ -259,6 +261,60 @@ export const mockPunishments: Record<string, AdminPunishment[]> = {
     },
   ],
 };
+
+export const mockReports: MyReport[] = [
+  {
+    report_id: 'report_1' as ReportId,
+    item_id: 'item_1' as ItemId,
+    item_name: '数据库系统概论教材',
+    reason: '该商品标价明显高于市场价，可能存在欺诈行为。',
+    report_type: 'fraud',
+    status: 'pending',
+    created_at: now - 3600 * 2,
+  },
+  {
+    report_id: 'report_2' as ReportId,
+    item_id: 'item_3' as ItemId,
+    item_name: '羽毛球拍双支装',
+    reason: '该商品疑似假冒品牌产品。',
+    report_type: 'counterfeit',
+    status: 'accepted',
+    created_at: now - 86400 * 3,
+  },
+  {
+    report_id: 'report_3' as ReportId,
+    item_id: 'item_4' as ItemId,
+    item_name: '已售出商品示例',
+    reason: '图片与实际不符。',
+    report_type: 'other',
+    status: 'rejected',
+    created_at: now - 86400 * 7,
+  },
+];
+
+// Disputed orders for 订单申诉 tab
+export const mockDisputedOrders: OrderDetail[] = [
+  {
+    order_id: 'order_dispute_1' as OrderId,
+    item_id: 'item_2' as ItemId,
+    item_name: '小米蓝牙耳机',
+    buyer_id: user2Id,
+    buyer_name: '周同学',
+    seller_id: user1Id,
+    seller_name: '林同学',
+    role: 'buyer',
+    status: 'disputed',
+    price: '59.00',
+    created_at: now - 86400 * 2,
+    updated_at: now - 86400,
+    item_cover: 'https://dummyimage.com/600x400/84fab0/ffffff.png&text=%E8%80%B3%E6%9C%BA',
+    item_category: '数码',
+    contact: 'wx-lin001',
+    dispute_reason: '商品与描述不符',
+    dispute_description: '收到后发现右耳无法连接，疑似有质量问题。',
+    dispute_result: null,
+  },
+];
 
 export const toItemSummary = (item: ItemDetail): ItemSummary => ({
   item_id: item.item_id,

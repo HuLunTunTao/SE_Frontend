@@ -115,6 +115,18 @@
       }
     },
     {
+      "path": "pages/reports/index",
+      "style": {
+        "navigationBarTitleText": "举报和申诉"
+      }
+    },
+    {
+      "path": "pages/reports/create",
+      "style": {
+        "navigationBarTitleText": "提交举报"
+      }
+    },
+    {
       "path": "pages/dev/image-upload-test",
       "style": {
         "navigationBarTitleText": "图片上传测试"

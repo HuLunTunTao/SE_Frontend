@@ -58,7 +58,7 @@ import SegmentedControl from '@/components/user/segmented-control.vue';
 import StatusFilter, { type StatusFilterOption } from '@/components/user/status-filter.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
-import { orderApi } from '@/services/mockApi';
+import { orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
 import { useAppStore } from '@/store/app';
 import type { OrderStatus, OrderSummary } from '@/types/models';

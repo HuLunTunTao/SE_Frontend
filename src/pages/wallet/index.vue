@@ -30,11 +30,7 @@
       <text class="paper-section-title">交易流水</text>
 
       <!-- 类型筛选 -->
-      <segmented-control
-        v-model="activeType"
-        :options="typeOptions"
-        class="tx-filter"
-      />
+      <segmented-control v-model="activeType" :options="typeOptions" class="tx-filter" />
 
       <!-- 加载中 -->
       <view v-if="loading" class="tx-loading">
@@ -45,16 +41,13 @@
       <empty-state
         v-else-if="transactions.length === 0"
         :title="activeType ? '暂无此类交易记录' : '暂无交易流水'"
-        :description="activeType ? '当前筛选条件下没有交易记录。' : '完成付款、结算或退款后将在此显示记录。'"
+        :description="
+          activeType ? '当前筛选条件下没有交易记录。' : '完成付款、结算或退款后将在此显示记录。'
+        "
       />
 
       <!-- 流水列表 -->
-      <scroll-view
-        v-else
-        class="tx-scroll"
-        scroll-y
-        @scrolltolower="loadMore"
-      >
+      <scroll-view v-else class="tx-scroll" scroll-y @scrolltolower="loadMore">
         <view
           v-for="tx in transactions"
           :key="tx.id"
@@ -71,10 +64,7 @@
             </view>
           </view>
           <view class="tx-card__right">
-            <text
-              class="tx-card__amount"
-              :class="txAmountClass(tx.type)"
-            >
+            <text class="tx-card__amount" :class="txAmountClass(tx.type)">
               {{ txAmountPrefix(tx.type) }}{{ formatPrice(tx.amount) }}
             </text>
             <text class="tx-card__time">{{ formatTimestamp(tx.created_at) }}</text>

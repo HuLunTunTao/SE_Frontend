@@ -19,7 +19,12 @@ export type OrderStatus =
   | 'refunded'
   | 'closed';
 export type ReviewStatus = 'pending_review' | 'approved' | 'rejected';
-export type ItemCondition = 'brand_new' | 'like_new' | 'lightly_used' | 'visibly_used' | 'defective';
+export type ItemCondition =
+  | 'brand_new'
+  | 'like_new'
+  | 'lightly_used'
+  | 'visibly_used'
+  | 'defective';
 export type TradeLocation =
   | 'east_campus'
   | 'west_campus'

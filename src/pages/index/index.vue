@@ -100,7 +100,10 @@
             />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta">{{ entry.category }} · {{ conditionLabelMap[entry.condition] || entry.condition }}</text>
+              <text class="post-card__meta"
+                >{{ entry.category }} ·
+                {{ conditionLabelMap[entry.condition] || entry.condition }}</text
+              >
               <text
                 v-if="getTimeLabel(entry.created_at)"
                 class="time-tag"
@@ -143,7 +146,10 @@
             />
             <view class="post-card__body">
               <text class="post-card__title">{{ entry.name }}</text>
-              <text class="post-card__meta">{{ entry.category }} · {{ conditionLabelMap[entry.condition] || entry.condition }}</text>
+              <text class="post-card__meta"
+                >{{ entry.category }} ·
+                {{ conditionLabelMap[entry.condition] || entry.condition }}</text
+              >
               <text
                 v-if="getTimeLabel(entry.created_at)"
                 class="time-tag"
@@ -334,7 +340,7 @@ const getImageHeight = (itemId: string): string => {
   const heights = ['200rpx', '240rpx', '280rpx', '320rpx'];
   let hash = 0;
   for (let i = 0; i < itemId.length; i++) {
-    hash = ((hash << 5) - hash) + itemId.charCodeAt(i);
+    hash = (hash << 5) - hash + itemId.charCodeAt(i);
     hash |= 0;
   }
   return heights[Math.abs(hash) % heights.length];

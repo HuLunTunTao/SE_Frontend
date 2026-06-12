@@ -26,7 +26,14 @@
       <view class="paper-panel">
         <text class="paper-section-title">商品信息</text>
         <info-row label="分类" :value="item.category" />
-        <info-row label="成色" :value="conditionDisplayMap[item.condition] || conditionLabelMap[item.condition] || item.condition" />
+        <info-row
+          label="成色"
+          :value="
+            conditionDisplayMap[item.condition] ||
+            conditionLabelMap[item.condition] ||
+            item.condition
+          "
+        />
         <info-row label="交易地点" :value="tradeLocationText" />
         <!-- 交付方式和运费字段已移除：不属于 Spec 设计，后端也不支持 -->
       </view>
@@ -98,7 +105,12 @@ import StatusTag from '@/components/status-tag.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
-import { conditionDisplayMap, conditionLabelMap, itemStatusLabelMap, tradeLocationLabelMap } from '@/constants/options';
+import {
+  conditionDisplayMap,
+  conditionLabelMap,
+  itemStatusLabelMap,
+  tradeLocationLabelMap,
+} from '@/constants/options';
 import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
 import { conversationApi, favoriteApi, itemApi, orderApi } from '@/services/api';
 import { navigate } from '@/services/router';

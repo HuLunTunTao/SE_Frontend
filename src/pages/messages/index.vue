@@ -1,13 +1,12 @@
 <template>
   <page-shell title="消息" subtitle="交易会话与系统通知" is-tab-page>
-    <empty-state v-if="!isLoading && conversations.length === 0" title="暂无消息" description="交易消息和系统通知会显示在这里" />
+    <empty-state
+      v-if="!isLoading && conversations.length === 0"
+      title="暂无消息"
+      description="交易消息和系统通知会显示在这里"
+    />
 
-    <scroll-view
-      v-else
-      class="conv-scroll"
-      scroll-y
-      @scrolltolower="loadMore"
-    >
+    <scroll-view v-else class="conv-scroll" scroll-y @scrolltolower="loadMore">
       <view class="conv-list">
         <view
           v-for="conv in conversations"
@@ -34,13 +33,17 @@
             </view>
             <view class="conv-bottom">
               <text class="conv-preview">{{ previewText(conv.last_message) }}</text>
-              <view v-if="conv.unread_count > 0" class="conv-badge">{{ conv.unread_count > 99 ? '99+' : conv.unread_count }}</view>
+              <view v-if="conv.unread_count > 0" class="conv-badge">{{
+                conv.unread_count > 99 ? '99+' : conv.unread_count
+              }}</view>
             </view>
           </view>
         </view>
 
         <view v-if="loadingMore" class="conv-loading">加载中…</view>
-        <view v-else-if="!hasMore && conversations.length > 0" class="conv-end">— 没有更多了 —</view>
+        <view v-else-if="!hasMore && conversations.length > 0" class="conv-end"
+          >— 没有更多了 —</view
+        >
       </view>
     </scroll-view>
   </page-shell>
@@ -135,7 +138,9 @@ async function loadMore(): Promise<void> {
 function goToChat(conv: ConversationSummary): void {
   const peer = encodeURIComponent(JSON.stringify(conv.peer));
   const item = conv.item ? encodeURIComponent(JSON.stringify(conv.item)) : '';
-  navigate(`/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}&item=${item}`);
+  navigate(
+    `/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}&item=${item}`,
+  );
 }
 
 function previewText(msg: ConversationSummary['last_message']): string {

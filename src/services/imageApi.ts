@@ -54,23 +54,6 @@ export const uploadImageWithDiagnostics = async (
   const purpose = options.purpose ?? 'default';
   const prepared = await prepareImageForUpload(localPath);
 
-  if (APP_CONFIG.useMockApi) {
-    return {
-      diagnostics: prepared,
-      response: {
-        code: 200,
-        message: '上传成功',
-        request_id: `mock_upload_${Date.now().toString()}`,
-        data: {
-          image_id: Date.now() as ImageId,
-          url: prepared.preparedPath,
-          mime: prepared.mime,
-          size: prepared.preparedSize,
-        },
-      },
-    };
-  }
-
   const policy = await createUploadPolicy(prepared.mime, prepared.preparedSize, purpose);
   const etag = await uploadPreparedImageToCos(policy, prepared.preparedPath);
   const response = await confirmUploadedImage(policy.storage_key, etag, purpose);

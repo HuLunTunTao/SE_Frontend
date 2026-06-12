@@ -9,7 +9,6 @@ export type ImageUploadConfig = {
 
 type AppConfig = {
   apiBaseUrl: string;
-  useMockApi: boolean;
   showDevLogin: boolean;
   showDevTools: boolean;
   imageUpload: ImageUploadConfig;
@@ -31,21 +30,18 @@ const appEnv = (import.meta.env.VITE_APP_ENV ?? 'prod') as AppEnv;
 const configMap: Record<AppEnv, RawAppConfig> = {
   mock: {
     apiBaseUrl: '',
-    useMockApi: true,
     showDevLogin: false,
     showDevTools: true,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,
   },
   dev: {
     apiBaseUrl: 'https://swe.hltt.online/api/v1',
-    useMockApi: false,
     showDevLogin: true,
     showDevTools: true,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,
   },
   prod: {
     apiBaseUrl: 'https://swe.hltt.online/api/v1',
-    useMockApi: false,
     showDevLogin: false,
     showDevTools: true,
     imageUpload: DEFAULT_IMAGE_UPLOAD_CONFIG,

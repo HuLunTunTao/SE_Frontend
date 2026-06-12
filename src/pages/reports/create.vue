@@ -15,9 +15,7 @@
 
       <!-- 举报类型 -->
       <text class="paper-label">举报类型</text>
-      <text class="paper-hint" style="display: block; margin-bottom: 10rpx">
-        请选择举报类型
-      </text>
+      <text class="paper-hint" style="display: block; margin-bottom: 10rpx"> 请选择举报类型 </text>
       <view class="type-grid">
         <view
           v-for="opt in typeOptions"
@@ -58,11 +56,7 @@
             <text class="evidence-grid__delete-icon">×</text>
           </view>
         </view>
-        <button
-          v-if="imagePaths.length < 5"
-          class="evidence-grid__add"
-          @click="chooseImages"
-        >
+        <button v-if="imagePaths.length < 5" class="evidence-grid__add" @click="chooseImages">
           <text class="evidence-grid__add-icon">+</text>
           <text class="evidence-grid__add-text">添加图片</text>
         </button>

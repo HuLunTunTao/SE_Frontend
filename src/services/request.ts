@@ -40,7 +40,12 @@ export function request<T>(options: {
   // Strip undefined values from data object for GET requests —
   // uni.request serializes undefined as the literal string "undefined".
   let data = options.data;
-  if (data !== undefined && typeof data === 'object' && !Array.isArray(data) && !(data instanceof ArrayBuffer)) {
+  if (
+    data !== undefined &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    !(data instanceof ArrayBuffer)
+  ) {
     const filtered: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(data)) {
       if (value !== undefined) filtered[key] = value;

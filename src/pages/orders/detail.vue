@@ -75,11 +75,7 @@
     <!-- 联系对方 -->
     <view v-if="order" class="paper-panel">
       <text class="paper-section-title">联系对方</text>
-      <button
-        class="paper-btn"
-        style="width: 100%"
-        @click="handleChatWithPeer"
-      >
+      <button class="paper-btn" style="width: 100%" @click="handleChatWithPeer">
         {{ role === 'buyer' ? '联系卖家' : '联系买家' }}
       </button>
     </view>
@@ -123,7 +119,7 @@ import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { conversationApi } from '@/services/api';
-import { orderApi } from '@/services/mockApi';
+import { orderApi } from '@/services/api';
 import { back, navigate } from '@/services/router';
 import { showToast } from '@/store/app';
 import type { OrderDetail, OrderId } from '@/types/models';
@@ -280,11 +276,16 @@ const handleChatWithPeer = async (): Promise<void> => {
   if (!order.value || !ensureVerifiedUser()) return;
   const peerId = role.value === 'buyer' ? order.value.seller_id : order.value.buyer_id;
   try {
-    const res = await conversationApi.startConversation(peerId as unknown as number, order.value.item_id as unknown as number);
+    const res = await conversationApi.startConversation(
+      peerId as unknown as number,
+      order.value.item_id as unknown as number,
+    );
     const conv = res.data;
     const peer = encodeURIComponent(JSON.stringify(conv.peer));
     const convItem = conv.item ? `&item=${encodeURIComponent(JSON.stringify(conv.item))}` : '';
-    navigate(`/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}${convItem}`);
+    navigate(
+      `/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}${convItem}`,
+    );
   } catch {
     showToast('发起会话失败', 'warning');
   }

@@ -59,29 +59,19 @@
               placeholder-style="color:#b8b0a4"
             />
           </view>
-          <button
-            class="adjust-form__btn"
-            :disabled="!canAdjust"
-            @click="showConfirm = true"
-          >
+          <button class="adjust-form__btn" :disabled="!canAdjust" @click="showConfirm = true">
             确认调整
           </button>
         </view>
         <view class="wallet-notice">
-          <text class="wallet-notice__text">
-            ⚠ 仅用于课程演示，不代表真实充值或提现。
-          </text>
+          <text class="wallet-notice__text"> ⚠ 仅用于课程演示，不代表真实充值或提现。 </text>
         </view>
       </view>
 
       <!-- 交易流水 -->
       <view class="card">
         <text class="card__title">交易流水</text>
-        <admin-filter-bar
-          v-model="filterType"
-          :segments="filterSegments"
-          class="tx-filter"
-        />
+        <admin-filter-bar v-model="filterType" :segments="filterSegments" class="tx-filter" />
         <admin-data-list
           :items="transactions"
           :loading="loadingTx"
@@ -99,12 +89,16 @@
               class="tx-item"
             >
               <view class="tx-item__left">
-                <text class="tx-item__type">{{ txTypeLabel((tx as AdminWalletTransaction).type) }}</text>
-                <text class="tx-item__reason">{{ (tx as AdminWalletTransaction).reason ?? '-' }}</text>
+                <text class="tx-item__type">{{
+                  txTypeLabel((tx as AdminWalletTransaction).type)
+                }}</text>
+                <text class="tx-item__reason">{{
+                  (tx as AdminWalletTransaction).reason ?? '-'
+                }}</text>
                 <text class="tx-item__meta">
                   余额: ¥{{ (tx as AdminWalletTransaction).balance_after }}
                   <text v-if="(tx as AdminWalletTransaction).order_id !== null">
-                     | 订单 #{{ (tx as AdminWalletTransaction).order_id }}
+                    | 订单 #{{ (tx as AdminWalletTransaction).order_id }}
                   </text>
                 </text>
               </view>
@@ -113,9 +107,13 @@
                   class="tx-item__amount"
                   :class="txAmountClass((tx as AdminWalletTransaction).type)"
                 >
-                  {{ txAmountSign((tx as AdminWalletTransaction).type) }}¥{{ (tx as AdminWalletTransaction).amount }}
+                  {{ txAmountSign((tx as AdminWalletTransaction).type) }}¥{{
+                    (tx as AdminWalletTransaction).amount
+                  }}
                 </text>
-                <text class="tx-item__time">{{ formatTimestamp((tx as AdminWalletTransaction).created_at) }}</text>
+                <text class="tx-item__time">{{
+                  formatTimestamp((tx as AdminWalletTransaction).created_at)
+                }}</text>
               </view>
             </view>
           </template>
@@ -174,7 +172,9 @@ const filterSegments = [
 ];
 
 const hasMore = computed(() => currentPage.value < totalPages.value);
-const canAdjust = computed(() => adjustAmount.value.trim() !== '' && adjustReason.value.trim() !== '');
+const canAdjust = computed(
+  () => adjustAmount.value.trim() !== '' && adjustReason.value.trim() !== '',
+);
 const userStatusLabel = computed(() => (userStatus.value === 'active' ? '正常' : userStatus.value));
 
 const TX_LABELS: Record<string, string> = {
@@ -269,7 +269,10 @@ async function doAdjust(): Promise<void> {
 onMounted(() => {
   const pages = getCurrentPages();
   const currentPage = pages[pages.length - 1];
-  const options = (currentPage as unknown as Record<string, unknown>).options ?? (currentPage as unknown as Record<string, unknown>).$page?.options ?? {};
+  const options =
+    (currentPage as unknown as Record<string, unknown>).options ??
+    (currentPage as unknown as Record<string, unknown>).$page?.options ??
+    {};
   const rawUserId = (options as Record<string, string>).user_id;
   if (rawUserId) {
     userId.value = Number(rawUserId);

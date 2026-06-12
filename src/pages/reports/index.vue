@@ -29,11 +29,7 @@
         description="您在商品详情页提交的举报会显示在这里"
       />
       <view v-else class="report-list">
-        <view
-          v-for="r in reports"
-          :key="r.report_id"
-          class="report-card"
-        >
+        <view v-for="r in reports" :key="r.report_id" class="report-card">
           <view class="report-card__header">
             <view
               class="report-card__status"
@@ -41,9 +37,15 @@
             >
               <text class="report-card__status-text">{{ statusLabelMap[r.status] }}</text>
             </view>
-            <text class="report-card__type">{{ reportTypeLabelMap[r.report_type ?? 'other'] }}</text>
+            <text class="report-card__type">{{
+              reportTypeLabelMap[r.report_type ?? 'other']
+            }}</text>
           </view>
-          <text class="report-card__name report-card__name--link" @click="goToItemDetail(r.item_id)">{{ r.item_name }}</text>
+          <text
+            class="report-card__name report-card__name--link"
+            @click="goToItemDetail(r.item_id)"
+            >{{ r.item_name }}</text
+          >
           <text class="report-card__reason">{{ r.reason }}</text>
           <text class="report-card__time">{{ formatTimestamp(r.created_at) }}</text>
         </view>
@@ -80,9 +82,7 @@
             <text class="report-card__type">订单 #{{ order.order_id }}</text>
           </view>
           <text class="report-card__name">{{ order.item_name }}</text>
-          <text class="report-card__reason">
-            订单状态: 争议中
-          </text>
+          <text class="report-card__reason"> 订单状态: 争议中 </text>
           <view class="report-card__footer">
             <text class="report-card__time">{{ formatTimestamp(order.created_at) }}</text>
             <text class="report-card__arrow">›</text>
@@ -223,7 +223,9 @@ function goToItemDetail(itemId: string): void {
 }
 
 function goToOrderDetail(orderId: string, role: string): void {
-  navigate(`/pages/orders/detail?id=${encodeURIComponent(String(orderId))}&role=${encodeURIComponent(role)}`);
+  navigate(
+    `/pages/orders/detail?id=${encodeURIComponent(String(orderId))}&role=${encodeURIComponent(role)}`,
+  );
 }
 
 onMounted(() => {

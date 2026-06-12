@@ -121,7 +121,12 @@ import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import PageShell from '@/components/user/page-shell.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
-import { categoryOptions, conditionLabelMap, conditionOptions, tradeLocationOptions } from '@/constants/options';
+import {
+  categoryOptions,
+  conditionLabelMap,
+  conditionOptions,
+  tradeLocationOptions,
+} from '@/constants/options';
 import { generateItemDescription } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { imageApi, itemApi } from '@/services/api';
@@ -176,7 +181,8 @@ const handleCategoryChange = (event: { detail: { value: string } }): void => {
 };
 
 const handleConditionChange = (event: { detail: { value: string } }): void => {
-  form.condition = (conditionOptions[Number(event.detail.value)]?.value ?? conditionOptions[0].value) as ItemCondition;
+  form.condition = (conditionOptions[Number(event.detail.value)]?.value ??
+    conditionOptions[0].value) as ItemCondition;
 };
 
 const hydrateForm = async (itemId: ItemId): Promise<void> => {

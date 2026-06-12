@@ -131,6 +131,12 @@
       "style": {
         "navigationBarTitleText": "安全验证"
       }
+    },
+    {
+      "path": "pages/dev/altcha-native-solve",
+      "style": {
+        "navigationBarTitleText": "安全验证"
+      }
     }
   ],
   "globalStyle": {

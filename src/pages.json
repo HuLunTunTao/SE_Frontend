@@ -97,6 +97,12 @@
       }
     },
     {
+      "path": "pages/admin/users/wallet",
+      "style": {
+        "navigationBarTitleText": "用户钱包管理"
+      }
+    },
+    {
       "path": "pages/wallet/index",
       "style": {
         "navigationBarTitleText": "模拟钱包"

@@ -44,6 +44,7 @@ export const ROUTES = {
   imageUploadTest: '/pages/dev/image-upload-test',
   adminLogin: ADMIN_LOGIN_ROUTE,
   adminDashboard: '/pages/admin/dashboard',
+  adminUserWallet: '/pages/admin/users/wallet',
 } as const;
 
 const routeDefinitions: Record<string, RouteDefinition> = {
@@ -66,6 +67,7 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.imageUploadTest]: { access: 'verified' },
   [ROUTES.adminLogin]: { access: 'public' },
   [ROUTES.adminDashboard]: { access: 'admin' },
+  [ROUTES.adminUserWallet]: { access: 'admin' },
 };
 
 const stripQuery = (url: string): string => url.split('?')[0] ?? url;

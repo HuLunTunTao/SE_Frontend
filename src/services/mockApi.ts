@@ -6,6 +6,7 @@ import {
   mockPunishments,
   mockUsers,
   mockWallets,
+  mockWalletTransactions,
   toAdminOverview,
   toAdminUserDetail,
   toItemSummary,
@@ -37,7 +38,12 @@ import type {
   UserProfileUpdatePayload,
   VerificationAppeal,
   VerificationAppealSubmitted,
+  AdminWalletAdjustInput,
+  AdminWalletAdjustResult,
+  AdminWalletBalance,
+  AdminWalletTransaction,
   WalletBalance,
+  WalletTransaction,
 } from '@/types/models';
 import { buildRequestId, toUnixTimestamp } from '@/utils/format';
 
@@ -105,6 +111,9 @@ const mockAppeals: VerificationAppeal[] = [];
 
 const getMockImageUrl = (imageId: ImageId): string =>
   `https://dummyimage.com/640x420/e0f2fe/075985.png&text=appeal-${String(imageId)}`;
+
+const getMockChatImageUrl = (imageId: number): string =>
+  `https://mock-cos.example.com/secampus/chat-${String(imageId)}.jpg`;
 
 const getMockEmailAddressError = (email: string): string | null => {
   const normalized = email.trim().toLowerCase();
@@ -582,6 +591,32 @@ export const orderApi = {
       }),
     ];
   },
+  async getWalletTransactions(params?: {
+    type?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<Result<ApiResponse<PagedList<WalletTransaction>>>> {
+    await delay();
+    const currentUser = getCurrentUser();
+    const allTxs = mockWalletTransactions[currentUser.user_id] ?? [];
+    const page = params?.page ?? 1;
+    const pageSize = params?.page_size ?? 20;
+    let filtered = allTxs;
+    if (params?.type) {
+      filtered = filtered.filter((tx) => tx.type === params.type);
+    }
+    const total = filtered.length;
+    const totalPages = Math.ceil(total / pageSize);
+    const start = (page - 1) * pageSize;
+    const list = filtered.slice(start, start + pageSize);
+    return [
+      null,
+      buildResponse({
+        list,
+        pagination: { page, page_size: pageSize, total, total_pages: totalPages },
+      }),
+    ];
+  },
 };
 
 /* eslint-disable no-unused-vars */
@@ -917,6 +952,73 @@ export const adminApi = {
     await delay();
     return buildResponse([]);
   },
+  async getUserWallet(userId: number): Promise<ApiResponse<AdminWalletBalance>> {
+    await delay();
+    const uid = String(userId);
+    const wallet = mockWallets[uid] ?? mockWallets[Object.keys(mockWallets)[0] ?? ''];
+    if (!wallet) return buildResponse({ available_balance: '0.00', frozen_balance: '0.00', status: 'normal' });
+    return buildResponse({
+      available_balance: wallet.available_balance,
+      frozen_balance: wallet.frozen_balance,
+      status: wallet.status === 'active' ? 'normal' : wallet.status,
+    });
+  },
+  async getUserWalletTransactions(
+    userId: number,
+    params?: { type?: string; order_id?: number; page?: number; page_size?: number },
+  ): Promise<ApiResponse<import('@/types/api').PagedList<AdminWalletTransaction>>> {
+    await delay();
+    const uid = String(userId);
+    const allTxs = mockWalletTransactions[uid] ?? [];
+    const page = params?.page ?? 1;
+    const pageSize = params?.page_size ?? 20;
+    let filtered = allTxs;
+    if (params?.type) filtered = filtered.filter((tx) => tx.type === params.type);
+    if (params?.order_id) filtered = filtered.filter((tx) => tx.order_id === params.order_id);
+    const total = filtered.length;
+    const totalPages = Math.ceil(total / pageSize);
+    const start = (page - 1) * pageSize;
+    const list: AdminWalletTransaction[] = filtered.slice(start, start + pageSize).map((tx) => ({
+      transaction_id: tx.id,
+      type: tx.type,
+      amount: tx.amount,
+      balance_after: tx.balance_after,
+      reason: tx.reason,
+      order_id: tx.order_id,
+      created_at: tx.created_at,
+    }));
+    return buildResponse({ list, pagination: { page, page_size: pageSize, total, total_pages: totalPages } });
+  },
+  async adjustWallet(
+    userId: number,
+    payload: AdminWalletAdjustInput,
+  ): Promise<ApiResponse<AdminWalletAdjustResult>> {
+    await delay();
+    const uid = String(userId);
+    const wallet = mockWallets[uid];
+    if (!wallet) return { code: 404, message: 'not_found', data: {} as AdminWalletAdjustResult, request_id: '' };
+    const prevBalance = wallet.available_balance;
+    const adjustAmount = Number(payload.amount);
+    const newBalance = (Number(prevBalance) + adjustAmount).toFixed(2);
+    wallet.available_balance = newBalance;
+    // Record transaction
+    const txs = mockWalletTransactions[uid] ?? [];
+    txs.push({
+      id: Date.now(),
+      wallet_user_id: userId,
+      order_id: null,
+      type: 'admin_adjust',
+      amount: payload.amount,
+      balance_after: newBalance,
+      reason: payload.reason,
+      created_at: toUnixTimestamp(),
+    });
+    return buildResponse({
+      previous_balance: prevBalance,
+      new_balance: newBalance,
+      adjust_amount: payload.amount,
+    });
+  },
 };
 
 // ─── 会话与消息 ────────────────────────────────────────────────────────
@@ -942,7 +1044,10 @@ export const conversationApi = {
       sender_id: 0,
       kind,
       content: content ?? null,
-      image_url: null,
+      image_url:
+        kind === 'image' && imageId !== undefined
+          ? getMockChatImageUrl(imageId)
+          : null,
       system_event: null,
       order_id: null,
       created_at: Math.floor(Date.now() / 1000),

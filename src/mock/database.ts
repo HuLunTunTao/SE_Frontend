@@ -13,6 +13,7 @@ import type {
   ReviewStatus,
   UserId,
   UserProfile,
+  WalletTransaction,
 } from '@/types/models';
 import { toUnixTimestamp } from '@/utils/format';
 
@@ -163,6 +164,74 @@ export const mockWallets: Record<
   [user1Id]: { available_balance: '1000.00', frozen_balance: '0.00', status: 'active' },
   [user2Id]: { available_balance: '1000.00', frozen_balance: '0.00', status: 'active' },
   [user3Id]: { available_balance: '0.00', frozen_balance: '0.00', status: 'frozen' },
+};
+
+export const mockWalletTransactions: Record<string, WalletTransaction[]> = {
+  [user1Id]: [
+    {
+      id: 1,
+      wallet_user_id: 1,
+      order_id: null,
+      type: 'admin_adjust',
+      amount: '1000.00',
+      balance_after: '1000.00',
+      reason: '课程演示初始化模拟钱包余额',
+      created_at: now - 86400 * 10,
+    },
+    {
+      id: 2,
+      wallet_user_id: 1,
+      order_id: 1,
+      type: 'payment_hold',
+      amount: '20.00',
+      balance_after: '980.00',
+      reason: '订单 #1 模拟付款',
+      created_at: now - 86400 * 5,
+    },
+    {
+      id: 3,
+      wallet_user_id: 1,
+      order_id: 2,
+      type: 'payment_hold',
+      amount: '35.50',
+      balance_after: '944.50',
+      reason: '订单 #2 模拟付款',
+      created_at: now - 86400 * 3,
+    },
+    {
+      id: 4,
+      wallet_user_id: 1,
+      order_id: 2,
+      type: 'refund',
+      amount: '35.50',
+      balance_after: '980.00',
+      reason: '订单 #2 退款',
+      created_at: now - 86400 * 2,
+    },
+    {
+      id: 5,
+      wallet_user_id: 1,
+      order_id: 1,
+      type: 'settlement',
+      amount: '20.00',
+      balance_after: '1000.00',
+      reason: '订单 #1 确认收货结算',
+      created_at: now - 3600,
+    },
+  ],
+  [user2Id]: [
+    {
+      id: 101,
+      wallet_user_id: 2,
+      order_id: null,
+      type: 'admin_adjust',
+      amount: '1000.00',
+      balance_after: '1000.00',
+      reason: '课程演示初始化模拟钱包余额',
+      created_at: now - 86400 * 10,
+    },
+  ],
+  [user3Id]: [],
 };
 
 export const mockPunishments: Record<string, AdminPunishment[]> = {

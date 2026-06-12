@@ -21,6 +21,10 @@ import type {
   AdminUserDetail,
   AdminUserOrderSummary,
   AdminUserSummary,
+  AdminWalletAdjustInput,
+  AdminWalletAdjustResult,
+  AdminWalletBalance,
+  AdminWalletTransaction,
   AppealId,
   AppealStatus,
   AuthSession,
@@ -44,6 +48,7 @@ import type {
   VerificationAppeal,
   VerificationAppealSubmitted,
   WalletBalance,
+  WalletTransaction,
 } from '@/types/models';
 import { buildRequestId } from '@/utils/format';
 import type { PagedList } from '@/types/api';
@@ -111,6 +116,17 @@ type WalletBalanceResponse = {
   available_balance: string;
   frozen_balance: string;
   status: string;
+};
+
+type WalletTransactionResponse = {
+  id: number;
+  wallet_user_id: number;
+  order_id: number | null;
+  type: string;
+  amount: string;
+  balance_after: string;
+  reason: string | null;
+  created_at: number;
 };
 
 type BuyerItemListItemResponse = {
@@ -912,6 +928,40 @@ export const orderApi = {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
   },
+  async getWalletTransactions(params?: {
+    type?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<Result<ApiResponse<PagedList<WalletTransaction>>>> {
+    try {
+      const response = await request<PagedList<WalletTransactionResponse>>({
+        url: '/user/wallet/transactions',
+        method: 'GET',
+        data: params,
+      });
+      return [
+        null,
+        {
+          ...response,
+          data: {
+            list: response.data.list.map((t) => ({
+              id: t.id,
+              wallet_user_id: t.wallet_user_id,
+              order_id: t.order_id,
+              type: t.type as WalletTransaction['type'],
+              amount: t.amount,
+              balance_after: t.balance_after,
+              reason: t.reason,
+              created_at: t.created_at,
+            })),
+            pagination: response.data.pagination,
+          },
+        },
+      ];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
+  },
 };
 
 export const adminApi = {
@@ -1340,6 +1390,39 @@ export const adminApi = {
       token: getAdminToken(),
     });
     return { ...response, data: response.data.map(toAdminCategoryStat) };
+  },
+  // ─── Wallet management ──────────────────────────────────────────
+  async getUserWallet(userId: number): Promise<ApiResponse<AdminWalletBalance>> {
+    const response = await request<AdminWalletBalance>({
+      url: `/admin/users/${userId}/wallet`,
+      method: 'GET',
+      token: getAdminToken(),
+    });
+    return response;
+  },
+  async getUserWalletTransactions(
+    userId: number,
+    params?: { type?: string; order_id?: number; page?: number; page_size?: number },
+  ): Promise<ApiResponse<PagedList<AdminWalletTransaction>>> {
+    const response = await request<PagedList<AdminWalletTransaction>>({
+      url: `/admin/users/${userId}/wallet/transactions`,
+      method: 'GET',
+      data: params as Record<string, unknown>,
+      token: getAdminToken(),
+    });
+    return response;
+  },
+  async adjustWallet(
+    userId: number,
+    payload: AdminWalletAdjustInput,
+  ): Promise<ApiResponse<AdminWalletAdjustResult>> {
+    const response = await request<AdminWalletAdjustResult>({
+      url: `/admin/users/${userId}/wallet/adjust`,
+      method: 'POST',
+      data: payload as unknown as Record<string, unknown>,
+      token: getAdminToken(),
+    });
+    return response;
   },
 };
 

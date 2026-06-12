@@ -138,6 +138,19 @@ export type WalletBalance = {
   status: string;
 };
 
+export type WalletTransactionType = 'payment_hold' | 'settlement' | 'refund' | 'admin_adjust';
+
+export type WalletTransaction = {
+  id: number;
+  wallet_user_id: number;
+  order_id: number | null;
+  type: WalletTransactionType;
+  amount: string; // "18.50" 格式
+  balance_after: string; // "18.50" 格式
+  reason: string | null;
+  created_at: number; // Unix 秒
+};
+
 export type AdminProfile = {
   admin_id: AdminId;
   username: string;
@@ -339,6 +352,35 @@ export type AdminAppealDetail = AdminAppealSummary & {
 export type AdminTrendPoint = {
   ts: number;
   value: number;
+};
+
+// ─── Admin wallet types ───────────────────────────────────────────────
+
+export type AdminWalletBalance = {
+  available_balance: string;
+  frozen_balance: string;
+  status: string; // 'normal' | 'frozen'
+};
+
+export type AdminWalletTransaction = {
+  transaction_id: number;
+  type: WalletTransactionType;
+  amount: string;
+  balance_after: string;
+  reason: string | null;
+  order_id: number | null;
+  created_at: number;
+};
+
+export type AdminWalletAdjustInput = {
+  amount: string; // "100.00" 格式
+  reason: string;
+};
+
+export type AdminWalletAdjustResult = {
+  previous_balance: string;
+  new_balance: string;
+  adjust_amount: string;
 };
 
 export type AdminCategoryStat = {

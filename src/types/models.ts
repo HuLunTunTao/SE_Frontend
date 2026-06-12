@@ -79,6 +79,7 @@ export type ItemDetail = ItemSummary & {
   contact: string;
   template_fields?: Record<string, unknown> | null;
   custom_fields?: Record<string, unknown> | null;
+  off_shelf_reason?: string | null;
   off_shelf_previous_status?: ItemStatus | null;
 };
 
@@ -135,6 +136,7 @@ export type OrderDetail = OrderSummary & {
   escrow_amount?: string | null;
   escrow_status?: string | null;
   paid_at?: number | null;
+  payment_txn_id?: string | null;
   refunded_at?: number | null;
 };
 
@@ -205,9 +207,12 @@ export type AdminOrderSummary = {
   order_id: OrderId;
   item_id: ItemId;
   item_name: string;
+  buyer_id: UserId;
+  seller_id: UserId;
   status: OrderStatus;
   price: string; // "18.50"
   created_at: number;
+  escrow_status?: string | null;
 };
 
 export type VerificationAppeal = {
@@ -406,10 +411,11 @@ export type AdminItemDetail = AdminItemSummary & {
 };
 
 export type AdminOrderDetail = AdminOrderSummary & {
-  buyer_id: UserId;
-  seller_id: UserId;
   end_reason: string | null;
   closed_by_admin_id: AdminId | null;
+  escrow_amount?: string | null;
+  buyer_nickname?: string;
+  seller_nickname?: string;
 };
 
 export type AdminUserOrderSummary = {

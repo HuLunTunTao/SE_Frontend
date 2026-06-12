@@ -816,6 +816,8 @@ export const adminApi = {
       order_id: order.order_id,
       item_id: order.item_id,
       item_name: order.item_name,
+      buyer_id: order.buyer_id,
+      seller_id: order.seller_id,
       status: order.status,
       price: order.price,
       created_at: order.created_at,

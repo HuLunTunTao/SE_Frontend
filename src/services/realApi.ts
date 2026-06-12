@@ -210,6 +210,7 @@ function toOrderDetail(item: OrderApiOrderDetailResponse): OrderDetail {
     escrow_amount: item.escrow_amount,
     escrow_status: item.escrow_status,
     paid_at: item.paid_at,
+    payment_txn_id: item.payment_txn_id,
     refunded_at: item.refunded_at,
   };
 }
@@ -318,9 +319,12 @@ type AdminOrderSummaryResponse = {
   order_id: number;
   item_id: number;
   item_name: string;
+  buyer_id: number;
+  seller_id: number;
   status: AdminOrderSummary['status'];
   price: string; // "18.50"
   created_at: number;
+  escrow_status: string | null;
 };
 
 type AdminPunishmentResponse = {
@@ -355,6 +359,10 @@ type AdminOrderDetailResponse = {
   created_at: number;
   end_reason: string | null;
   closed_by_admin_id: number | null;
+  escrow_status?: string | null;
+  escrow_amount?: string | null;
+  buyer_nickname?: string;
+  seller_nickname?: string;
 };
 
 type AdminUserOrderListItemResponse = {
@@ -449,7 +457,11 @@ type MyItemDetailResponse = {
   images: string[];
   image_ids: number[];
   status: ItemDetail['status'];
+  off_shelf_reason: string | null;
+  off_shelf_previous_status: ItemStatus | null;
   reviewed_by_admin_id: number | null;
+  template_fields?: Record<string, unknown> | null;
+  custom_fields?: Record<string, unknown> | null;
   created_at: number;
   updated_at: number;
 };
@@ -545,9 +557,12 @@ const toAdminOrderSummary = (order: AdminOrderSummaryResponse): AdminOrderSummar
   order_id: String(order.order_id) as OrderId,
   item_id: String(order.item_id) as ItemId,
   item_name: order.item_name,
+  buyer_id: String(order.buyer_id) as UserId,
+  seller_id: String(order.seller_id) as UserId,
   status: order.status,
   price: order.price,
   created_at: order.created_at,
+  escrow_status: order.escrow_status ?? null,
 });
 
 const toAdminPunishment = (record: AdminPunishmentResponse): AdminPunishment => ({
@@ -579,15 +594,19 @@ const toAdminOrderDetail = (order: AdminOrderDetailResponse): AdminOrderDetail =
     order_id: order.order_id,
     item_id: order.item_id,
     item_name: order.item_name,
+    buyer_id: order.buyer_id,
+    seller_id: order.seller_id,
     status: order.status,
     price: order.price,
     created_at: order.created_at,
+    escrow_status: order.escrow_status ?? null,
   }),
-  buyer_id: String(order.buyer_id) as UserId,
-  seller_id: String(order.seller_id) as UserId,
   end_reason: order.end_reason,
   closed_by_admin_id:
     order.closed_by_admin_id === null ? null : (String(order.closed_by_admin_id) as AdminId),
+  escrow_amount: order.escrow_amount ?? null,
+  buyer_nickname: order.buyer_nickname ?? '',
+  seller_nickname: order.seller_nickname ?? '',
 });
 
 const toAdminUserOrderSummary = (order: AdminUserOrderListItemResponse): AdminUserOrderSummary => ({
@@ -904,6 +923,10 @@ const toItemDetailFromSeller = (item: MyItemDetailResponse): ItemDetail => ({
   images: item.images,
   image_ids: item.image_ids.map((imageId) => imageId as ImageId),
   contact: '',
+  off_shelf_reason: item.off_shelf_reason,
+  off_shelf_previous_status: item.off_shelf_previous_status,
+  template_fields: item.template_fields,
+  custom_fields: item.custom_fields,
 });
 
 const buildQuery = (params: Record<string, string | number | null>): string => {

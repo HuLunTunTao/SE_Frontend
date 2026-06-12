@@ -17,8 +17,16 @@
           <text class="result-value">{{ result.purpose }}</text>
         </view>
         <view class="result-row">
+          <text class="result-label">尝试次数</text>
+          <text class="result-value">{{ solveAttempts }} 次</text>
+        </view>
+        <view class="result-row">
           <text class="result-label">客户端求解</text>
           <text class="result-value">{{ formatDuration(result.client_solve_time_ms) }}</text>
+        </view>
+        <view class="result-row">
+          <text class="result-label">总耗时（含网络）</text>
+          <text class="result-value">{{ formatDuration(totalMs) }}</text>
         </view>
         <view class="result-row">
           <text class="result-label">服务端校验</text>
@@ -56,6 +64,8 @@ import type { AltchaVerifyResponse } from '@/services/real/altcha';
 const altchaRef = ref<InstanceType<typeof AltchaChallenge> | null>(null);
 const result = ref<AltchaVerifyResponse | null>(null);
 const externalError = ref('');
+const solveAttempts = ref(0);
+const totalMs = ref(0);
 
 const maskedProof = computed(() => {
   const token = result.value?.proof_token ?? '';
@@ -65,6 +75,8 @@ const maskedProof = computed(() => {
 function onVerified(data: AltchaVerifyResponse): void {
   result.value = data;
   externalError.value = '';
+  solveAttempts.value = altchaRef.value?.solvedCounter ?? 0;
+  totalMs.value = altchaRef.value?.totalElapsed ?? 0;
 }
 
 function onFailed(err: { error: string; message: string }): void {

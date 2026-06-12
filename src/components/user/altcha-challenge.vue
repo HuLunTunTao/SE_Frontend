@@ -13,10 +13,10 @@
       <!-- ── Checkbox row ────────────────────────────────────────── -->
       <view class="altcha-checkbox-wrap">
         <!-- Checkbox area: unchecked / spinner / checkmark -->
-        <view class="altcha-checkbox" :data-loading="phase === 'solving' || phase === 'verifying'">
-          <!-- Spinner overlay during solving/verifying -->
+        <view class="altcha-checkbox" :data-loading="phase !== 'idle' && phase !== 'verified' && phase !== 'error'">
+          <!-- Spinner during preparing / solving / verifying -->
           <view
-            v-if="phase === 'solving' || phase === 'verifying'"
+            v-if="phase !== 'idle' && phase !== 'verified' && phase !== 'error'"
             class="altcha-spinner"
           />
           <!-- Checkmark when verified -->
@@ -93,19 +93,21 @@ const emit = defineEmits<{
 
 // ── State ─────────────────────────────────────────────────────────────
 
-type Phase = 'idle' | 'creating' | 'fetching' | 'solving' | 'verifying' | 'verified' | 'error';
+type Phase = 'idle' | 'preparing' | 'solving' | 'verifying' | 'verified' | 'error';
 
 const phase = ref<Phase>('idle');
 const errorMessage = ref('');
 const solvingCounter = ref(0);
+const solvedCounter = ref(0); // final counter from solution
 const elapsed = ref(0);
+const totalElapsed = ref(0); // from click to verified (includes network)
 
 /** Maps phase → original widget's data-state attribute */
 const widgetState = computed(() => {
   switch (phase.value) {
+    case 'preparing':
     case 'solving':
-    case 'creating':
-    case 'fetching':
+    case 'verifying':
       return 'verifying';
     case 'verified':
       return 'verified';
@@ -118,10 +120,8 @@ const widgetState = computed(() => {
 
 const labelText = computed(() => {
   switch (phase.value) {
-    case 'creating':
-      return '正在准备验证会话…';
-    case 'fetching':
-      return '正在获取验证挑战…';
+    case 'preparing':
+      return '正在准备验证…';
     case 'solving':
       if (solvingCounter.value > 0) {
         const rate = solvingCounter.value > 1 && elapsed.value > 0
@@ -190,44 +190,38 @@ function setError(msg: string): void {
 // ── Main flow ────────────────────────────────────────────────────────
 
 async function start(): Promise<void> {
-  phase.value = 'creating';
+  const totalStart = Date.now();
+  phase.value = 'preparing';
   errorMessage.value = '';
   solvingCounter.value = 0;
 
-  // 1. Create session
+  // 1. Create session + fetch challenge (merged into one visual step)
   let sessionId: string;
   let ticket: string;
+  let challenge: Challenge;
   try {
-    const response = await altchaApi.createInteractiveTestSession();
-    const parsed = parseFragment(response.data.webview_url);
+    const sessionResp = await altchaApi.createInteractiveTestSession();
+    const parsed = parseFragment(sessionResp.data.webview_url);
     if (parsed === null) {
-      setError('验证会话格式无效：无法解析验证参数');
+      setError('验证会话格式无效');
       return;
     }
     sessionId = parsed.sessionId;
     ticket = parsed.ticket;
+
+    const challengeResp = await request<Challenge>({
+      url: '/altcha/challenges',
+      method: 'POST',
+      data: { session_id: sessionId, ticket },
+    });
+    challenge = challengeResp.data;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : '';
     if (msg.includes('altcha_rate_limited') || msg.includes('429')) {
       setError('操作过于频繁，请稍后再试');
     } else {
-      setError('创建验证会话失败，请检查网络连接');
+      setError('网络连接失败，请检查网络后重试');
     }
-    return;
-  }
-
-  // 2. Fetch challenge
-  phase.value = 'fetching';
-  let challenge: Challenge;
-  try {
-    const resp = await request<Challenge>({
-      url: '/altcha/challenges',
-      method: 'POST',
-      data: { session_id: sessionId, ticket },
-    });
-    challenge = resp.data;
-  } catch {
-    setError('获取验证挑战失败，请检查网络连接');
     return;
   }
 
@@ -247,12 +241,16 @@ async function start(): Promise<void> {
       return;
     }
 
+    solvedCounter.value = solution.counter;
+    solvingCounter.value = solution.counter;
+
     // 4. Encode and verify
     phase.value = 'verifying';
     const payload = encodeAltchaPayload(challenge, solution);
 
     const verifyResp = await altchaApi.verifyInteractiveTest(sessionId, payload);
 
+    totalElapsed.value = Math.floor((Date.now() - totalStart) * 10) / 10;
     phase.value = 'verified';
     emit('verified', verifyResp.data);
   } catch (err: unknown) {
@@ -285,7 +283,7 @@ onMounted(async () => {
 
 // ── Expose ───────────────────────────────────────────────────────────
 
-defineExpose({ start });
+defineExpose({ start, solvedCounter, totalElapsed });
 </script>
 
 <style scoped>

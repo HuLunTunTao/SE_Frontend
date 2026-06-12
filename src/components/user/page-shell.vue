@@ -17,6 +17,7 @@
     >
       <slot name="action-bar" />
     </view>
+    <view v-if="isTabPage" class="tab-fade"></view>
   </view>
 </template>
 
@@ -89,5 +90,22 @@ defineProps<{
 
 .page-shell__action--tab {
   padding-bottom: calc(172rpx + env(safe-area-inset-bottom));
+}
+
+.tab-fade {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  height: calc(160rpx + env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(243, 241, 232, 0.82) 42%,
+    rgba(243, 241, 232, 0.96) 72%,
+    #f3f1e8
+  );
 }
 </style>

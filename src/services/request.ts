@@ -37,11 +37,22 @@ export function request<T>(options: {
   const token = options.token === undefined ? store.token : options.token;
   const authScope = resolveAuthScope(options.url, options.token, options.authScope);
 
+  // Strip undefined values from data object for GET requests —
+  // uni.request serializes undefined as the literal string "undefined".
+  let data = options.data;
+  if (data !== undefined && typeof data === 'object' && !Array.isArray(data) && !(data instanceof ArrayBuffer)) {
+    const filtered: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined) filtered[key] = value;
+    }
+    data = filtered;
+  }
+
   return new Promise((resolve, reject) => {
     uni.request({
       url: `${APP_CONFIG.apiBaseUrl}${options.url}`,
       method: options.method ?? 'GET',
-      data: options.data,
+      data,
       header: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },

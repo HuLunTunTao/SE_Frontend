@@ -4,7 +4,6 @@ import { buildRequestId } from '@/utils/format';
 import type { ApiResponse } from '@/types/api';
 import type {
   AuthSession,
-  PasswordLoginPayload,
   SmsLoginPayload,
   UserProfile,
   UserProfileUpdatePayload,
@@ -46,14 +45,11 @@ export const authApi = {
       },
     };
   },
-  async loginWithDevIdentity(
-    payload: number | { user_id?: number; username?: string; password?: string },
-  ): Promise<ApiResponse<AuthSession>> {
-    const data = typeof payload === 'number' ? { user_id: payload } : payload;
+  async loginWithDevIdentity(userId: number): Promise<ApiResponse<AuthSession>> {
     const loginResponse = await request<LoginResponse>({
       url: '/user/dev-login',
       method: 'POST',
-      data,
+      data: { user_id: userId },
       token: null,
     });
     const profileResponse = await request<UserProfileResponse>({
@@ -66,33 +62,6 @@ export const authApi = {
     return {
       code: 200,
       message: '开发测试登录成功',
-      request_id: loginResponse.request_id || buildRequestId(),
-      data: {
-        jwt: loginResponse.data.jwt,
-        expires_in: loginResponse.data.expires_in,
-        user: toUserProfile(profileResponse.data, role),
-        is_new_user: loginResponse.data.is_new_user,
-        role,
-      },
-    };
-  },
-  async loginWithPassword(payload: PasswordLoginPayload): Promise<ApiResponse<AuthSession>> {
-    const loginResponse = await request<LoginResponse>({
-      url: '/user/dev-login',
-      method: 'POST',
-      data: { username: payload.username, password: payload.password },
-      token: null,
-    });
-    const profileResponse = await request<UserProfileResponse>({
-      url: '/user/profile',
-      method: 'GET',
-      token: loginResponse.data.jwt,
-    });
-    const role = normalizeRole(loginResponse.data.role);
-
-    return {
-      code: 200,
-      message: '密码登录成功',
       request_id: loginResponse.request_id || buildRequestId(),
       data: {
         jwt: loginResponse.data.jwt,

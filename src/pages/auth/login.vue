@@ -58,33 +58,6 @@
               {{ isSubmitting ? '登录中...' : '以该身份登录' }}
             </button>
           </view>
-          <!-- 测试账号密码登录 -->
-          <view class="login-dev__divider">
-            <text class="login-dev__divider-text">或使用测试账号密码</text>
-          </view>
-          <view class="login-dev__row">
-            <input
-              v-model="devUsername"
-              class="login-dev__input"
-              type="text"
-              placeholder="用户名"
-            />
-          </view>
-          <view class="login-dev__row">
-            <input
-              v-model="devPassword"
-              class="login-dev__input"
-              type="password"
-              placeholder="密码"
-            />
-            <button
-              class="paper-btn paper-btn--sm"
-              :disabled="isSubmitting || !devUsername || !devPassword"
-              @click="handlePasswordLogin"
-            >
-              {{ isSubmitting ? '登录中...' : '登录' }}
-            </button>
-          </view>
         </view>
       </view>
     </view>
@@ -151,7 +124,7 @@ import { authApi, imageApi } from '@/services/api';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
-import type { AuthSession, ImageId, PasswordLoginPayload } from '@/types/models';
+import type { AuthSession, ImageId } from '@/types/models';
 
 const DEFAULT_WECHAT_NICKNAMES = new Set(['微信用户', '微信用户1', '微信用户2']);
 const DEFAULT_AVATAR = '/static/default-avatar.png';
@@ -170,8 +143,6 @@ const isSubmitting = ref(false);
 const lastError = ref('');
 const showDevSection = ref(false);
 const devUserId = ref('');
-const devUsername = ref('');
-const devPassword = ref('');
 
 const normalizeNickname = (value: string): string => value.trim();
 
@@ -300,50 +271,6 @@ const handleDevLogin = async (): Promise<void> => {
     else if (code === 'forbidden') lastError.value = '该用户已被封禁或不可用';
     else if (code === 'network_error') lastError.value = '网络异常，请稍后重试';
     else lastError.value = '开发测试登录失败，请确认环境配置';
-    showToast(lastError.value, 'warning');
-  } finally {
-    isSubmitting.value = false;
-  }
-};
-
-const handlePasswordLogin = async (): Promise<void> => {
-  if (isSubmitting.value) return;
-  lastError.value = '';
-  if (!devUsername.value || !devPassword.value) {
-    lastError.value = '请输入用户名和密码';
-    return;
-  }
-  isSubmitting.value = true;
-  try {
-    const response = await authApi.loginWithPassword({
-      username: devUsername.value,
-      password: devPassword.value,
-    } as PasswordLoginPayload);
-    if (shouldCompleteProfile(response.data)) {
-      pendingSession.value = response.data;
-      pendingLoginMethod.value = 'dev';
-      nicknameInput.value = isUsableNickname(response.data.user.nickname)
-        ? response.data.user.nickname
-        : '';
-      selectedAvatarPath.value = '';
-      avatarLoadFailed.value = false;
-      step.value = 'profile';
-      showToast('测试登录成功，请完善资料');
-      return;
-    }
-    setUserSession({
-      user: response.data.user,
-      token: response.data.jwt,
-      expiresIn: response.data.expires_in,
-    });
-    finishLogin(response.data, 'dev');
-  } catch (error) {
-    const code = error instanceof Error ? error.message : 'network_error';
-    if (code === 'unauthorized') lastError.value = '用户名或密码错误';
-    else if (code === 'not_found') lastError.value = '用户不存在';
-    else if (code === 'forbidden') lastError.value = '该用户已被封禁或不可用';
-    else if (code === 'network_error') lastError.value = '网络异常，请稍后重试';
-    else lastError.value = `登录失败（${code}）`;
     showToast(lastError.value, 'warning');
   } finally {
     isSubmitting.value = false;

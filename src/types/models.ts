@@ -187,11 +187,6 @@ export type LoginPayload = {
   code: string;
 };
 
-export type PasswordLoginPayload = {
-  phone: string;
-  password: string;
-};
-
 export type SmsLoginPayload = {
   phone: string;
   code: string;

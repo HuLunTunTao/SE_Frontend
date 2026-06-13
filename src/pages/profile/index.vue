@@ -213,8 +213,40 @@ const mainGridItems = computed<ActionGridItem[]>(() => [
   },
 ]);
 
+const latencySummary = ref('点击测试');
+const latencyTesting = ref(false);
+
+const testLatency = async (): Promise<void> => {
+  if (latencyTesting.value) return;
+  latencyTesting.value = true;
+  latencySummary.value = '测试中…';
+  const start = Date.now();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      uni.request({
+        url: `${APP_CONFIG.apiBaseUrl}/health`,
+        method: 'GET',
+        success: () => resolve(),
+        fail: (err) => reject(err),
+      });
+    });
+    const elapsed = Date.now() - start;
+    latencySummary.value = `${elapsed} ms`;
+  } catch {
+    latencySummary.value = '无法连接';
+  } finally {
+    latencyTesting.value = false;
+  }
+};
+
 const testGridItems = computed<ActionGridItem[]>(() => {
   const items: ActionGridItem[] = [
+    {
+      key: 'latency',
+      title: '服务器延迟测试',
+      summary: latencySummary.value,
+      statusTone: 'info',
+    },
     {
       key: 'imageTest',
       title: '图片功能测试',
@@ -359,6 +391,9 @@ const handleGridSelect = (item: ActionGridItem): void => {
       return;
     case 'reports':
       navigate('/pages/reports/index');
+      return;
+    case 'latency':
+      void testLatency();
       return;
     case 'imageTest':
       navigate('/pages/dev/image-upload-test');

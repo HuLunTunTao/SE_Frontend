@@ -544,11 +544,11 @@ const cancelImageSearch = (): void => {
 
 const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
   imageSearchCancelled.value = false;
-  imageSearchLoading.value = true;
-  loading.value = true;
   try {
     const localPath = await chooseImageForSearch();
     if (imageSearchCancelled.value) return;
+    imageSearchLoading.value = true;
+    loading.value = true;
     const uploaded = await imageApi.uploadImage(localPath, { purpose: 'image_search' });
     if (imageSearchCancelled.value) return;
     const response = await itemApi.imageSearch(Number(uploaded.data.image_id), proofToken);

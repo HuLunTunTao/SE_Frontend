@@ -239,6 +239,10 @@ const handleReport = (): void => {
 
 const handleChatWithSeller = async (): Promise<void> => {
   if (!item.value) return;
+  if (isOwnItem.value) {
+    showToast('不能和自己发起私聊');
+    return;
+  }
   if (!ensureVerifiedUser()) return;
   try {
     const res = await conversationApi.startConversation(item.value.seller_id, item.value.item_id);
@@ -346,6 +350,13 @@ onMounted(() => {
   border-color: #e5d5c0;
   background: #f6ebdd;
   color: #a2622a;
+}
+
+.favorite-btn[disabled] {
+  border-color: #e5e0d6;
+  background: #f3f1e8;
+  color: #a49e94;
+  opacity: 1;
 }
 
 .detail-secondary {

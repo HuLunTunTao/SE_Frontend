@@ -326,10 +326,16 @@
     </view>
 
     <view class="tab-fade"></view>
+    <!-- #ifdef H5 -->
+    <tab-bar />
+    <!-- #endif -->
   </view>
 </template>
 
 <script setup lang="ts">
+// #ifdef H5
+import TabBar from '@/components/tab-bar.vue';
+// #endif
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import AltchaChallenge from '@/components/user/altcha-challenge.vue';

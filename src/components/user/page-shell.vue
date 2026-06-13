@@ -18,10 +18,17 @@
       <slot name="action-bar" />
     </view>
     <view v-if="isTabPage" class="tab-fade"></view>
+    <!-- #ifdef H5 -->
+    <tab-bar v-if="isTabPage" />
+    <!-- #endif -->
   </view>
 </template>
 
 <script setup lang="ts">
+// #ifdef H5
+import TabBar from '@/components/tab-bar.vue';
+// #endif
+
 defineProps<{
   title: string;
   subtitle?: string;

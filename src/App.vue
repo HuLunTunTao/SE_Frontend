@@ -12,10 +12,12 @@ onShow(() => {
   // 从后台恢复时，确保 tab bar 拿到最新鉴权状态
   // （restoreUserSession 在 onLaunch 中已调用，但 onShow 不触发 onLaunch）
   const app = getApp();
-  if (app) {
-    app.globalData = app.globalData ?? {};
-    app.globalData.checkIsLoggedIn = () => !isUserSessionExpired();
+  if (!app) {
+    console.warn('[auth] App.vue onShow: getApp() returned undefined, cannot sync auth state');
+    return;
   }
+  app.globalData = app.globalData ?? {};
+  app.globalData.checkIsLoggedIn = () => !isUserSessionExpired();
 });
 </script>
 <style lang="scss">

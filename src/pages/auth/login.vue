@@ -117,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi, imageApi } from '@/services/api';
@@ -134,12 +134,12 @@ const user = computed(() => store.user);
 const isSessionExpired = computed(() => isUserSessionExpired());
 const step = ref<'login' | 'profile'>('login');
 
-onMounted(() => {
-  // 冷启动时如果 session 已过期但 store 里还有残留 user 数据，主动清理
-  if (store.user && isUserSessionExpired()) {
-    clearUserSession();
-  }
-});
+// 冷启动时如果 session 已过期但 store 里还有残留 user 数据，在首次渲染前主动清理
+// （放在 <script setup> 顶层而非 onMounted，避免模板先渲染再清除导致的闪烁）
+if (store.user && isUserSessionExpired()) {
+  clearUserSession();
+}
+
 const nicknameInput = ref('');
 const selectedAvatarPath = ref('');
 const avatarLoadFailed = ref(false);

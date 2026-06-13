@@ -27,7 +27,7 @@
             :disabled="loading || imageSearchLoading"
             @click="startImageSearch"
           >
-            拍照
+            识图
           </button>
           <button class="search-bar__button ui-button" @click="applyFilter">搜索</button>
         </view>
@@ -311,7 +311,7 @@
       <view class="altcha-panel" @click.stop>
         <view class="sheet-handle"></view>
         <view class="sheet-header">
-          <text class="sheet-title">拍照搜索验证</text>
+          <text class="sheet-title">识图搜索验证</text>
           <button class="sheet-close ui-button" @click="closeAltchaPanel">关闭</button>
         </view>
         <text class="altcha-panel__hint">为避免识图接口被滥用，请先完成一次安全验证。</text>
@@ -329,6 +329,17 @@
     <!-- #ifdef H5 -->
     <tab-bar />
     <!-- #endif -->
+
+    <!-- 识图搜索 loading overlay -->
+    <view v-if="imageSearchLoading" class="image-search-overlay">
+      <view class="image-search-overlay__card">
+        <view class="image-search-overlay__spinner" />
+        <text class="image-search-overlay__text">正在识图搜索中…</text>
+        <button class="image-search-overlay__cancel" @click="cancelImageSearch">
+          取消
+        </button>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -405,6 +416,7 @@ const PAGE_SIZE = 8;
 const store = useAppStore();
 const loading = ref(false);
 const imageSearchLoading = ref(false);
+const imageSearchCancelled = ref(false);
 const baseItems = ref<ItemSummary[]>([]);
 const feedItems = ref<FeedItem[]>([]);
 const currentPage = ref(0);
@@ -502,7 +514,7 @@ const applyFilter = async (): Promise<void> => {
 
 const startImageSearch = (): void => {
   if (!store.user || !store.token) {
-    showToast('请先登录后再使用拍照搜索', 'warning');
+    showToast('请先登录后再使用识图搜索', 'warning');
     navigate('/pages/auth/login');
     return;
   }
@@ -524,13 +536,23 @@ const onImageSearchVerified = (data: AltchaVerifyResponse): void => {
   void runImageSearchWithProof(data.proof_token);
 };
 
+const cancelImageSearch = (): void => {
+  imageSearchCancelled.value = true;
+  imageSearchLoading.value = false;
+  loading.value = false;
+};
+
 const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
+  imageSearchCancelled.value = false;
   imageSearchLoading.value = true;
   loading.value = true;
   try {
     const localPath = await chooseImageForSearch();
+    if (imageSearchCancelled.value) return;
     const uploaded = await imageApi.uploadImage(localPath, { purpose: 'image_search' });
+    if (imageSearchCancelled.value) return;
     const response = await itemApi.imageSearch(Number(uploaded.data.image_id), proofToken);
+    if (imageSearchCancelled.value) return;
     isImageSearchMode.value = true;
     renderSingleScreenItems(response.data.list);
     if (response.data.list.length === 0) {
@@ -539,7 +561,9 @@ const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
       showToast('已找到相似商品');
     }
   } catch {
-    showToast('识图搜索失败，请稍后重试', 'warning');
+    if (!imageSearchCancelled.value) {
+      showToast('识图搜索失败，请稍后重试', 'warning');
+    }
   } finally {
     imageSearchLoading.value = false;
     loading.value = false;
@@ -1257,5 +1281,58 @@ onMounted(() => {
   font-size: 24rpx;
   line-height: 36rpx;
   color: #736b61;
+}
+
+/* 识图搜索 loading overlay */
+.image-search-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.image-search-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28rpx;
+  padding: 56rpx 64rpx;
+  background: #fdfbf6;
+  border-radius: 16rpx;
+}
+
+.image-search-overlay__spinner {
+  width: 56rpx;
+  height: 56rpx;
+  border: 5rpx solid #e5e0d6;
+  border-top-color: #00873c;
+  border-radius: 50%;
+  animation: overlay-spin 0.8s linear infinite;
+}
+
+@keyframes overlay-spin {
+  to { transform: rotate(360deg); }
+}
+
+.image-search-overlay__text {
+  font-size: 30rpx;
+  color: #1c1c1c;
+  font-weight: 500;
+}
+
+.image-search-overlay__cancel {
+  margin-top: 12rpx;
+  padding: 18rpx 48rpx;
+  border: 2rpx solid #e5e0d6;
+  border-radius: 10rpx;
+  background: transparent;
+  color: #736b61;
+  font-size: 26rpx;
 }
 </style>

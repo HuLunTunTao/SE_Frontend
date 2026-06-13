@@ -64,6 +64,9 @@ export const setUserSession = (payload: {
 }): void => {
   const tokenExpiresAt =
     payload.expiresAt ?? buildExpiresAt(payload.expiresIn) ?? appState.tokenExpiresAt;
+  if (payload.expiresAt === undefined && payload.expiresIn === undefined) {
+    console.warn('[auth] setUserSession called without expiresAt or expiresIn — preserving existing session expiry');
+  }
   appState.user = payload.user;
   appState.token = payload.token;
   appState.tokenExpiresAt = tokenExpiresAt;

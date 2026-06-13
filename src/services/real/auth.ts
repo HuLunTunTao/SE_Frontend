@@ -111,11 +111,11 @@ export const authApi = {
     void _payload;
     throw new Error('unsupported_login_method');
   },
-  async sendEmailCode(email: string): Promise<ApiResponse<EmailSendCodeResponse>> {
+  async sendEmailCode(email: string, proofToken?: string): Promise<ApiResponse<EmailSendCodeResponse>> {
     return await request<EmailSendCodeResponse>({
       url: '/user/email/send-code',
       method: 'POST',
-      data: { email },
+      data: { email, proof_token: proofToken ?? '' },
     });
   },
   async verifyEmailCode(email: string, code: string): Promise<ApiResponse<EmailVerifyResponse>> {

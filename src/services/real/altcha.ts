@@ -9,7 +9,7 @@ export type AltchaSessionResponse = {
 
 export type AltchaVerifyResponse = {
   verified: true;
-  purpose: 'interactive_test';
+  purpose: 'interactive_test' | 'email_verification';
   proof_token: string;
   proof_expires_in: number;
   client_solve_time_ms: number | null;
@@ -17,15 +17,15 @@ export type AltchaVerifyResponse = {
 };
 
 export const altchaApi = {
-  async createInteractiveTestSession(): Promise<ApiResponse<AltchaSessionResponse>> {
+  async createSession(purpose: string): Promise<ApiResponse<AltchaSessionResponse>> {
     return await request<AltchaSessionResponse>({
       url: '/user/altcha/sessions',
       method: 'POST',
-      data: { purpose: 'interactive_test' },
+      data: { purpose },
     });
   },
 
-  async verifyInteractiveTest(
+  async verify(
     sessionId: string,
     payload: string,
   ): Promise<ApiResponse<AltchaVerifyResponse>> {

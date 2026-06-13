@@ -75,12 +75,15 @@ import { getWasmSolver } from '@/utils/sha256Wasm';
 
 const props = withDefaults(
   defineProps<{
+    /** Altcha purpose. Backend maps this to proof consumption. */
+    purpose?: string;
     /** Whether to auto-start verification on mount. */
     autoStart?: boolean;
     /** Hide the "Protected by ALTCHA" footer. */
     hideFooter?: boolean;
   }>(),
   {
+    purpose: 'interactive_test',
     autoStart: false,
     hideFooter: false,
   },
@@ -200,7 +203,7 @@ async function start(): Promise<void> {
   let ticket: string;
   let challenge: Challenge;
   try {
-    const sessionResp = await altchaApi.createInteractiveTestSession();
+    const sessionResp = await altchaApi.createSession(props.purpose);
     const parsed = parseFragment(sessionResp.data.webview_url);
     if (parsed === null) {
       setError('验证会话格式无效');
@@ -248,7 +251,7 @@ async function start(): Promise<void> {
     phase.value = 'verifying';
     const payload = encodeAltchaPayload(challenge, solution);
 
-    const verifyResp = await altchaApi.verifyInteractiveTest(sessionId, payload);
+    const verifyResp = await altchaApi.verify(sessionId, payload);
 
     totalElapsed.value = Math.floor((Date.now() - totalStart) * 10) / 10;
     phase.value = 'verified';

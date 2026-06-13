@@ -81,7 +81,7 @@ defineExpose({ setSubmitting: (val: boolean) => (submitting.value = val) });
   inset: 0;
   z-index: 10000;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   background: rgba(28, 28, 28, 0.45);
 }
@@ -89,7 +89,7 @@ defineExpose({ setSubmitting: (val: boolean) => (submitting.value = val) });
 .confirm-sheet {
   width: 100%;
   max-width: 540rpx;
-  margin: 0 30rpx 60rpx;
+  margin: 0 30rpx;
   background: #fdfbf6;
   border: 2rpx solid #e5e0d6;
   border-radius: 8rpx;

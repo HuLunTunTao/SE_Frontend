@@ -18,6 +18,15 @@
         type="text"
       />
 
+      <!-- ALTCHA proof-of-work — must pass before sending code -->
+      <altcha-challenge
+        ref="altchaRef"
+        class="email-altcha"
+        purpose="email_verification"
+        @verified="onAltchaVerified"
+        @failed="onAltchaFailed"
+      />
+
       <text class="paper-label">验证码</text>
       <view class="verify-code-row">
         <input
@@ -29,7 +38,7 @@
         />
         <button
           class="paper-btn paper-btn--sm verify-code-row__send"
-          :disabled="isSending || countdown > 0"
+          :disabled="isSending || countdown > 0 || !altchaReady"
           @click="sendCode"
         >
           {{ sendButtonText }}
@@ -89,6 +98,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import PageShell from '@/components/user/page-shell.vue';
+import AltchaChallenge from '@/components/user/altcha-challenge.vue';
 import { getRedirectParam } from '@/services/authGuard';
 import { appealApi, authApi } from '@/services/api';
 import { navigate, replace } from '@/services/router';
@@ -106,9 +116,17 @@ const latestAppeal = ref<VerificationAppeal | null>(null);
 const countdown = ref(0);
 let timer: ReturnType<typeof setInterval> | null = null;
 
+import type { AltchaVerifyResponse } from '@/services/real/altcha';
+
+// ALTCHA state
+const altchaRef = ref<InstanceType<typeof AltchaChallenge> | null>(null);
+const altchaReady = ref(false);
+const proofToken = ref('');
+
 const sendButtonText = computed(() => {
   if (isSending.value) return '发送中';
   if (countdown.value > 0) return `${countdown.value}s`;
+  if (!altchaReady.value) return '请先完成安全验证';
   return '发送验证码';
 });
 
@@ -131,15 +149,32 @@ const startCountdown = (seconds: number): void => {
   }, 1000);
 };
 
+function onAltchaVerified(data: AltchaVerifyResponse): void {
+  altchaReady.value = true;
+  proofToken.value = data.proof_token;
+}
+
+function onAltchaFailed(): void {
+  altchaReady.value = false;
+}
+
 const sendCode = async (): Promise<void> => {
   if (isSending.value || countdown.value > 0) return;
   isSending.value = true;
   try {
-    const response = await authApi.sendEmailCode(email.value);
+    const response = await authApi.sendEmailCode(email.value, proofToken.value);
     startCountdown(response.data.cooldown_seconds || 60);
     showToast('验证码已发送');
+    // Proof consumed — reset ALTCHA state so user can re-verify if needed
+    altchaReady.value = false;
+    proofToken.value = '';
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
+    if (isAltchaError(message)) {
+      // Proof rejected — force re-verification
+      altchaReady.value = false;
+      proofToken.value = '';
+    }
     showToast(resolveEmailErrorMessage(message, '验证码发送失败'), 'warning');
   } finally {
     isSending.value = false;
@@ -223,6 +258,10 @@ onUnmounted(() => {
   if (timer) clearInterval(timer);
 });
 
+const isAltchaError = (message: string): boolean => {
+  return message.startsWith('altcha_');
+};
+
 const resolveEmailErrorMessage = (message: string, fallback: string): string => {
   const messages: Record<string, string> = {
     invalid_params: '邮箱格式不符合认证要求，如确为本人农大邮箱可提交申诉',
@@ -237,6 +276,12 @@ const resolveEmailErrorMessage = (message: string, fallback: string): string => 
     conflict: '验证码错误或已过期',
     internal_error: '服务暂时异常，请稍后重试',
     network_error: '网络连接失败，请稍后重试',
+    altcha_expired: '安全验证已过期，请重新完成验证',
+    altcha_invalid: '安全验证无效，请重新完成验证',
+    altcha_replayed: '安全验证已被使用，请重新完成验证',
+    altcha_rate_limited: '操作过于频繁，请稍后再试',
+    altcha_disabled: '安全验证服务暂不可用',
+    forbidden: '安全验证不属于当前用户',
   };
   return messages[message] ?? fallback;
 };
@@ -255,6 +300,10 @@ const resolveEmailErrorMessage = (message: string, fallback: string): string => 
   font-size: 24rpx;
   color: #00873c;
   line-height: 1.6;
+}
+
+.email-altcha {
+  margin: 24rpx 0;
 }
 
 .verify-code-row {

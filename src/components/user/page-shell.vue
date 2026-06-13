@@ -38,6 +38,8 @@ defineProps<{
 
 <style scoped>
 .page-shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: #f3f1e8;
   padding: 24rpx 30rpx;
@@ -54,6 +56,7 @@ defineProps<{
   justify-content: space-between;
   margin-bottom: 28rpx;
   padding: 0 2rpx;
+  flex-shrink: 0;
 }
 
 .page-shell__title-row {
@@ -79,6 +82,8 @@ defineProps<{
 }
 
 .page-shell__body {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }

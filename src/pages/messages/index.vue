@@ -1,9 +1,15 @@
 <template>
   <page-shell title="消息" subtitle="交易会话与系统通知" is-tab-page>
+
     <empty-state
-      v-if="!isLoading && conversations.length === 0"
+      v-if="!isLoading && !loadError && conversations.length === 0"
       title="暂无消息"
       description="交易消息和系统通知会显示在这里"
+    />
+    <empty-state
+      v-else-if="!isLoading && loadError"
+      title="加载失败"
+      :description="loadError"
     />
 
     <scroll-view v-else class="conv-scroll" scroll-y @scrolltolower="loadMore">
@@ -62,6 +68,7 @@ import type { ConversationSummary } from '@/types/models';
 
 const conversations = ref<ConversationSummary[]>([]);
 const isLoading = ref(true);
+const loadError = ref('');
 const loadingMore = ref(false);
 const page = ref(1);
 const hasMore = ref(true);
@@ -69,9 +76,9 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 onShow(() => {
   setCustomTabBarSelected(1);
+  if (!ensureLoggedIn(undefined, { replace: true })) return;
   // 从其他 tab 切回时立即拉取最新数据并恢复轮询
   void fetchConversations(true);
-  syncUnreadToTabBar();
   if (pollTimer === null) {
     pollTimer = setInterval(() => {
       void fetchConversations(false);
@@ -115,6 +122,7 @@ async function fetchConversations(reset = false): Promise<void> {
       conversations.value = res.data.list;
       page.value = 1;
       hasMore.value = res.data.pagination.page < res.data.pagination.total_pages;
+      loadError.value = '';
     } else {
       // 轮询：始终拉第一页获取最新会话，合并更新
       const res = await conversationApi.listConversations(1);
@@ -126,10 +134,14 @@ async function fetchConversations(reset = false): Promise<void> {
       const newConvs = latest.filter((c) => !existingIds.has(c.conversation_id));
       conversations.value = [...newConvs, ...updated];
       hasMore.value = res.data.pagination.page < res.data.pagination.total_pages;
+      loadError.value = '';
     }
     syncUnreadToTabBar();
-  } catch {
-    // silently ignore poll errors
+  } catch (err) {
+    // 只在初始加载失败时展示错误；轮询失败保持现有数据
+    if (reset) {
+      loadError.value = err instanceof Error ? err.message : '加载失败，下拉刷新重试';
+    }
   } finally {
     isLoading.value = false;
   }
@@ -185,7 +197,7 @@ function formatTime(ts: number): string {
 <style scoped>
 .conv-scroll {
   flex: 1;
-  height: 0;
+  min-height: 0;
 }
 .conv-list {
   display: flex;

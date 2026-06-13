@@ -37,6 +37,14 @@ const buildExpiresAt = (expiresIn?: number): number | null =>
 const isExpired = (expiresAt: number | null | undefined): boolean =>
   typeof expiresAt !== 'number' || expiresAt <= Date.now() + TOKEN_EXPIRY_SKEW_MS;
 
+const syncGlobalAuthState = (loggedIn: boolean): void => {
+  const app = getApp();
+  if (app) {
+    app.globalData = app.globalData ?? {};
+    app.globalData.isLoggedIn = loggedIn;
+  }
+};
+
 export const setUserSession = (payload: {
   user: UserProfile;
   token: string;
@@ -49,6 +57,7 @@ export const setUserSession = (payload: {
   appState.token = payload.token;
   appState.tokenExpiresAt = tokenExpiresAt;
   uni.setStorageSync(USER_SESSION_STORAGE_KEY, { ...payload, tokenExpiresAt });
+  syncGlobalAuthState(true);
 };
 
 export const restoreUserSession = (): void => {
@@ -66,6 +75,7 @@ export const restoreUserSession = (): void => {
     appState.user = session.user;
     appState.token = session.token;
     appState.tokenExpiresAt = session.tokenExpiresAt ?? null;
+    syncGlobalAuthState(true);
     return;
   }
   clearUserSession();
@@ -83,6 +93,7 @@ export const clearUserSession = (): void => {
   appState.token = '';
   appState.tokenExpiresAt = null;
   uni.removeStorageSync(USER_SESSION_STORAGE_KEY);
+  syncGlobalAuthState(false);
 };
 
 export const showToast = (text: string, type: 'success' | 'warning' = 'success'): void => {

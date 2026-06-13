@@ -19,6 +19,9 @@ const syncTabBarInstances = (data) => {
   });
 };
 
+// Tab key → requires login (home is public)
+const AUTH_REQUIRED = new Set(['messages', 'publish', 'orders', 'profile']);
+
 Component({
   data: {
     selected: 0,
@@ -52,7 +55,20 @@ Component({
   },
   methods: {
     switchTab(event) {
-      const { index, path } = event.currentTarget.dataset;
+      const { index, path, key } = event.currentTarget.dataset;
+
+      // Auth guard: check login state before switching to protected tabs
+      if (AUTH_REQUIRED.has(key)) {
+        const app = getApp();
+        if (!app?.globalData?.isLoggedIn) {
+          wx.showToast({ title: '请先登录', icon: 'none', duration: 1800 });
+          wx.redirectTo({
+            url: `/pages/auth/login?redirect=${encodeURIComponent(path)}`,
+          });
+          return;
+        }
+      }
+
       syncTabBarInstances({ selected: index, hidden: false });
       wx.switchTab({ url: path });
     },

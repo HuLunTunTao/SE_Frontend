@@ -7,6 +7,7 @@
       class="tab-item {{selected === index ? 'tab-item--active' : ''}}"
       data-index="{{index}}"
       data-path="{{item.pagePath}}"
+      data-key="{{item.key}}"
       bindtap="switchTab"
     >
       <cover-view class="tab-icon tab-icon--{{item.key}}">

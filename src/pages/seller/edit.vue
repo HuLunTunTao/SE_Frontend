@@ -130,7 +130,7 @@ import {
 import { generateItemDescription } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { imageApi, itemApi } from '@/services/api';
-import { back } from '@/services/router';
+import { back, navigate } from '@/services/router';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { showToast } from '@/store/app';
 import type { ItemCondition, ItemForm, ItemFormImage, ItemId, TradeLocation } from '@/types/models';
@@ -278,6 +278,20 @@ const validateForm = (): boolean => {
   return true;
 };
 
+const resetForm = (): void => {
+  form.item_id = undefined as unknown as number;
+  form.name = '';
+  form.category = categoryOptions[0];
+  form.condition = conditionOptions[0].value as ItemCondition;
+  form.price = '0.00';
+  form.description = '';
+  form.trade_locations = ['east_campus'];
+  form.images = [];
+  priceInput.value = '0';
+  priceError.value = '';
+  tradeLocationError.value = '';
+};
+
 const handleSubmit = async (): Promise<void> => {
   if (!validateForm() || isSubmitting.value) return;
   isSubmitting.value = true;
@@ -286,8 +300,14 @@ const handleSubmit = async (): Promise<void> => {
     form.price = rawPrice.toFixed(2);
     await itemApi.saveItem(form);
     const isReReview = form.item_id !== undefined;
-    showToast(isReReview ? '已提交，等待重新审核' : '商品已发布');
-    back();
+    showToast(isReReview ? '已提交，等待重新审核' : '已提交审核');
+
+    if (isReReview) {
+      back();
+    } else {
+      resetForm();
+      navigate('/pages/index/index', { mode: 'tab' });
+    }
   } catch {
     showToast('提交失败，请重试', 'warning');
   } finally {

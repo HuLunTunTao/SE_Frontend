@@ -120,8 +120,9 @@ import type { AltchaVerifyResponse } from '@/services/real/altcha';
 
 // ALTCHA state
 const altchaRef = ref<InstanceType<typeof AltchaChallenge> | null>(null);
-const altchaReady = ref(false);
 const proofToken = ref('');
+
+const altchaReady = computed(() => altchaRef.value?.isVerified ?? false);
 
 const sendButtonText = computed(() => {
   if (isSending.value) return '发送中';
@@ -150,12 +151,11 @@ const startCountdown = (seconds: number): void => {
 };
 
 function onAltchaVerified(data: AltchaVerifyResponse): void {
-  altchaReady.value = true;
   proofToken.value = data.proof_token;
 }
 
 function onAltchaFailed(): void {
-  altchaReady.value = false;
+  proofToken.value = '';
 }
 
 const sendCode = async (): Promise<void> => {
@@ -165,14 +165,13 @@ const sendCode = async (): Promise<void> => {
     const response = await authApi.sendEmailCode(email.value, proofToken.value);
     startCountdown(response.data.cooldown_seconds || 60);
     showToast('验证码已发送');
-    // Proof consumed — reset ALTCHA state so user can re-verify if needed
-    altchaReady.value = false;
+    // Proof consumed — reset ALTCHA component for next use
+    altchaRef.value?.reset();
     proofToken.value = '';
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     if (isAltchaError(message)) {
-      // Proof rejected — force re-verification
-      altchaReady.value = false;
+      altchaRef.value?.reset();
       proofToken.value = '';
     }
     showToast(resolveEmailErrorMessage(message, '验证码发送失败'), 'warning');

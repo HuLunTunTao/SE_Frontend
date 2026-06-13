@@ -1,20 +1,10 @@
 <template>
-  <!--
-    altcha-challenge — inline PoW verification component.
-
-    Visual design matches the original ALTCHA widget (checkbox + label +
-    spinner + checkmark) while using the project's paper-style design tokens.
-
-    Usage:
-      <altcha-challenge @verified="onVerified" @failed="onFailed" />
-  -->
   <view class="altcha" :data-state="widgetState" :data-visible="true">
     <view class="altcha-main">
       <!-- ── Checkbox row ────────────────────────────────────────── -->
       <view class="altcha-checkbox-wrap">
-        <!-- Checkbox area: unchecked / spinner / checkmark -->
         <view class="altcha-checkbox" :data-loading="phase !== 'idle' && phase !== 'verified' && phase !== 'error'">
-          <!-- Spinner during preparing / solving / verifying -->
+          <!-- Spinner during active phases -->
           <view
             v-if="phase !== 'idle' && phase !== 'verified' && phase !== 'error'"
             class="altcha-spinner"
@@ -23,11 +13,11 @@
           <text
             v-else-if="phase === 'verified'"
             class="altcha-checkmark"
+            @click="resetAndStart"
           >✓</text>
-          <!-- Empty checkbox when idle -->
+          <!-- Empty checkbox when idle / error -->
           <view v-else class="altcha-checkbox-box" @click="start" />
 
-          <!-- Hidden native checkbox (for accessibility) -->
           <input
             class="altcha-checkbox-native"
             type="checkbox"
@@ -36,25 +26,28 @@
           />
         </view>
 
-        <!-- Label -->
-        <text class="altcha-label" @click="phase === 'idle' || phase === 'error' ? start() : undefined">
+        <text
+          class="altcha-label"
+          :class="{ 'altcha-label--clickable': phase === 'idle' || phase === 'error' || phase === 'verified' }"
+          @click="onLabelClick"
+        >
           {{ labelText }}
         </text>
       </view>
 
-      <!-- ── Progress bar (only during solving) ──────────────────── -->
+      <!-- ── Progress bar ────────────────────────────────────────── -->
       <view v-if="phase === 'solving'" class="altcha-progress-wrap">
         <view class="altcha-progress-track">
           <view class="altcha-progress-fill" :style="{ width: solvingPercent + '%' }" />
         </view>
       </view>
 
-      <!-- ── Error popover ───────────────────────────────────────── -->
+      <!-- ── Error ────────────────────────────────────────────────── -->
       <view v-if="phase === 'error'" class="altcha-error">
         <text class="altcha-error-text">{{ errorMessage }}</text>
       </view>
 
-      <!-- ── Footer ──────────────────────────────────────────────── -->
+      <!-- ── Footer ───────────────────────────────────────────────── -->
       <view v-if="!hideFooter" class="altcha-footer">
         <text class="altcha-footer-text">由 ALTCHA PoW 保护</text>
       </view>
@@ -63,7 +56,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import { request } from '@/services/request';
 import { altchaApi } from '@/services/api';
 import { solveChallenge, encodeAltchaPayload, setSolverImpl } from '@/utils/altchaPow';
@@ -71,15 +65,12 @@ import type { Challenge } from '@/utils/altchaPow';
 import type { AltchaVerifyResponse } from '@/services/real/altcha';
 import { getWasmSolver } from '@/utils/sha256Wasm';
 
-// ── Props & emits ────────────────────────────────────────────────────
+// ── Props & emits ──────────────────────────────────────────────────
 
 const props = withDefaults(
   defineProps<{
-    /** Altcha purpose. Backend maps this to proof consumption. */
     purpose?: string;
-    /** Whether to auto-start verification on mount. */
     autoStart?: boolean;
-    /** Hide the "Protected by ALTCHA" footer. */
     hideFooter?: boolean;
   }>(),
   {
@@ -92,20 +83,32 @@ const props = withDefaults(
 const emit = defineEmits<{
   verified: [data: AltchaVerifyResponse];
   failed: [error: { error: string; message: string }];
+  expired: [];
 }>();
 
-// ── State ─────────────────────────────────────────────────────────────
+// ── State ───────────────────────────────────────────────────────────
 
 type Phase = 'idle' | 'preparing' | 'solving' | 'verifying' | 'verified' | 'error';
 
 const phase = ref<Phase>('idle');
 const errorMessage = ref('');
 const solvingCounter = ref(0);
-const solvedCounter = ref(0); // final counter from solution
+const solvedCounter = ref(0);
 const elapsed = ref(0);
-const totalElapsed = ref(0); // from click to verified (includes network)
+const totalElapsed = ref(0);
 
-/** Maps phase → original widget's data-state attribute */
+/** Absolute timestamp (ms) when the current proof expires. 0 when idle. */
+const proofExpiresAt = ref(0);
+/** Seconds remaining; updated every 1s by the countdown interval. */
+const remainingSeconds = ref(0);
+
+let expireTimeout: ReturnType<typeof setTimeout> | null = null;
+let countdownInterval: ReturnType<typeof setInterval> | null = null;
+
+// ── Computed ────────────────────────────────────────────────────────
+
+const isVerified = computed(() => phase.value === 'verified');
+
 const widgetState = computed(() => {
   switch (phase.value) {
     case 'preparing':
@@ -135,8 +138,11 @@ const labelText = computed(() => {
       return '正在进行安全计算…';
     case 'verifying':
       return '正在校验结果…';
-    case 'verified':
-      return '验证通过';
+    case 'verified': {
+      const mins = Math.floor(remainingSeconds.value / 60);
+      const secs = remainingSeconds.value % 60;
+      return `验证通过（剩余 ${mins}:${String(secs).padStart(2, '0')}）`;
+    }
     case 'error':
       return '验证失败，点击重试';
     default:
@@ -144,33 +150,54 @@ const labelText = computed(() => {
   }
 });
 
-const solvingPercent = computed(() => {
-  // The target counter is unknown, so use a heuristic progress
-  // Starts at 5%, asymptotically approaches 95%
-  return Math.min(95, 5 + Math.floor(Math.log2(solvingCounter.value + 1) * 12));
-});
+const solvingPercent = computed(() =>
+  Math.min(95, 5 + Math.floor(Math.log2(solvingCounter.value + 1) * 12)),
+);
 
-// ── Helpers ──────────────────────────────────────────────────────────
+// ── Timer management ────────────────────────────────────────────────
 
-/**
- * Parse session_id and ticket from a webview URL fragment.
- *
- * Avoids URLSearchParams which may not be available in all mini-program
- * JS runtimes. Uses manual string parsing instead.
- *
- * URL format: https://host/path/#session_id=xxx&ticket=yyy
- */
+function startProofTimers(expiresInSec: number): void {
+  proofExpiresAt.value = Date.now() + expiresInSec * 1000;
+  remainingSeconds.value = expiresInSec;
+
+  // Exact expiry
+  expireTimeout = setTimeout(() => {
+    reset();
+  }, expiresInSec * 1000);
+
+  // Countdown display
+  countdownInterval = setInterval(() => {
+    const left = Math.max(0, Math.ceil((proofExpiresAt.value - Date.now()) / 1000));
+    remainingSeconds.value = left;
+    if (left <= 0) reset();
+  }, 1000);
+}
+
+function clearAllTimers(): void {
+  if (expireTimeout) { clearTimeout(expireTimeout); expireTimeout = null; }
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+}
+
+/** Reset component to idle — callable from parent or internally. */
+function reset(): void {
+  clearAllTimers();
+  phase.value = 'idle';
+  errorMessage.value = '';
+  solvingCounter.value = 0;
+  elapsed.value = 0;
+  proofExpiresAt.value = 0;
+  remainingSeconds.value = 0;
+}
+
+// ── Helpers ────────────────────────────────────────────────────────
+
 function parseFragment(url: string): { sessionId: string; ticket: string } | null {
-  // Normalize: find the first '#' regardless of encoding
   const hashIdx = url.indexOf('#');
   if (hashIdx === -1) return null;
-
   const fragment = url.slice(hashIdx + 1);
   if (fragment.length === 0) return null;
-
   let sessionId: string | null = null;
   let ticket: string | null = null;
-
   for (const pair of fragment.split('&')) {
     const eqIdx = pair.indexOf('=');
     if (eqIdx === -1) continue;
@@ -179,7 +206,6 @@ function parseFragment(url: string): { sessionId: string; ticket: string } | nul
     if (key === 'session_id') sessionId = value;
     else if (key === 'ticket') ticket = value;
   }
-
   if (sessionId === null || ticket === null) return null;
   return { sessionId, ticket };
 }
@@ -190,25 +216,40 @@ function setError(msg: string): void {
   emit('failed', { error: 'altcha_failed', message: msg });
 }
 
-// ── Main flow ────────────────────────────────────────────────────────
+// ── Interaction ─────────────────────────────────────────────────────
+
+function onLabelClick(): void {
+  if (phase.value === 'idle' || phase.value === 'error') {
+    void start();
+  } else if (phase.value === 'verified') {
+    resetAndStart();
+  }
+}
+
+function resetAndStart(): void {
+  reset();
+  void start();
+}
+
+// ── Main flow ──────────────────────────────────────────────────────
 
 async function start(): Promise<void> {
   const totalStart = Date.now();
+  clearAllTimers();
   phase.value = 'preparing';
   errorMessage.value = '';
   solvingCounter.value = 0;
+  proofExpiresAt.value = 0;
+  remainingSeconds.value = 0;
 
-  // 1. Create session + fetch challenge (merged into one visual step)
+  // 1. Create session + fetch challenge
   let sessionId: string;
   let ticket: string;
   let challenge: Challenge;
   try {
     const sessionResp = await altchaApi.createSession(props.purpose);
     const parsed = parseFragment(sessionResp.data.webview_url);
-    if (parsed === null) {
-      setError('验证会话格式无效');
-      return;
-    }
+    if (parsed === null) { setError('验证会话格式无效'); return; }
     sessionId = parsed.sessionId;
     ticket = parsed.ticket;
 
@@ -228,7 +269,7 @@ async function start(): Promise<void> {
     return;
   }
 
-  // 3. Solve locally
+  // 2. Solve
   phase.value = 'solving';
   try {
     const solution = await solveChallenge(challenge, {
@@ -238,62 +279,56 @@ async function start(): Promise<void> {
         elapsed.value = state.elapsed;
       },
     });
-
-    if (solution === null) {
-      setError('验证超时，请重试');
-      return;
-    }
+    if (solution === null) { setError('验证超时，请重试'); return; }
 
     solvedCounter.value = solution.counter;
     solvingCounter.value = solution.counter;
 
-    // 4. Encode and verify
+    // 3. Verify
     phase.value = 'verifying';
     const payload = encodeAltchaPayload(challenge, solution);
-
     const verifyResp = await altchaApi.verify(sessionId, payload);
 
     totalElapsed.value = Math.floor((Date.now() - totalStart) * 10) / 10;
+    startProofTimers(verifyResp.data.proof_expires_in);
     phase.value = 'verified';
     emit('verified', verifyResp.data);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : '';
-    if (msg.includes('altcha_replayed')) {
-      setError('验证结果已被使用，请重新验证');
-    } else if (msg.includes('altcha_expired')) {
-      setError('验证会话已过期，请重新验证');
-    } else if (msg.includes('altcha_invalid')) {
-      setError('验证结果无效，请重试');
-    } else if (msg.includes('forbidden')) {
-      setError('验证会话不属于当前用户');
-    } else {
-      setError('验证失败，请重试');
-    }
+    if (msg.includes('altcha_replayed')) setError('验证结果已被使用，请重新验证');
+    else if (msg.includes('altcha_expired')) setError('验证会话已过期，请重新验证');
+    else if (msg.includes('altcha_invalid')) setError('验证结果无效，请重试');
+    else if (msg.includes('forbidden')) setError('验证会话不属于当前用户');
+    else setError('验证失败，请重试');
   }
 }
 
-// ── Lifecycle ────────────────────────────────────────────────────────
+// ── Lifecycle ──────────────────────────────────────────────────────
 
 onMounted(async () => {
-  // Try WASM solver (entire brute-force loop in WASM — one call total).
   const wasmSolve = await getWasmSolver();
   if (wasmSolve) setSolverImpl(wasmSolve);
+  if (props.autoStart) void start();
+});
 
-  if (props.autoStart) {
-    void start();
+onShow(() => {
+  // If we were in background and proof expired, auto-reset
+  if (phase.value === 'verified' && proofExpiresAt.value > 0 && Date.now() >= proofExpiresAt.value) {
+    reset();
+    emit('expired');
   }
 });
 
-// ── Expose ───────────────────────────────────────────────────────────
+onUnmounted(() => {
+  clearAllTimers();
+});
 
-defineExpose({ start, solvedCounter, totalElapsed });
+// ── Expose ─────────────────────────────────────────────────────────
+
+defineExpose({ start, reset, solvedCounter, totalElapsed, isVerified });
 </script>
 
 <style scoped>
-/* ═════════════════════════════════════════════════════════════════════
-   Design tokens — project paper style adapted from original ALTCHA
-   ═════════════════════════════════════════════════════════════════════ */
-
 .altcha {
   --altcha-color-base: #fdfbf6;
   --altcha-color-base-content: #1c1c1c;
@@ -308,11 +343,7 @@ defineExpose({ start, solvedCounter, totalElapsed });
   --altcha-transition: 0.3s ease;
 }
 
-.altcha[data-visible='true'] {
-  display: block;
-}
-
-/* ── Main card ──────────────────────────────────────────────────── */
+.altcha[data-visible='true'] { display: block; }
 
 .altcha-main {
   display: flex;
@@ -325,15 +356,11 @@ defineExpose({ start, solvedCounter, totalElapsed });
   max-width: 100%;
 }
 
-/* ── Checkbox + Label row ───────────────────────────────────────── */
-
 .altcha-checkbox-wrap {
   display: flex;
   align-items: center;
   gap: 20rpx;
 }
-
-/* ── Checkbox ───────────────────────────────────────────────────── */
 
 .altcha-checkbox {
   position: relative;
@@ -358,7 +385,6 @@ defineExpose({ start, solvedCounter, totalElapsed });
   border-color: var(--altcha-spinner-color);
 }
 
-/* Checkmark */
 .altcha-checkmark {
   font-size: 36rpx;
   color: var(--altcha-color-success);
@@ -373,7 +399,6 @@ defineExpose({ start, solvedCounter, totalElapsed });
   100% { transform: scale(1); }
 }
 
-/* Spinner */
 .altcha-spinner {
   width: 32rpx;
   height: 32rpx;
@@ -383,11 +408,8 @@ defineExpose({ start, solvedCounter, totalElapsed });
   animation: altcha-spin 0.8s linear infinite;
 }
 
-@keyframes altcha-spin {
-  to { transform: rotate(360deg); }
-}
+@keyframes altcha-spin { to { transform: rotate(360deg); } }
 
-/* Hidden native checkbox */
 .altcha-checkbox-native {
   position: absolute;
   opacity: 0;
@@ -395,8 +417,6 @@ defineExpose({ start, solvedCounter, totalElapsed });
   width: 0;
   height: 0;
 }
-
-/* ── Label ──────────────────────────────────────────────────────── */
 
 .altcha-label {
   font-size: 28rpx;
@@ -407,11 +427,11 @@ defineExpose({ start, solvedCounter, totalElapsed });
   min-width: 0;
 }
 
-/* ── Progress bar ───────────────────────────────────────────────── */
-
-.altcha-progress-wrap {
-  padding: 0 0 0 68rpx; /* align with label, not checkbox */
+.altcha-label--clickable {
+  cursor: pointer;
 }
+
+.altcha-progress-wrap { padding: 0 0 0 68rpx; }
 
 .altcha-progress-track {
   width: 100%;
@@ -428,19 +448,13 @@ defineExpose({ start, solvedCounter, totalElapsed });
   transition: width 0.4s ease;
 }
 
-/* ── Error ──────────────────────────────────────────────────────── */
-
-.altcha-error {
-  padding: 0 0 0 68rpx;
-}
+.altcha-error { padding: 0 0 0 68rpx; }
 
 .altcha-error-text {
   font-size: 24rpx;
   color: var(--altcha-color-error);
   line-height: 1.5;
 }
-
-/* ── Footer ─────────────────────────────────────────────────────── */
 
 .altcha-footer {
   display: flex;

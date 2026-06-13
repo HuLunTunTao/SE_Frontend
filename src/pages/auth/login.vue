@@ -29,7 +29,7 @@
         请先勾选协议声明
       </text>
       <text v-if="lastError" class="login-error">{{ lastError }}</text>
-      <text v-if="user" class="login-logged-in">
+      <text v-if="user && !isSessionExpired" class="login-logged-in">
         当前已登录：{{ user.nickname || '未设置昵称' }}
       </text>
 
@@ -117,13 +117,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { APP_CONFIG } from '@/config/app';
 import { getRedirectParam } from '@/services/authGuard';
 import { authApi, imageApi } from '@/services/api';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { replace } from '@/services/router';
-import { setUserSession, showToast, useAppStore } from '@/store/app';
+import { clearUserSession, isUserSessionExpired, setUserSession, showToast, useAppStore } from '@/store/app';
 import type { AuthSession, ImageId } from '@/types/models';
 
 const DEFAULT_WECHAT_NICKNAMES = new Set(['微信用户', '微信用户1', '微信用户2']);
@@ -131,7 +131,15 @@ const DEFAULT_AVATAR = '/static/default-avatar.png';
 
 const store = useAppStore();
 const user = computed(() => store.user);
+const isSessionExpired = computed(() => isUserSessionExpired());
 const step = ref<'login' | 'profile'>('login');
+
+onMounted(() => {
+  // 冷启动时如果 session 已过期但 store 里还有残留 user 数据，主动清理
+  if (store.user && isUserSessionExpired()) {
+    clearUserSession();
+  }
+});
 const nicknameInput = ref('');
 const selectedAvatarPath = ref('');
 const avatarLoadFailed = ref(false);

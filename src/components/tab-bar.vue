@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
 function switchTab(index: number, path: string, key: string): void {
   if (AUTH_REQUIRED.has(key)) {
     const app = getApp();
-    if (!app?.globalData?.isLoggedIn) {
+    if (!app?.globalData?.checkIsLoggedIn?.()) {
       uni.showToast({ title: '请先登录', icon: 'none', duration: 1800 });
       uni.redirectTo({
         url: `/pages/auth/login?redirect=${encodeURIComponent(path)}`,

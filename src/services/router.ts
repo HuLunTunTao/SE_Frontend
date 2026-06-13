@@ -99,7 +99,12 @@ const buildAuthUrl = (path: string, redirectUrl: string): string =>
 const hasAccess = (access: AccessLevel): boolean => {
   const store = useAppStore();
   if (access === 'public') return true;
-  if (!store.user || !store.token || isUserSessionExpired()) return false;
+  if (!store.user || !store.token || isUserSessionExpired()) {
+    if (store.user) {
+      console.warn('[auth] hasAccess denied but store.user is set — session may be expired or token missing');
+    }
+    return false;
+  }
   if (access === 'logged_in') return true;
   return store.user.auth_role === 'user';
 };

@@ -29,21 +29,32 @@ const USER_SESSION_STORAGE_KEY = 'swe_user_session';
 
 export const useAppStore = (): AppState => appState;
 
-const TOKEN_EXPIRY_SKEW_MS = 5000;
+// ─── 过期判定 ──────────────────────────────────────────────────────────
 
 const buildExpiresAt = (expiresIn?: number): number | null =>
-  expiresIn === undefined ? null : Date.now() + expiresIn * 1000;
+  expiresIn === undefined || expiresIn <= 0 ? null : Date.now() + expiresIn * 1000;
 
 const isExpired = (expiresAt: number | null | undefined): boolean =>
-  typeof expiresAt !== 'number' || expiresAt <= Date.now() + TOKEN_EXPIRY_SKEW_MS;
+  typeof expiresAt !== 'number' || expiresAt <= Date.now();
 
-const syncGlobalAuthState = (loggedIn: boolean): void => {
+// ─── 全局鉴权状态同步（供 tab bar 等原生组件实时读取） ──────────────────
+
+/**
+ * 向 app.globalData 暴露一个实时函数，tab bar 直接调用以获取最新鉴权状态，
+ * 避免缓存的布尔值与 Vue store 不一致。
+ */
+const syncGlobalAuthState = (): void => {
   const app = getApp();
-  if (app) {
-    app.globalData = app.globalData ?? {};
-    app.globalData.isLoggedIn = loggedIn;
+  if (!app) {
+    console.warn('[auth] getApp() returned undefined, cannot sync auth state to globalData');
+    return;
   }
+  app.globalData = app.globalData ?? {};
+  // 暴露实时函数而非静态布尔值——tab bar 每次鉴权都会重新执行
+  app.globalData.checkIsLoggedIn = () => !isUserSessionExpired();
 };
+
+// ─── session 持久化 ────────────────────────────────────────────────────
 
 export const setUserSession = (payload: {
   user: UserProfile;
@@ -57,27 +68,36 @@ export const setUserSession = (payload: {
   appState.token = payload.token;
   appState.tokenExpiresAt = tokenExpiresAt;
   uni.setStorageSync(USER_SESSION_STORAGE_KEY, { ...payload, tokenExpiresAt });
-  syncGlobalAuthState(true);
+  syncGlobalAuthState();
 };
 
 export const restoreUserSession = (): void => {
-  const session = uni.getStorageSync(USER_SESSION_STORAGE_KEY) as
-    | { user?: UserProfile; token?: string; tokenExpiresAt?: number | null }
-    | ''
-    | null;
+  const raw = uni.getStorageSync(USER_SESSION_STORAGE_KEY);
+  if (!raw || typeof raw !== 'object') {
+    clearUserSession();
+    return;
+  }
+
+  const session = raw as {
+    user?: UserProfile | null;
+    token?: string;
+    tokenExpiresAt?: number | null;
+  };
+
+  // 所有字段必须有效，拒绝空 token、过期 token、缺失 user
   if (
-    session &&
-    typeof session === 'object' &&
-    session.user !== undefined &&
+    session.user &&
     typeof session.token === 'string' &&
+    session.token.length > 0 &&
     !isExpired(session.tokenExpiresAt)
   ) {
     appState.user = session.user;
     appState.token = session.token;
     appState.tokenExpiresAt = session.tokenExpiresAt ?? null;
-    syncGlobalAuthState(true);
+    syncGlobalAuthState();
     return;
   }
+
   clearUserSession();
 };
 
@@ -93,8 +113,10 @@ export const clearUserSession = (): void => {
   appState.token = '';
   appState.tokenExpiresAt = null;
   uni.removeStorageSync(USER_SESSION_STORAGE_KEY);
-  syncGlobalAuthState(false);
+  syncGlobalAuthState();
 };
+
+// ─── toast ──────────────────────────────────────────────────────────────
 
 export const showToast = (text: string, type: 'success' | 'warning' = 'success'): void => {
   appState.toast = { text, type };

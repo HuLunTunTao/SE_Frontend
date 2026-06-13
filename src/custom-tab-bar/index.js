@@ -62,7 +62,7 @@ Component({
       // Auth guard: check login state before switching to protected tabs
       if (AUTH_REQUIRED.has(key)) {
         const app = getApp();
-        if (!app?.globalData?.isLoggedIn) {
+        if (!app?.globalData?.checkIsLoggedIn?.()) {
           wx.showToast({ title: '请先登录', icon: 'none', duration: 1800 });
           wx.redirectTo({
             url: `/pages/auth/login?redirect=${encodeURIComponent(path)}`,

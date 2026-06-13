@@ -146,10 +146,11 @@ const tradeLocationText = computed(() => {
   return item.value.trade_locations.map((tl) => tradeLocationLabelMap[tl] ?? tl).join('、');
 });
 
-const canBuy = computed(() => item.value?.status === 'on_sale');
+const canBuy = computed(() => item.value?.status === 'on_sale' && !isOwnItem.value);
 
 const buyButtonText = computed(() => {
   if (!item.value) return '加载中';
+  if (isOwnItem.value) return '自己的商品';
   if (item.value.status === 'on_sale') return '立即下单';
   if (item.value.status === 'reserved') return '商品已被锁定';
   if (item.value.status === 'trading') return '交易中';

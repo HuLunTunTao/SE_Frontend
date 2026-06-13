@@ -43,12 +43,22 @@ const isExpired = (expiresAt: number | null | undefined): boolean =>
  * 向 app.globalData 暴露一个实时函数，tab bar 直接调用以获取最新鉴权状态，
  * 避免缓存的布尔值与 Vue store 不一致。
  */
+let syncRetries = 0;
+const MAX_SYNC_RETRIES = 20;
+
 const syncGlobalAuthState = (): void => {
   const app = getApp();
   if (!app) {
-    console.warn('[auth] getApp() returned undefined, cannot sync auth state to globalData');
+    if (syncRetries < MAX_SYNC_RETRIES) {
+      syncRetries++;
+      setTimeout(() => syncGlobalAuthState(), 50);
+    } else {
+      console.warn('[auth] getApp() still unavailable after max retries, giving up');
+      syncRetries = 0;
+    }
     return;
   }
+  syncRetries = 0;
   app.globalData = app.globalData ?? {};
   // 暴露实时函数而非静态布尔值——tab bar 每次鉴权都会重新执行
   app.globalData.checkIsLoggedIn = () => !isUserSessionExpired();
@@ -75,8 +85,10 @@ export const setUserSession = (payload: {
 };
 
 export const restoreUserSession = (): void => {
+  const startTime = Date.now();
   const raw = uni.getStorageSync(USER_SESSION_STORAGE_KEY);
   if (!raw || typeof raw !== 'object') {
+    console.warn('[auth] restoreUserSession: no valid stored session', { rawType: typeof raw, elapsed: Date.now() - startTime });
     clearUserSession();
     return;
   }
@@ -98,9 +110,18 @@ export const restoreUserSession = (): void => {
     appState.token = session.token;
     appState.tokenExpiresAt = session.tokenExpiresAt ?? null;
     syncGlobalAuthState();
+    console.info('[auth] restoreUserSession: restored', { userId: session.user.user_id, elapsed: Date.now() - startTime });
     return;
   }
 
+  console.warn('[auth] restoreUserSession: validation failed', {
+    hasUser: !!session.user,
+    tokenType: typeof session.token,
+    tokenLen: typeof session.token === 'string' ? session.token.length : -1,
+    expiresAt: session.tokenExpiresAt,
+    isExpired: isExpired(session.tokenExpiresAt),
+    elapsed: Date.now() - startTime,
+  });
   clearUserSession();
 };
 

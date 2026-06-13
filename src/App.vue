@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onLaunch, onShow } from '@dcloudio/uni-app';
 import { installAuthNavigationGuard } from '@/services/authGuard';
-import { isUserSessionExpired, restoreUserSession } from '@/store/app';
+import { restoreUserSession } from '@/store/app';
 
 onLaunch(() => {
   restoreUserSession();
@@ -10,14 +10,7 @@ onLaunch(() => {
 
 onShow(() => {
   // 从后台恢复时，确保 tab bar 拿到最新鉴权状态
-  // （restoreUserSession 在 onLaunch 中已调用，但 onShow 不触发 onLaunch）
-  const app = getApp();
-  if (!app) {
-    console.warn('[auth] App.vue onShow: getApp() returned undefined, cannot sync auth state');
-    return;
-  }
-  app.globalData = app.globalData ?? {};
-  app.globalData.checkIsLoggedIn = () => !isUserSessionExpired();
+  restoreUserSession();
 });
 </script>
 <style lang="scss">

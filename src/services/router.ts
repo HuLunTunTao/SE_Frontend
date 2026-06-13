@@ -100,9 +100,13 @@ const hasAccess = (access: AccessLevel): boolean => {
   const store = useAppStore();
   if (access === 'public') return true;
   if (!store.user || !store.token || isUserSessionExpired()) {
-    if (store.user) {
-      console.warn('[auth] hasAccess denied but store.user is set — session may be expired or token missing');
-    }
+    console.warn('[auth] hasAccess: denied', {
+      access,
+      hasUser: !!store.user,
+      hasToken: !!store.token,
+      expired: isUserSessionExpired(),
+      stack: new Error().stack?.split('\n').slice(2, 5).map(s => s.trim()),
+    });
     return false;
   }
   if (access === 'logged_in') return true;
@@ -198,6 +202,10 @@ export const ensureLoggedIn = (
   if (hasAccess('logged_in')) {
     return true;
   }
+  console.warn('[auth] ensureLoggedIn: access denied, redirecting to login', {
+    redirectUrl,
+    stack: new Error().stack?.split('\n').slice(1, 4).map(s => s.trim()),
+  });
   const target = resolveDeniedRoute('logged_in', redirectUrl);
   invokeNavigation(target, options.replace ? 'replace' : 'push');
   return false;

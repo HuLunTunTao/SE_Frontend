@@ -135,7 +135,6 @@ const isSessionExpired = computed(() => isUserSessionExpired());
 const step = ref<'login' | 'profile'>('login');
 
 // 冷启动时如果 session 已过期但 store 里还有残留 user 数据，在首次渲染前主动清理
-// （放在 <script setup> 顶层而非 onMounted，避免模板先渲染再清除导致的闪烁）
 if (store.user && isUserSessionExpired()) {
   clearUserSession();
 }

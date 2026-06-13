@@ -27,7 +27,7 @@
             :disabled="loading || imageSearchLoading"
             @click="startImageSearch"
           >
-            拍照
+            识图
           </button>
           <button class="search-bar__button ui-button" @click="applyFilter">搜索</button>
         </view>
@@ -311,7 +311,7 @@
       <view class="altcha-panel" @click.stop>
         <view class="sheet-handle"></view>
         <view class="sheet-header">
-          <text class="sheet-title">拍照搜索验证</text>
+          <text class="sheet-title">识图搜索验证</text>
           <button class="sheet-close ui-button" @click="closeAltchaPanel">关闭</button>
         </view>
         <text class="altcha-panel__hint">为避免识图接口被滥用，请先完成一次安全验证。</text>
@@ -496,7 +496,7 @@ const applyFilter = async (): Promise<void> => {
 
 const startImageSearch = (): void => {
   if (!store.user || !store.token) {
-    showToast('请先登录后再使用拍照搜索', 'warning');
+    showToast('请先登录后再使用识图搜索', 'warning');
     navigate('/pages/auth/login');
     return;
   }

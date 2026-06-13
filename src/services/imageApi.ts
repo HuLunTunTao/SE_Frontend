@@ -26,7 +26,7 @@ export type ImageUploadWithDiagnostics = {
   diagnostics: ImageUploadDiagnostics;
 };
 
-export type ImageUploadPurpose = 'default' | 'profile_avatar' | 'appeal_evidence';
+export type ImageUploadPurpose = 'default' | 'profile_avatar' | 'appeal_evidence' | 'image_search';
 
 export type ImageUploadOptions = {
   purpose?: ImageUploadPurpose;

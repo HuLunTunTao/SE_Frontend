@@ -37,6 +37,21 @@ export const itemApi = {
       data: { ...response.data, list: response.data.list.map(toItemSummaryFromBuyer) },
     };
   },
+  async imageSearch(
+    imageId: number,
+    proofToken: string,
+    topK = 20,
+  ): Promise<ApiResponse<PagedList<ItemSummary>>> {
+    const response = await request<PagedList<BuyerItemListItemResponse>>({
+      url: '/user/items/image-search',
+      method: 'POST',
+      data: { image_id: imageId, proof_token: proofToken, top_k: topK },
+    });
+    return {
+      ...response,
+      data: { ...response.data, list: response.data.list.map(toItemSummaryFromBuyer) },
+    };
+  },
   async getItemDetail(itemId: ItemId): Promise<ApiResponse<ItemDetail>> {
     const response = await request<BuyerItemDetailResponse>({
       url: `/user/items/${String(itemId)}`,

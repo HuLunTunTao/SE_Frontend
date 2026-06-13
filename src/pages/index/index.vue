@@ -22,7 +22,21 @@
             confirm-type="search"
             @confirm="applyFilter"
           />
+          <button
+            class="search-bar__camera ui-button"
+            :disabled="loading || imageSearchLoading"
+            @click="startImageSearch"
+          >
+            拍照
+          </button>
           <button class="search-bar__button ui-button" @click="applyFilter">搜索</button>
+        </view>
+
+        <view v-if="isImageSearchMode" class="image-search-banner">
+          <text class="image-search-banner__text">正在展示识图搜索结果</text>
+          <button class="image-search-banner__clear ui-button" @click="clearImageSearchResults">
+            清除
+          </button>
         </view>
 
         <view class="control-row">
@@ -293,6 +307,24 @@
       </view>
     </view>
 
+    <view v-if="isAltchaPanelOpen" class="altcha-mask" @click="closeAltchaPanel">
+      <view class="altcha-panel" @click.stop>
+        <view class="sheet-handle"></view>
+        <view class="sheet-header">
+          <text class="sheet-title">拍照搜索验证</text>
+          <button class="sheet-close ui-button" @click="closeAltchaPanel">关闭</button>
+        </view>
+        <text class="altcha-panel__hint">为避免识图接口被滥用，请先完成一次安全验证。</text>
+        <altcha-challenge
+          purpose="image_search"
+          :auto-start="true"
+          :hide-footer="true"
+          @verified="onImageSearchVerified"
+          @failed="onImageSearchVerificationFailed"
+        />
+      </view>
+    </view>
+
     <view class="tab-fade"></view>
   </view>
 </template>
@@ -300,6 +332,7 @@
 <script setup lang="ts">
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
+import AltchaChallenge from '@/components/user/altcha-challenge.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
 import {
@@ -311,7 +344,8 @@ import {
   tradeLocationLabelMap,
   tradeLocationOptions,
 } from '@/constants/options';
-import { itemApi } from '@/services/api';
+import { imageApi, itemApi } from '@/services/api';
+import type { AltchaVerifyResponse } from '@/services/real/altcha';
 import { navigate } from '@/services/router';
 import { showToast, useAppStore } from '@/store/app';
 import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
@@ -364,11 +398,14 @@ type FilterDraft = {
 const PAGE_SIZE = 8;
 const store = useAppStore();
 const loading = ref(false);
+const imageSearchLoading = ref(false);
 const baseItems = ref<ItemSummary[]>([]);
 const feedItems = ref<FeedItem[]>([]);
 const currentPage = ref(0);
 const activeFeed = ref<FeedType>('recommend');
 const isFilterSheetOpen = ref(false);
+const isAltchaPanelOpen = ref(false);
+const isImageSearchMode = ref(false);
 const directTradeLocations = tradeLocationOptions.slice(0, 3);
 const form = reactive({
   keyword: store.itemFilter.keyword,
@@ -407,6 +444,7 @@ const parsePrice = (value: string): number | null => {
 };
 
 const fetchBaseItems = async (): Promise<void> => {
+  isImageSearchMode.value = false;
   loading.value = true;
   try {
     const response = await itemApi.getItems(store.itemFilter);
@@ -422,6 +460,15 @@ const fetchBaseItems = async (): Promise<void> => {
   } finally {
     loading.value = false;
   }
+};
+
+const renderSingleScreenItems = (items: ItemSummary[]): void => {
+  baseItems.value = items;
+  feedItems.value = items.map((item, index) => ({
+    ...item,
+    render_id: `${item.item_id}_image_search_${index}`,
+  }));
+  currentPage.value = 1;
 };
 
 const appendNextScreen = (): void => {
@@ -444,6 +491,75 @@ const appendNextScreen = (): void => {
 
 const applyFilter = async (): Promise<void> => {
   store.itemFilter.keyword = form.keyword.trim();
+  await fetchBaseItems();
+};
+
+const startImageSearch = (): void => {
+  if (!store.user || !store.token) {
+    showToast('请先登录后再使用拍照搜索', 'warning');
+    navigate('/pages/auth/login');
+    return;
+  }
+  isAltchaPanelOpen.value = true;
+  setCustomTabBarHidden(true);
+};
+
+const closeAltchaPanel = (): void => {
+  isAltchaPanelOpen.value = false;
+  setCustomTabBarHidden(false);
+};
+
+const onImageSearchVerificationFailed = (): void => {
+  showToast('安全验证失败，请重试', 'warning');
+};
+
+const onImageSearchVerified = (data: AltchaVerifyResponse): void => {
+  closeAltchaPanel();
+  void runImageSearchWithProof(data.proof_token);
+};
+
+const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
+  imageSearchLoading.value = true;
+  loading.value = true;
+  try {
+    const localPath = await chooseImageForSearch();
+    const uploaded = await imageApi.uploadImage(localPath, { purpose: 'image_search' });
+    const response = await itemApi.imageSearch(Number(uploaded.data.image_id), proofToken);
+    isImageSearchMode.value = true;
+    renderSingleScreenItems(response.data.list);
+    if (response.data.list.length === 0) {
+      showToast('没有找到相似商品', 'warning');
+    } else {
+      showToast('已找到相似商品');
+    }
+  } catch {
+    showToast('识图搜索失败，请稍后重试', 'warning');
+  } finally {
+    imageSearchLoading.value = false;
+    loading.value = false;
+  }
+};
+
+const chooseImageForSearch = async (): Promise<string> => {
+  return await new Promise((resolve, reject) => {
+    uni.chooseImage({
+      count: 1,
+      sourceType: ['camera', 'album'],
+      success: (result) => {
+        const path = result.tempFilePaths[0];
+        if (path === undefined) {
+          reject(new Error('image_not_selected'));
+          return;
+        }
+        resolve(path);
+      },
+      fail: () => reject(new Error('image_choose_failed')),
+    });
+  });
+};
+
+const clearImageSearchResults = async (): Promise<void> => {
+  isImageSearchMode.value = false;
   await fetchBaseItems();
 };
 
@@ -515,7 +631,7 @@ onShow(() => {
 });
 
 onReachBottom(() => {
-  if (loading.value) {
+  if (loading.value || isImageSearchMode.value) {
     return;
   }
   loading.value = true;
@@ -673,6 +789,52 @@ onMounted(() => {
   background: #00873c;
   border: 0;
   border-radius: 8rpx;
+}
+
+.search-bar__camera {
+  width: 92rpx;
+  height: 58rpx;
+  margin-right: 10rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #00873c;
+  background: #e8f3ec;
+  border: 2rpx solid #c8dcca;
+  border-radius: 8rpx;
+}
+
+.search-bar__camera[disabled] {
+  color: #8aa995;
+  background: #eef4ef;
+}
+
+.image-search-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62rpx;
+  padding: 0 16rpx 0 20rpx;
+  margin-top: 14rpx;
+  background: #e8f3ec;
+  border: 2rpx solid #c8dcca;
+  border-radius: 10rpx;
+}
+
+.image-search-banner__text {
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 34rpx;
+  color: #00873c;
+}
+
+.image-search-banner__clear {
+  height: 46rpx;
+  padding: 0 14rpx;
+  font-size: 22rpx;
+  color: #3b352e;
+  background: #ffffff;
+  border: 2rpx solid #d8d2c7;
+  border-radius: 999rpx;
 }
 
 .control-row {
@@ -1061,5 +1223,33 @@ onMounted(() => {
 .sheet-action--primary {
   color: #ffffff;
   background: #00873c;
+}
+
+.altcha-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(28, 28, 28, 0.26);
+}
+
+.altcha-panel {
+  width: 100%;
+  padding: 16rpx 30rpx calc(44rpx + env(safe-area-inset-bottom));
+  background: #fdfbf6;
+  border-top-left-radius: 24rpx;
+  border-top-right-radius: 24rpx;
+}
+
+.altcha-panel__hint {
+  display: block;
+  margin: 18rpx 0 20rpx;
+  font-size: 24rpx;
+  line-height: 36rpx;
+  color: #736b61;
 }
 </style>

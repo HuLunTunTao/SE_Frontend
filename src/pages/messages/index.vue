@@ -56,7 +56,7 @@ import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { navigate } from '@/services/router';
-import { setCustomTabBarSelected } from '@/utils/tabBar';
+import { setCustomTabBarSelected, setCustomTabBarUnreadMessages } from '@/utils/tabBar';
 import { conversationApi } from '@/services/api';
 import type { ConversationSummary } from '@/types/models';
 
@@ -69,14 +69,24 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 onShow(() => {
   setCustomTabBarSelected(1);
+  // 从其他 tab 切回时立即拉取最新数据并恢复轮询
+  void fetchConversations(true);
+  syncUnreadToTabBar();
+  if (pollTimer === null) {
+    pollTimer = setInterval(() => {
+      void fetchConversations(false);
+    }, 3000);
+  }
 });
 
 onMounted(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;
-  void fetchConversations(true);
-  pollTimer = setInterval(() => {
-    void fetchConversations(false);
-  }, 3000);
+  // onShow 在 onMounted 之后立即触发，这里不需要重复拉取
+  if (pollTimer === null) {
+    pollTimer = setInterval(() => {
+      void fetchConversations(false);
+    }, 3000);
+  }
 });
 
 onHide(() => {
@@ -92,6 +102,11 @@ onUnload(() => {
     pollTimer = null;
   }
 });
+
+function syncUnreadToTabBar(): void {
+  const total = conversations.value.reduce((sum, c) => sum + (c.unread_count ?? 0), 0);
+  setCustomTabBarUnreadMessages(total);
+}
 
 async function fetchConversations(reset = false): Promise<void> {
   try {
@@ -112,6 +127,7 @@ async function fetchConversations(reset = false): Promise<void> {
       conversations.value = [...newConvs, ...updated];
       hasMore.value = res.data.pagination.page < res.data.pagination.total_pages;
     }
+    syncUnreadToTabBar();
   } catch {
     // silently ignore poll errors
   } finally {

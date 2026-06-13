@@ -63,6 +63,23 @@
   color: inherit;
 }
 
+.tab-badge {
+  position: absolute;
+  top: -4rpx;
+  right: -12rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  padding: 0 6rpx;
+  background: #d75644;
+  color: #fff;
+  font-size: 18rpx;
+  font-weight: 700;
+  border-radius: 14rpx;
+  text-align: center;
+  z-index: 10;
+}
+
 .tab-icon__part {
   position: absolute;
   box-sizing: border-box;

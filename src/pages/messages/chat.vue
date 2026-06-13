@@ -91,7 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { onHide, onUnload } from '@dcloudio/uni-app';
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app';
 import { nextTick, onMounted, ref } from 'vue';
 import { useAppStore } from '@/store/app';
 import { back, navigate } from '@/services/router';
@@ -138,11 +138,27 @@ onMounted(() => {
     /* ignore parse errors */
   }
 
+  // onShow 在 onMounted 之后立即触发，首次的 fetchMessages 在这里做，
+  // onShow 只做轻量的 fetchLatest + 恢复轮询
   void fetchMessages();
   void conversationApi.markRead(conversationId.value);
-  pollTimer = setInterval(() => {
+  if (pollTimer === null) {
+    pollTimer = setInterval(() => {
+      void fetchLatest();
+    }, 3000);
+  }
+});
+
+onShow(() => {
+  // 从其他页面返回时立即拉取最新消息并恢复轮询
+  if (conversationId.value > 0) {
     void fetchLatest();
-  }, 3000);
+  }
+  if (pollTimer === null) {
+    pollTimer = setInterval(() => {
+      void fetchLatest();
+    }, 3000);
+  }
 });
 
 onHide(() => clearPoll());

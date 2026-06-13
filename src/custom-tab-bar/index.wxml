@@ -14,6 +14,7 @@
         <cover-view class="tab-icon__part tab-icon__part--a"></cover-view>
         <cover-view class="tab-icon__part tab-icon__part--b"></cover-view>
         <cover-view class="tab-icon__part tab-icon__part--c"></cover-view>
+        <cover-view wx:if="{{item.key === 'messages' && unreadMessages > 0}}" class="tab-badge">{{unreadMessages > 99 ? '99+' : unreadMessages}}</cover-view>
       </cover-view>
       <cover-view class="tab-label">{{item.text}}</cover-view>
     </cover-view>

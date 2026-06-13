@@ -6,6 +6,7 @@ const getTabBarState = () => {
   app.globalData.customTabBarState = app.globalData.customTabBarState || {
     selected: 0,
     hidden: false,
+    unreadMessages: 0,
     instances: [],
   };
   return app.globalData.customTabBarState;
@@ -26,6 +27,7 @@ Component({
   data: {
     selected: 0,
     hidden: false,
+    unreadMessages: 0,
     list: [
       { key: 'home', pagePath: '/pages/index/index', text: '首页' },
       { key: 'messages', pagePath: '/pages/messages/index', text: '消息' },
@@ -40,7 +42,7 @@ Component({
       if (!state.instances.includes(this)) {
         state.instances.push(this);
       }
-      this.setData({ selected: state.selected, hidden: state.hidden });
+      this.setData({ selected: state.selected, hidden: state.hidden, unreadMessages: state.unreadMessages ?? 0 });
     },
     detached() {
       const state = getTabBarState();
@@ -50,7 +52,7 @@ Component({
   pageLifetimes: {
     show() {
       const state = getTabBarState();
-      this.setData({ selected: state.selected, hidden: state.hidden });
+      this.setData({ selected: state.selected, hidden: state.hidden, unreadMessages: state.unreadMessages ?? 0 });
     },
   },
   methods: {

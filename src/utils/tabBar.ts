@@ -3,6 +3,7 @@
 type CustomTabBarData = {
   hidden?: boolean;
   selected?: number;
+  unreadMessages?: number;
 };
 
 type CustomTabBarState = {
@@ -72,4 +73,8 @@ export const setCustomTabBarSelectedByPath = (url: string): void => {
   if (selected !== undefined) {
     setCustomTabBarSelected(selected);
   }
+};
+
+export const setCustomTabBarUnreadMessages = (unreadMessages: number): void => {
+  setCustomTabBarData({ unreadMessages });
 };

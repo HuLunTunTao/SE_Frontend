@@ -107,14 +107,13 @@ function genRequestKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-async function initConversation() {
+async function ensureConversation() {
+  if (conversationId.value > 0) return;
   try {
     const res = await aiApi.createConversation();
     conversationId.value = res.data.id;
   } catch {
     uni.showToast({ title: '创建会话失败', icon: 'none' });
-  } finally {
-    loading.value = false;
   }
 }
 
@@ -138,7 +137,10 @@ async function loadMore() {
 
 async function send() {
   const text = inputText.value.trim();
-  if (!text || sending.value || conversationId.value === 0) return;
+  if (!text || sending.value) return;
+
+  await ensureConversation();
+  if (conversationId.value === 0) return;
 
   sending.value = true;
   inputText.value = '';
@@ -260,10 +262,8 @@ function goItemDetail(itemId: number) {
   navigate(`${ROUTES.itemDetail}?item_id=${itemId}`, { mode: 'push' });
 }
 
-onMounted(async () => {
-  await initConversation();
-  await loadMessages();
-  scrollToBottom();
+onMounted(() => {
+  loading.value = false; // 页面就绪，不发请求，等用户输入
 });
 
 onHide(() => { /* 保持状态 */ });
@@ -276,6 +276,9 @@ onUnload(() => { /* 清理 */ });
   flex-direction: column;
   height: 100vh;
   background: #FDFBF6;
+  overflow-x: hidden;
+  width: 100vw;
+  max-width: 100%;
 }
 
 .chat-header {

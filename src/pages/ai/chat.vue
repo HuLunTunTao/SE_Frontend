@@ -255,7 +255,7 @@ function goBack() {
 }
 
 function goHistory() {
-  navigate(ROUTES.aiHistory);
+  navigate(ROUTES.aiHistory, { mode: 'replace' });
 }
 
 function goItemDetail(itemId: number) {

@@ -111,9 +111,18 @@
       is-tab-page
       :primary-label="form.item_id ? '保存修改' : '发布商品'"
       :primary-disabled="isSubmitting"
-      @primary="handleSubmit"
+      @primary="onPrimaryClick"
     />
-  </page-shell>
+
+    <!-- 编辑提交二次确认 -->
+    <confirm-sheet
+      :visible="showSubmitWarningSheet"
+      title="确认保存修改"
+      message="保存修改后，商品将重新进入审核，期间不会在首页展示。确认保存？"
+      confirm-text="确认保存"
+      @confirm="handleSubmit"
+      @update:visible="showSubmitWarningSheet = $event"
+    />  </page-shell>
 </template>
 
 <script setup lang="ts">
@@ -121,6 +130,7 @@ import { onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import PageShell from '@/components/user/page-shell.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
+import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import {
   categoryOptions,
   conditionLabelMap,
@@ -157,6 +167,7 @@ const priceError = ref('');
 const tradeLocationError = ref('');
 const isGenerating = ref(false);
 const isSubmitting = ref(false);
+const showSubmitWarningSheet = ref(false);
 
 const remainingImageSlots = computed(() => MAX_IMAGE_COUNT - form.images.length);
 
@@ -292,9 +303,18 @@ const resetForm = (): void => {
   tradeLocationError.value = '';
 };
 
+const onPrimaryClick = (): void => {
+  if (form.item_id !== undefined) {
+    showSubmitWarningSheet.value = true;
+    return;
+  }
+  void handleSubmit();
+};
+
 const handleSubmit = async (): Promise<void> => {
   if (!validateForm() || isSubmitting.value) return;
   isSubmitting.value = true;
+  showSubmitWarningSheet.value = false;
   try {
     const rawPrice = Number(priceInput.value || '0');
     form.price = rawPrice.toFixed(2);

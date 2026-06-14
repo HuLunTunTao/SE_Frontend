@@ -47,7 +47,7 @@
           <button
             v-if="canEdit(item.status)"
             class="paper-btn paper-btn--sm"
-            @click="goToEdit(item.item_id)"
+            @click="confirmEdit(item)"
           >
             编辑
           </button>
@@ -61,7 +61,7 @@
           <button
             v-if="item.status === 'off_shelf'"
             class="paper-btn paper-btn--sm"
-            @click="goToEdit(item.item_id)"
+            @click="confirmEdit(item)"
           >
             重新上架
           </button>
@@ -77,6 +77,16 @@
       confirm-text="确认下架"
       @confirm="handleOffShelf"
       @update:visible="showOffShelfSheet = $event"
+    />
+
+    <!-- 编辑在售商品警告 -->
+    <confirm-sheet
+      :visible="showEditWarningSheet"
+      title="编辑在售商品"
+      :message="editWarningMessage"
+      confirm-text="继续编辑"
+      @confirm="handleConfirmEdit"
+      @update:visible="showEditWarningSheet = $event"
     />
   </page-shell>
 </template>
@@ -162,6 +172,30 @@ const goToSellerOrders = (): void => {
 
 const goToDetail = (id: ItemId): void => {
   navigate(`/pages/items/detail?id=${encodeURIComponent(id)}`);
+};
+
+const pendingEditId = ref<ItemId | null>(null);
+const pendingEditName = ref('');
+const showEditWarningSheet = ref(false);
+
+const confirmEdit = (item: ItemSummary): void => {
+  // on_sale items: show warning before editing
+  if (item.status === 'on_sale') {
+    pendingEditId.value = item.item_id;
+    pendingEditName.value = item.name;
+    showEditWarningSheet.value = true;
+    return;
+  }
+  goToEdit(item.item_id);
+};
+
+const editWarningMessage = computed(
+  () => `编辑「${pendingEditName.value}」后，商品将重新进入审核，期间不会在首页展示。`,
+);
+
+const handleConfirmEdit = (): void => {
+  if (pendingEditId.value === null) return;
+  goToEdit(pendingEditId.value);
 };
 
 const goToEdit = (id: ItemId): void => {

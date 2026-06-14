@@ -704,6 +704,8 @@ const applyFilter = async (): Promise<void> => {
   if (kw.length === 0) {
     submittedKeyword.value = '';
     searchPlaceholder.value = '搜索商品、描述、卖家';
+    placeholderVisible.value = true;
+    startPlaceholderRotation();
     await fetchBaseItems();
     return;
   }

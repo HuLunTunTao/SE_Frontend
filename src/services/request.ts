@@ -53,17 +53,17 @@ export function request<T>(options: {
 
   // Build URL with explicit query string for GET requests.
   // uni.request's automatic data→query serialization is unreliable across platforms.
+  // URLSearchParams is NOT available in WeChat mini-program runtime.
   const isGet = (options.method ?? 'GET') === 'GET';
   let url = `${APP_CONFIG.apiBaseUrl}${options.url}`;
   if (isGet && data !== undefined && typeof data === 'object' && !(data instanceof ArrayBuffer)) {
-    const params = new URLSearchParams();
+    const parts: string[] = [];
     for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
       if (value !== undefined && value !== null) {
-        params.append(key, String(value));
+        parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
       }
     }
-    const qs = params.toString();
-    if (qs.length > 0) url += (url.includes('?') ? '&' : '?') + qs;
+    if (parts.length > 0) url += (url.includes('?') ? '&' : '?') + parts.join('&');
     data = undefined;
   }
 

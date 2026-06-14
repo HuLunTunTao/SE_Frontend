@@ -89,16 +89,19 @@ const orders = ref<OrderSummary[]>([]);
 const role = ref<'buyer' | 'seller'>('buyer');
 const activeFilter = ref('all');
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+let fetchId = 0;
+
+const startPolling = (): void => {
+  if (pollTimer !== null) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    void fetchOrders();
+  }, 8000);
+};
 
 onShow(() => {
   setCustomTabBarSelected(3);
+  startPolling();
   void fetchOrders();
-  // 轮询刷新：在页面可见时每 8 秒拉取一次
-  if (pollTimer === null) {
-    pollTimer = setInterval(() => {
-      void fetchOrders();
-    }, 8000);
-  }
 });
 
 onHide(() => {
@@ -138,12 +141,17 @@ const orderStatusTone = (status: OrderStatus) => {
 };
 
 const fetchOrders = async (): Promise<void> => {
-  const response = await orderApi.getOrders(role.value);
+  const myId = ++fetchId;
+  const currentRole = role.value;
+  const response = await orderApi.getOrders(currentRole);
+  // 丢弃过期响应：用户可能已切换tab或发起新请求
+  if (myId !== fetchId) return;
   orders.value = response.data.list;
 };
 
 const switchRole = (nextRole: string): void => {
   role.value = nextRole as 'buyer' | 'seller';
+  startPolling(); // 切换tab时重建轮询，避免旧tab的请求干扰
   void fetchOrders();
 };
 

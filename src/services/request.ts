@@ -64,6 +64,7 @@ export function request<T>(options: {
       }
     }
     if (parts.length > 0) url += (url.includes('?') ? '&' : '?') + parts.join('&');
+    console.log('[request] GET', url);
     data = undefined;
   }
 

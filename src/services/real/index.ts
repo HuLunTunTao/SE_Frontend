@@ -6,3 +6,4 @@ export { sellerApi } from './seller';
 export { conversationApi } from './conversation';
 export { reportApi } from './report';
 export { altchaApi } from './altcha';
+export { aiApi } from './ai';

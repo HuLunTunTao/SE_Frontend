@@ -1,0 +1,329 @@
+<template>
+  <view class="ai-chat-page">
+    <!-- 顶栏 -->
+    <view class="chat-header">
+      <view class="back-btn" @click="goBack">
+        <text class="back-icon">←</text>
+      </view>
+      <text class="header-title">{{ convTitle }}</text>
+      <view class="header-right" @click="goHistory">
+        <text class="history-icon">☰</text>
+      </view>
+    </view>
+
+    <!-- 消息列表 -->
+    <scroll-view
+      class="msg-list"
+      scroll-y
+      :scroll-top="scrollTop"
+      @scrolltoupper="loadMore"
+    >
+      <view v-if="loadingMore" class="loading-hint">
+        <text>加载中…</text>
+      </view>
+
+      <view v-for="msg in messages" :key="msg.id" class="msg-wrapper">
+        <!-- 用户消息 -->
+        <view v-if="msg.role === 'user'" class="msg-row msg-mine">
+          <view class="msg-bubble msg-bubble-mine">
+            <text class="msg-text">{{ msg.content_markdown }}</text>
+          </view>
+        </view>
+
+        <!-- AI 消息 -->
+        <view v-else class="msg-row msg-ai">
+          <view class="msg-bubble msg-bubble-ai">
+            <text v-if="msg.status === 'pending'" class="msg-text msg-pending">思考中…</text>
+            <text v-else-if="msg.status === 'failed'" class="msg-text msg-error">回复失败，请重试</text>
+            <text v-else class="msg-text">{{ msg.content_markdown }}</text>
+          </view>
+          <!-- 商品卡片 -->
+          <view v-if="msg.item_cards && msg.item_cards.length > 0" class="item-cards">
+            <view
+              v-for="card in msg.item_cards"
+              :key="card.item_id"
+              class="item-card"
+              @click="goItemDetail(card.item_id)"
+            >
+              <image
+                v-if="card.cover_image"
+                :src="card.cover_image"
+                class="card-cover"
+                mode="aspectFill"
+              />
+              <view class="card-info">
+                <text class="card-name">{{ card.name }}</text>
+                <text class="card-price">¥{{ card.price }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view v-if="messages.length === 0 && !loading" class="empty-hint">
+        <text>开始和 AI 对话吧</text>
+      </view>
+    </scroll-view>
+
+    <!-- 输入栏 -->
+    <view class="input-bar">
+      <input
+        class="msg-input"
+        v-model="inputText"
+        placeholder="输入你的问题…"
+        :disabled="sending"
+        @confirm="send"
+      />
+      <view
+        class="send-btn"
+        :class="{ 'send-disabled': sending || !inputText.trim() }"
+        @click="send"
+      >
+        <text>发送</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { onHide, onUnload } from '@dcloudio/uni-app';
+import { aiApi } from '@/services/real/ai';
+import { navigate, ROUTES } from '@/services/router';
+import type { AiMessageItem } from '@/types/models';
+
+const conversationId = ref<number>(0);
+const convTitle = ref('问AI');
+const messages = ref<AiMessageItem[]>([]);
+const inputText = ref('');
+const sending = ref(false);
+const loading = ref(true);
+const loadingMore = ref(false);
+const scrollTop = ref(0);
+let latestMessageId = 0;
+
+function genRequestKey(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function initConversation() {
+  try {
+    const res = await aiApi.createConversation();
+    conversationId.value = res.data.id;
+  } catch {
+    uni.showToast({ title: '创建会话失败', icon: 'none' });
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function loadMessages() {
+  if (conversationId.value === 0) return;
+  try {
+    const res = await aiApi.listMessages(conversationId.value, 1, 50);
+    messages.value = res.data.list.reverse();
+    if (messages.value.length > 0) {
+      latestMessageId = Math.max(...messages.value.map((m) => m.id));
+    }
+  } catch { /* ignore */ }
+}
+
+async function loadMore() {
+  if (loadingMore.value || conversationId.value === 0) return;
+  loadingMore.value = true;
+  // 简单实现：消息不多时无需真正分页
+  loadingMore.value = false;
+}
+
+async function send() {
+  const text = inputText.value.trim();
+  if (!text || sending.value || conversationId.value === 0) return;
+
+  sending.value = true;
+  inputText.value = '';
+
+  // 乐观展示用户消息
+  const tempUserMsg: AiMessageItem = {
+    id: -Date.now(),
+    role: 'user',
+    content_markdown: text,
+    status: 'completed',
+    created_at: Math.floor(Date.now() / 1000),
+  };
+  messages.value.push(tempUserMsg);
+
+  // 乐观展示 AI 占位
+  const tempAiMsg: AiMessageItem = {
+    id: -Date.now() - 1,
+    role: 'assistant',
+    content_markdown: '',
+    status: 'pending',
+    created_at: Math.floor(Date.now() / 1000),
+  };
+  messages.value.push(tempAiMsg);
+  scrollToBottom();
+
+  try {
+    const res = await aiApi.sendMessage(conversationId.value, text, genRequestKey());
+    const result = res.data;
+
+    // 替换占位消息
+    const aiIdx = messages.value.findIndex((m) => m.id === tempAiMsg.id);
+    if (aiIdx !== -1) {
+      messages.value[aiIdx] = {
+        id: result.assistant_message.message_id,
+        role: 'assistant',
+        content_markdown: result.assistant_message.content_markdown,
+        status: result.assistant_message.status === 'completed' ? 'completed' : 'failed',
+        item_cards: result.assistant_message.item_cards || [],
+        created_at: Math.floor(Date.now() / 1000),
+      };
+    }
+  } catch {
+    const aiIdx = messages.value.findIndex((m) => m.id === tempAiMsg.id);
+    if (aiIdx !== -1) {
+      messages.value[aiIdx] = {
+        ...messages.value[aiIdx],
+        status: 'failed',
+      };
+    }
+  } finally {
+    sending.value = false;
+    scrollToBottom();
+  }
+}
+
+function scrollToBottom() {
+  scrollTop.value = 99999;
+}
+
+function goBack() {
+  navigate(ROUTES.home, { mode: 'tab' });
+}
+
+function goHistory() {
+  navigate(ROUTES.aiHistory);
+}
+
+function goItemDetail(itemId: number) {
+  navigate(`${ROUTES.itemDetail}?item_id=${itemId}`, { mode: 'push' });
+}
+
+onMounted(async () => {
+  await initConversation();
+  await loadMessages();
+  scrollToBottom();
+});
+
+onHide(() => { /* 保持状态 */ });
+onUnload(() => { /* 清理 */ });
+</script>
+
+<style scoped>
+.ai-chat-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #FDFBF6;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e8e4db;
+}
+
+.back-btn { padding-right: 12px; }
+.back-icon { font-size: 20px; color: #736B61; }
+.header-title { flex: 1; font-size: 16px; font-weight: 600; color: #2C2416; }
+.header-right { padding-left: 12px; }
+.history-icon { font-size: 18px; color: #736B61; }
+
+.msg-list {
+  flex: 1;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+
+.loading-hint { text-align: center; padding: 8px; color: #9B8E7F; font-size: 12px; }
+
+.msg-wrapper { margin-bottom: 16px; }
+
+.msg-row { display: flex; }
+.msg-mine { justify-content: flex-end; }
+.msg-ai { flex-direction: column; }
+
+.msg-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.msg-bubble-mine {
+  background: #00873C;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.msg-bubble-ai {
+  background: #fff;
+  color: #2C2416;
+  border: 1px solid #e8e4db;
+  border-bottom-left-radius: 4px;
+}
+
+.msg-text { white-space: pre-wrap; word-break: break-all; }
+.msg-pending { color: #9B8E7F; font-style: italic; }
+.msg-error { color: #D75644; }
+
+.item-cards { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.item-card {
+  display: flex;
+  background: #fff;
+  border: 1px solid #e8e4db;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.card-cover { width: 60px; height: 60px; background: #f0ebe0; }
+.card-info { flex: 1; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; }
+.card-name { font-size: 13px; color: #2C2416; }
+.card-price { font-size: 14px; color: #D75644; font-weight: 600; margin-top: 2px; }
+
+.empty-hint { text-align: center; padding: 40px; color: #9B8E7F; font-size: 14px; }
+
+.input-bar {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  background: #fff;
+  border-top: 1px solid #e8e4db;
+  gap: 8px;
+}
+
+.msg-input {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  background: #F5F0E8;
+  border-radius: 18px;
+  font-size: 14px;
+  border: none;
+}
+
+.send-btn {
+  padding: 8px 16px;
+  background: #00873C;
+  color: #fff;
+  border-radius: 18px;
+  font-size: 13px;
+}
+
+.send-disabled {
+  background: #c4bfb5;
+  color: #fff;
+}
+</style>

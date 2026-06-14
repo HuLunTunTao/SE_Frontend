@@ -7,8 +7,8 @@
           <text class="home-heading__title">禾易遗</text>
           <text class="home-heading__subtitle">在校内慢慢淘，清楚地买卖。</text>
         </view>
-        <view class="home-heading__seal">
-          <text>CAU</text>
+        <view class="home-heading__seal" @click="goAiChat">
+          <text>问AI</text>
         </view>
       </view>
 
@@ -363,7 +363,7 @@ import {
 } from '@/constants/options';
 import { imageApi, itemApi } from '@/services/api';
 import type { AltchaVerifyResponse } from '@/services/real/altcha';
-import { navigate } from '@/services/router';
+import { navigate, ROUTES } from '@/services/router';
 import { showToast, useAppStore } from '@/store/app';
 import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
@@ -650,6 +650,10 @@ const applyFilterSheet = async (): Promise<void> => {
   store.itemFilter.tradeLocations = [...filterDraft.tradeLocations];
   closeFilterSheet();
   await fetchBaseItems();
+};
+
+const goAiChat = (): void => {
+  navigate(ROUTES.aiChat);
 };
 
 const goTo = (url: string): void => {

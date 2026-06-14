@@ -40,6 +40,8 @@ export const ROUTES = {
   reportCenter: '/pages/reports/index',
   reportCreate: '/pages/reports/create',
   disputeCreate: '/pages/orders/dispute/create',
+  aiChat: '/pages/ai/chat',
+  aiHistory: '/pages/ai/history',
 } as const;
 
 const routeDefinitions: Record<string, RouteDefinition> = {
@@ -66,6 +68,8 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.reportCenter]: { access: 'logged_in' },
   [ROUTES.reportCreate]: { access: 'logged_in' },
   [ROUTES.disputeCreate]: { access: 'logged_in' },
+  [ROUTES.aiChat]: { access: 'logged_in' },
+  [ROUTES.aiHistory]: { access: 'logged_in' },
 };
 
 const stripQuery = (url: string): string => url.split('?')[0] ?? url;

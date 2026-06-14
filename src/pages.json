@@ -115,6 +115,18 @@
       }
     },
     {
+      "path": "pages/ai/chat",
+      "style": {
+        "navigationBarTitleText": "问AI"
+      }
+    },
+    {
+      "path": "pages/ai/history",
+      "style": {
+        "navigationBarTitleText": "AI 历史会话"
+      }
+    },
+    {
       "path": "pages/dev/image-upload-test",
       "style": {
         "navigationBarTitleText": "图片上传测试"

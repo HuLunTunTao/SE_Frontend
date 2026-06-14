@@ -312,3 +312,43 @@ export interface MessageItem {
   order_id: number | null;
   created_at: number;
 }
+
+// ─── AI 会话 ─────────────────────────────────────────────────────────
+
+export type AiMessageStatus = 'pending' | 'completed' | 'failed';
+
+export interface AiConversationSummary {
+  id: number;
+  title: string;
+  status: string;
+  last_message_at: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface AiMessageItem {
+  id: number;
+  role: 'user' | 'assistant';
+  content_markdown: string;
+  status: AiMessageStatus;
+  item_cards?: AiItemCard[];
+  created_at: number;
+}
+
+export interface AiItemCard {
+  item_id: number;
+  name: string;
+  price: string;
+  cover_image: string | null;
+}
+
+export interface AiSendResult {
+  run_id: number;
+  user_message_id: number;
+  assistant_message: {
+    message_id: number;
+    content_markdown: string;
+    item_cards: AiItemCard[];
+    status: string;
+  };
+}

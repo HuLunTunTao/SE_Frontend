@@ -1,0 +1,176 @@
+<template>
+  <view class="ai-history-page">
+    <view class="history-header">
+      <view class="back-btn" @click="goChat">
+        <text class="back-icon">←</text>
+      </view>
+      <text class="header-title">AI 对话历史</text>
+    </view>
+
+    <scroll-view class="history-list" scroll-y>
+      <view v-if="loading" class="loading-hint">
+        <text>加载中…</text>
+      </view>
+
+      <view
+        v-for="conv in conversations"
+        :key="conv.id"
+        class="conv-item"
+        @click="goConversation(conv.id)"
+      >
+        <view class="conv-info">
+          <text class="conv-title">{{ conv.title || '新对话' }}</text>
+          <text class="conv-time">{{ formatTime(conv.last_message_at) }}</text>
+        </view>
+        <view class="conv-delete" @click.stop="confirmDelete(conv)">
+          <text class="delete-icon">🗑</text>
+        </view>
+      </view>
+
+      <view v-if="!loading && conversations.length === 0" class="empty-hint">
+        <text>暂无 AI 对话</text>
+        <view class="new-chat-btn" @click="goChat">
+          <text>开始新的对话</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="bottom-bar">
+      <view class="new-btn" @click="goChat">
+        <text>+ 新对话</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { aiApi } from '@/services/real/ai';
+import { navigate, ROUTES } from '@/services/router';
+import type { AiConversationSummary } from '@/types/models';
+
+const conversations = ref<AiConversationSummary[]>([]);
+const loading = ref(true);
+
+async function loadList() {
+  loading.value = true;
+  try {
+    const res = await aiApi.listConversations(1, 30);
+    conversations.value = res.data.list;
+  } catch {
+    uni.showToast({ title: '加载失败', icon: 'none' });
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function confirmDelete(conv: AiConversationSummary) {
+  const res = await new Promise<boolean>((resolve) => {
+    uni.showModal({
+      title: '删除对话',
+      content: `确定删除"${conv.title || '新对话'}"？`,
+      success: (r) => resolve(r.confirm),
+      fail: () => resolve(false),
+    });
+  });
+  if (!res) return;
+
+  try {
+    await aiApi.deleteConversation(conv.id);
+    conversations.value = conversations.value.filter((c) => c.id !== conv.id);
+  } catch {
+    uni.showToast({ title: '删除失败', icon: 'none' });
+  }
+}
+
+function formatTime(ts: number): string {
+  const d = new Date(ts * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function goChat() {
+  navigate(ROUTES.aiChat, { mode: 'replace' });
+}
+
+function goConversation(_id: number) {
+  // 返回 chat 页；实际对话由 chat 页自己创建新会话
+  navigate(ROUTES.aiChat, { mode: 'replace' });
+}
+
+onMounted(loadList);
+</script>
+
+<style scoped>
+.ai-history-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #FDFBF6;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e8e4db;
+}
+
+.back-btn { padding-right: 12px; }
+.back-icon { font-size: 20px; color: #736B61; }
+.header-title { font-size: 16px; font-weight: 600; color: #2C2416; }
+
+.history-list { flex: 1; padding: 12px 16px; }
+
+.loading-hint { text-align: center; padding: 20px; color: #9B8E7F; font-size: 13px; }
+
+.conv-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 12px;
+  background: #fff;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border: 1px solid #e8e4db;
+}
+
+.conv-info { flex: 1; }
+.conv-title { font-size: 15px; color: #2C2416; display: block; margin-bottom: 4px; }
+.conv-time { font-size: 12px; color: #9B8E7F; }
+
+.conv-delete { padding: 4px 8px; }
+.delete-icon { font-size: 16px; }
+
+.empty-hint {
+  text-align: center;
+  padding: 60px 0;
+  color: #9B8E7F;
+  font-size: 14px;
+}
+
+.new-chat-btn {
+  margin-top: 16px;
+  padding: 8px 24px;
+  background: #00873C;
+  color: #fff;
+  border-radius: 20px;
+  font-size: 14px;
+  display: inline-block;
+}
+
+.bottom-bar {
+  padding: 12px 16px;
+  background: #fff;
+  border-top: 1px solid #e8e4db;
+}
+
+.new-btn {
+  text-align: center;
+  padding: 10px;
+  background: #00873C;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 14px;
+}
+</style>

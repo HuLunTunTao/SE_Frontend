@@ -335,6 +335,7 @@ onUnload(() => { /* 清理 */ });
   background: #00873C;
   color: #fff;
   border-bottom-right-radius: 4px;
+  align-self: flex-end;
 }
 
 .msg-bubble-ai {
@@ -342,9 +343,20 @@ onUnload(() => { /* 清理 */ });
   color: #2C2416;
   border: 1px solid #e8e4db;
   border-bottom-left-radius: 4px;
+  align-self: flex-start;
 }
 
-.msg-text { white-space: pre-wrap; word-break: break-all; overflow-wrap: break-word; }
+.msg-text {
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.msg-row {
+  width: 100%;
+  overflow-x: hidden;
+}
 .msg-pending { color: #9B8E7F; font-style: italic; }
 .msg-error { color: #D75644; }
 

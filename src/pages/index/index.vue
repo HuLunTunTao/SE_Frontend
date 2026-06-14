@@ -19,7 +19,7 @@
             <input
               v-model="form.keyword"
               class="search-bar__input"
-              :placeholder="placeholderVisible ? ' ' : '搜索商品、描述、卖家'"
+              :placeholder="isSearchFocused ? '' : (placeholderVisible ? ' ' : '搜索商品、描述、卖家')"
               confirm-type="search"
               @focus="onSearchFocus"
               @blur="onSearchBlur"
@@ -853,6 +853,7 @@ onReachBottom(() => {
 
 onMounted(() => {
   store.itemFilter = { ...defaultItemFilter, ...store.itemFilter };
+  form.keyword = ''; // 清除旧会话残留，避免未搜索即进入搜索状态
   startPlaceholderRotation();
   void fetchBaseItems();
 });

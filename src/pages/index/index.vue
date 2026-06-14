@@ -55,7 +55,7 @@
         </view>
 
         <view v-if="isSearchMode && !isImageSearchMode" class="search-banner">
-          <text class="search-banner__text">"{{ searchKeyword }}" 的搜索结果</text>
+          <text class="search-banner__text">"{{ submittedKeyword }}" 的搜索结果</text>
           <text v-if="searchTotal > 0" class="search-banner__count">共 {{ searchTotal }} 件</text>
         </view>
 
@@ -111,7 +111,8 @@
     </view>
 
     <view class="feed-space">
-      <view v-if="loading && feedItems.length === 0" class="loading">加载中...</view>
+      <view v-if="isSearchLoading && feedItems.length === 0" class="loading">正在搜索中…</view>
+      <view v-else-if="loading && feedItems.length === 0" class="loading">加载中...</view>
       <empty-state
         v-else-if="feedItems.length === 0 && !isSearchMode"
         title="暂无商品"
@@ -464,9 +465,10 @@ const form = reactive({
   keyword: store.itemFilter.keyword,
 });
 
-// ── 搜索模式 ──────────────────────────────────────────────────────────
-const searchKeyword = computed(() => form.keyword.trim());
-const isSearchMode = computed(() => searchKeyword.value.length > 0);
+// ── 搜索模式 —— 仅当用户提交搜索后才进入，打字不触发 ─────────────────
+const submittedKeyword = ref('');
+const isSearchMode = computed(() => submittedKeyword.value.length > 0);
+const isSearchLoading = ref(false);
 
 // ── placeholder 轮播 ──────────────────────────────────────────────────
 const exactExamples = [
@@ -632,11 +634,14 @@ const loadMoreSearchResults = async (): Promise<void> => {
 
 const clearSearch = (): void => {
   form.keyword = '';
+  submittedKeyword.value = '';
   store.itemFilter.keyword = '';
   store.itemFilter.page = 1;
   searchTotal.value = 0;
   hasMoreSearch.value = false;
+  isSearchLoading.value = false;
   searchPlaceholder.value = '搜索商品、描述、卖家';
+  placeholderVisible.value = true;
   fetchBaseItems();
 };
 
@@ -675,13 +680,24 @@ const appendNextScreen = (): void => {
 };
 
 const applyFilter = async (): Promise<void> => {
-  store.itemFilter.keyword = form.keyword.trim();
+  const kw = form.keyword.trim();
+  store.itemFilter.keyword = kw;
   store.itemFilter.page = 1;
   stopPlaceholderRotation();
-  if (form.keyword.trim().length === 0) {
+
+  if (kw.length === 0) {
+    submittedKeyword.value = '';
     searchPlaceholder.value = '搜索商品、描述、卖家';
+    await fetchBaseItems();
+    return;
   }
+
+  // 用户提交搜索：清空列表、显示加载、标记搜索状态
+  submittedKeyword.value = kw;
+  feedItems.value = [];
+  isSearchLoading.value = true;
   await fetchBaseItems();
+  isSearchLoading.value = false;
 };
 
 const startImageSearch = (): void => {

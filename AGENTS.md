@@ -76,3 +76,14 @@ import { onHide, onShow, onUnload } from '@dcloudio/uni-app';
 ```html
 <view v-if="String(msg.sender_id) === myUserId">我的消息</view>
 ```
+
+## API 错误处理
+
+后端响应遵循统一的 `{ code, message, data, request_id }` 结构。前端需按端点类型区分处理空结果：
+
+- **GET_MY_LATEST 空结果（如无申诉记录）**: 后端返回 `200` + `data: null`。这不是错误，应检查 `response.data === null`，不要用 try/catch 处理。
+- **LIST 空结果**: 后端返回 `200` + `data: []`。空数组是合法响应，迭代不会报错。
+- **GET_BY_ID 资源不存在**: 后端返回 `404 not_found`（如 `GET /items/:id` 传入不存在的 ID）。应当用 try/catch 或检查响应状态码处理。
+- **权限错误**: 后端返回 `403 forbidden`（权限不足）或 `401 unauthorized`（未登录/令牌过期）。前端路由守卫应拦截并跳转到登录页或错误页。
+- **新错误码**: 后端可能返回 `413`（请求体过大）、`415`（不支持的媒体类型）、`502`（上游服务不可用）。前端应考虑这些情况的兜底处理。
+- **通用原则**: 200 响应码仅代表 HTTP 层面成功，业务逻辑仍需检查 `response.code` 和 `response.data`。非 200 的响应落在错误流程，应统一处理并提示用户。

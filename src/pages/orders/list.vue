@@ -91,6 +91,7 @@ const activeFilter = ref('all');
 
 onShow(() => {
   setCustomTabBarSelected(3);
+  void fetchOrders();
 });
 
 const pageTitle = computed(() => (role.value === 'buyer' ? '我的订单' : '交易请求'));

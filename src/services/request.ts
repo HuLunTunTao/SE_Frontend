@@ -51,9 +51,25 @@ export function request<T>(options: {
     data = filtered;
   }
 
+  // Build URL with explicit query string for GET requests.
+  // uni.request's automatic data→query serialization is unreliable across platforms.
+  const isGet = (options.method ?? 'GET') === 'GET';
+  let url = `${APP_CONFIG.apiBaseUrl}${options.url}`;
+  if (isGet && data !== undefined && typeof data === 'object' && !(data instanceof ArrayBuffer)) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+      if (value !== undefined && value !== null) {
+        params.append(key, String(value));
+      }
+    }
+    const qs = params.toString();
+    if (qs.length > 0) url += (url.includes('?') ? '&' : '?') + qs;
+    data = undefined;
+  }
+
   return new Promise((resolve, reject) => {
     uni.request({
-      url: `${APP_CONFIG.apiBaseUrl}${options.url}`,
+      url,
       method: options.method ?? 'GET',
       data,
       header: {

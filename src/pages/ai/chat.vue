@@ -89,6 +89,7 @@
 import { ref, onMounted } from 'vue';
 import { onHide, onUnload } from '@dcloudio/uni-app';
 import { aiApi } from '@/services/real/ai';
+import { requestAiStream } from '@/services/ai-stream';
 import { navigate, ROUTES } from '@/services/router';
 import type { AiMessageItem } from '@/types/models';
 
@@ -164,33 +165,83 @@ async function send() {
   scrollToBottom();
 
   try {
-    const res = await aiApi.sendMessage(conversationId.value, text, genRequestKey());
-    const result = res.data;
-
-    // 替换占位消息
-    const aiIdx = messages.value.findIndex((m) => m.id === tempAiMsg.id);
-    if (aiIdx !== -1) {
-      messages.value[aiIdx] = {
+    await sendWithStream(text, tempAiMsg);
+  } catch {
+    // 流式失败，降级非流式
+    try {
+      const res = await aiApi.sendMessage(conversationId.value, text, genRequestKey());
+      const result = res.data;
+      replaceAiMessage(tempAiMsg.id, {
         id: result.assistant_message.message_id,
-        role: 'assistant',
         content_markdown: result.assistant_message.content_markdown,
         status: result.assistant_message.status === 'completed' ? 'completed' : 'failed',
         item_cards: result.assistant_message.item_cards || [],
-        created_at: Math.floor(Date.now() / 1000),
-      };
-    }
-  } catch {
-    const aiIdx = messages.value.findIndex((m) => m.id === tempAiMsg.id);
-    if (aiIdx !== -1) {
-      messages.value[aiIdx] = {
-        ...messages.value[aiIdx],
-        status: 'failed',
-      };
+      });
+    } catch {
+      replaceAiMessage(tempAiMsg.id, { status: 'failed' });
     }
   } finally {
     sending.value = false;
     scrollToBottom();
   }
+}
+
+function replaceAiMessage(oldId: number, patch: Partial<AiMessageItem>): void {
+  const idx = messages.value.findIndex((m) => m.id === oldId);
+  if (idx !== -1) {
+    messages.value[idx] = { ...messages.value[idx], ...patch } as AiMessageItem;
+  }
+}
+
+function sendWithStream(text: string, tempAiMsg: AiMessageItem): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let streamDone = false;
+
+    requestAiStream(
+      conversationId.value,
+      text,
+      genRequestKey(),
+      {
+        onContentDelta(e) {
+          const idx = messages.value.findIndex((m) => m.id === tempAiMsg.id);
+          if (idx !== -1) {
+            const current = messages.value[idx];
+            if (current) {
+              messages.value[idx] = {
+                ...current,
+                content_markdown: (current.content_markdown ?? '') + e.delta,
+                status: 'completed' as const,
+              };
+            }
+          }
+        },
+        onItemCards(e) {
+          replaceAiMessage(tempAiMsg.id, {
+            item_cards: e.items.map((it) => ({
+              item_id: it.item_id,
+              name: it.name,
+              price: it.price,
+              cover_image: null,
+            })),
+          });
+        },
+        onDone(e) {
+          streamDone = true;
+          replaceAiMessage(tempAiMsg.id, {
+            content_markdown: e.content_markdown,
+            status: e.status === 'completed' ? 'completed' : 'failed' as const,
+          });
+          resolve();
+        },
+        onError() {
+          if (!streamDone) reject(new Error('stream error'));
+        },
+        onFallback() {
+          if (!streamDone) reject(new Error('fallback'));
+        },
+      },
+    );
+  });
 }
 
 function scrollToBottom() {

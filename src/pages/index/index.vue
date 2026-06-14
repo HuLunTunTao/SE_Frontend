@@ -41,9 +41,21 @@
           >
             识图
           </button>
-          <button v-if="!isSearchMode" class="search-bar__button ui-button" @click="applyFilter">搜索</button>
-          <button v-else class="search-bar__button search-bar__button--clear ui-button" @click="clearSearch">
+          <!-- 搜索状态且未修改文字 → 清除；否则 → 搜索 -->
+          <button
+            v-if="isSearchMode && !hasModifiedInput"
+            class="search-bar__button search-bar__button--clear ui-button"
+            @click="clearSearch"
+          >
             清除
+          </button>
+          <button
+            v-else
+            class="search-bar__button ui-button"
+            :disabled="!form.keyword.trim()"
+            @click="applyFilter"
+          >
+            搜索
           </button>
         </view>
 
@@ -469,6 +481,8 @@ const form = reactive({
 const submittedKeyword = ref('');
 const isSearchMode = computed(() => submittedKeyword.value.length > 0);
 const isSearchLoading = ref(false);
+// 用户是否修改了输入框文字（与已提交的关键词不同）
+const hasModifiedInput = computed(() => form.keyword.trim() !== submittedKeyword.value);
 
 // ── placeholder 轮播 ──────────────────────────────────────────────────
 const exactExamples = [

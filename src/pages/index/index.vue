@@ -657,6 +657,7 @@ const clearSearch = (): void => {
   isSearchLoading.value = false;
   searchPlaceholder.value = '搜索商品、描述、卖家';
   placeholderVisible.value = true;
+  startPlaceholderRotation();
   fetchBaseItems();
 };
 

@@ -1,3 +1,4 @@
+import { useAppStore } from '@/store/app';
 import type {
   AppealId,
   ImageId,
@@ -100,14 +101,18 @@ export const toSubmittedAppeal = (
  * 映射规则：role=buyer 时 counterparty 是卖家；role=seller 时 counterparty 是买家。
  */
 export function toOrderSummary(item: OrderApiOrderListItemResponse): OrderSummary {
+  const store = useAppStore();
+  const myId = String(store.user?.user_id ?? '') as UserId;
+  const myName = store.user?.nickname ?? '';
+
   return {
     order_id: String(item.order_id) as OrderId,
     item_id: String(item.item_id) as ItemId,
     item_name: item.item_name,
-    buyer_id: (item.role === 'buyer' ? '' : String(item.counterparty.user_id)) as UserId,
-    buyer_name: item.role === 'buyer' ? '' : item.counterparty.nickname,
-    seller_id: (item.role === 'seller' ? '' : String(item.counterparty.user_id)) as UserId,
-    seller_name: item.role === 'seller' ? '' : item.counterparty.nickname,
+    buyer_id: (item.role === 'buyer' ? myId : String(item.counterparty.user_id)) as UserId,
+    buyer_name: item.role === 'buyer' ? myName : item.counterparty.nickname,
+    seller_id: (item.role === 'seller' ? myId : String(item.counterparty.user_id)) as UserId,
+    seller_name: item.role === 'seller' ? myName : item.counterparty.nickname,
     role: item.role,
     status: item.status,
     price: item.price,

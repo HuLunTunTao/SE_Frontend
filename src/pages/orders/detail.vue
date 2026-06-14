@@ -243,25 +243,23 @@ const secondaryActions = computed<OrderAction[]>(() => {
   return actions;
 });
 
-const getPageParams = (): { id: OrderId; role: 'buyer' | 'seller' } => {
+const getPageParams = (): { id: OrderId } => {
   const pages = getCurrentPages();
   const current = pages[pages.length - 1] as { options?: Record<string, string> };
-  return {
-    id: (current.options?.id ?? '') as OrderId,
-    role: current.options?.role === 'seller' ? 'seller' : 'buyer',
-  };
+  return { id: (current.options?.id ?? '') as OrderId };
 };
 
 const fetchOrder = async (): Promise<void> => {
   loadError.value = false;
   const params = getPageParams();
-  role.value = params.role;
   const [error, response] = await orderApi.getOrderDetail(params.id);
   if (error) {
     loadError.value = true;
     return;
   }
   order.value = response.data;
+  // Trust the API response, not the URL param
+  role.value = response.data.role;
 };
 
 const goBack = (): void => {

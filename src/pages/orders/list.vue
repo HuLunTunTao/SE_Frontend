@@ -133,24 +133,11 @@ const switchRole = (nextRole: string): void => {
 };
 
 const goToDetail = (orderId: string): void => {
-  navigate(`/pages/orders/detail?id=${encodeURIComponent(orderId)}&role=${role.value}`);
-};
-
-const resolveRole = (): 'buyer' | 'seller' => {
-  // 优先读取 store 中的意图（用于 switchTab 无法携带 query 的场景）
-  if (store.orderRoleIntent !== 'buyer') {
-    const intent = store.orderRoleIntent;
-    store.orderRoleIntent = 'buyer'; // 重置
-    return intent;
-  }
-  const pages = getCurrentPages();
-  const current = pages[pages.length - 1] as { options?: Record<string, string> };
-  return current.options?.role === 'seller' ? 'seller' : 'buyer';
+  navigate(`/pages/orders/detail?id=${encodeURIComponent(orderId)}`);
 };
 
 onMounted(() => {
   if (!ensureVerifiedUser(undefined, { replace: true })) return;
-  role.value = resolveRole();
   void fetchOrders();
 });
 </script>

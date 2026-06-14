@@ -800,6 +800,7 @@ const applyFilterSheet = async (): Promise<void> => {
   store.itemFilter.maxPrice = parsePrice(filterDraft.maxPrice);
   store.itemFilter.sortBy = filterDraft.sortBy;
   store.itemFilter.tradeLocations = [...filterDraft.tradeLocations];
+  store.itemFilter.page = 1;
   closeFilterSheet();
   await fetchBaseItems();
 };

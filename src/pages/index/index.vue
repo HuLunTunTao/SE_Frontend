@@ -19,7 +19,7 @@
             <input
               v-model="form.keyword"
               class="search-bar__input"
-              :placeholder="searchPlaceholder"
+              :placeholder="placeholderVisible ? ' ' : '搜索商品、描述、卖家'"
               confirm-type="search"
               @focus="onSearchFocus"
               @blur="onSearchBlur"

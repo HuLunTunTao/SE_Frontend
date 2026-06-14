@@ -1,7 +1,11 @@
 <template>
   <page-shell :title="pageTitle" subtitle="订单主链路与状态流转" is-tab-page>
     <!-- 角色切换 -->
-    <segmented-control v-model="role" :options="roleOptions" @update:model-value="switchRole" />
+    <segmented-control
+      :model-value="role"
+      :options="roleOptions"
+      @update:model-value="switchRole"
+    />
 
     <!-- 状态筛选 -->
     <status-filter
@@ -10,9 +14,16 @@
       @update:model-value="activeFilter = $event"
     />
 
+    <!-- 加载状态 -->
+    <empty-state
+      v-if="loading && orders.length === 0"
+      title="正在加载订单"
+      description="请稍候。"
+    />
+
     <!-- 空状态 -->
     <empty-state
-      v-if="filteredOrders.length === 0"
+      v-else-if="filteredOrders.length === 0"
       :title="emptyTitle"
       :description="emptyDescription"
     />
@@ -49,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -60,12 +71,10 @@ import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
-import { useAppStore } from '@/store/app';
+import { showToast } from '@/store/app';
 import type { OrderStatus, OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
-
-const store = useAppStore();
 
 const roleOptions = [
   { label: '买家订单', value: 'buyer' },
@@ -88,11 +97,12 @@ const activeStatuses: Record<string, OrderStatus[]> = {
 const orders = ref<OrderSummary[]>([]);
 const role = ref<'buyer' | 'seller'>('buyer');
 const activeFilter = ref('all');
+const loading = ref(false);
 let fetchId = 0;
 
 onShow(() => {
   setCustomTabBarSelected(3);
-  orders.value = [];
+  if (!ensureVerifiedUser(undefined, { replace: true })) return;
   void fetchOrders();
 });
 
@@ -128,14 +138,36 @@ const orderStatusTone = (status: OrderStatus) => {
 const fetchOrders = async (): Promise<void> => {
   const myId = ++fetchId;
   const currentRole = role.value;
-  const response = await orderApi.getOrders(currentRole);
-  // 丢弃过期响应：用户可能已切换tab或发起新请求
-  if (myId !== fetchId) return;
-  orders.value = response.data.list;
+  loading.value = true;
+  try {
+    const response = await orderApi.getOrders(currentRole);
+    // 丢弃过期响应：用户可能已切换 tab 或发起新请求。
+    if (myId !== fetchId) return;
+    if (!Array.isArray(response.data?.list)) {
+      throw new Error('invalid_order_list_response');
+    }
+    orders.value = response.data.list;
+    console.warn('[orders/list] orders loaded', {
+      role: currentRole,
+      count: response.data.list.length,
+      requestId: response.request_id,
+    });
+  } catch (error) {
+    if (myId !== fetchId) return;
+    orders.value = [];
+    console.error('[orders/list] failed to load orders', {
+      role: currentRole,
+      error,
+    });
+    showToast('订单加载失败，请稍后重试', 'warning');
+  } finally {
+    if (myId === fetchId) loading.value = false;
+  }
 };
 
 const switchRole = (nextRole: string): void => {
-  role.value = nextRole as 'buyer' | 'seller';
+  if (nextRole !== 'buyer' && nextRole !== 'seller') return;
+  role.value = nextRole;
   orders.value = [];
   void fetchOrders();
 };
@@ -143,11 +175,6 @@ const switchRole = (nextRole: string): void => {
 const goToDetail = (orderId: string): void => {
   navigate(`/pages/orders/detail?id=${encodeURIComponent(orderId)}`);
 };
-
-onMounted(() => {
-  if (!ensureVerifiedUser(undefined, { replace: true })) return;
-  void fetchOrders();
-});
 </script>
 
 <style scoped>

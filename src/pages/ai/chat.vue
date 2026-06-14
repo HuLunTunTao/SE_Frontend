@@ -312,6 +312,10 @@ onUnload(() => { /* 清理 */ });
   border-radius: 12px;
   font-size: 14px;
   line-height: 1.5;
+  overflow: hidden;
+  word-wrap: break-word;
+  word-break: break-all;
+  overflow-wrap: break-word;
 }
 
 .msg-bubble-mine {
@@ -327,7 +331,7 @@ onUnload(() => { /* 清理 */ });
   border-bottom-left-radius: 4px;
 }
 
-.msg-text { white-space: pre-wrap; word-break: break-all; }
+.msg-text { white-space: pre-wrap; word-break: break-all; overflow-wrap: break-word; }
 .msg-pending { color: #9B8E7F; font-style: italic; }
 .msg-error { color: #D75644; }
 

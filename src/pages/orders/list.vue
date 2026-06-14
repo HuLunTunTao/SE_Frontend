@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { onHide, onShow } from '@dcloudio/uni-app';
+import { onShow } from '@dcloudio/uni-app';
 import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
@@ -88,27 +88,12 @@ const activeStatuses: Record<string, OrderStatus[]> = {
 const orders = ref<OrderSummary[]>([]);
 const role = ref<'buyer' | 'seller'>('buyer');
 const activeFilter = ref('all');
-let pollTimer: ReturnType<typeof setInterval> | null = null;
 let fetchId = 0;
-
-const startPolling = (): void => {
-  if (pollTimer !== null) clearInterval(pollTimer);
-  pollTimer = setInterval(() => {
-    void fetchOrders();
-  }, 8000);
-};
 
 onShow(() => {
   setCustomTabBarSelected(3);
-  startPolling();
+  orders.value = [];
   void fetchOrders();
-});
-
-onHide(() => {
-  if (pollTimer !== null) {
-    clearInterval(pollTimer);
-    pollTimer = null;
-  }
 });
 
 const pageTitle = computed(() => (role.value === 'buyer' ? '我的订单' : '交易请求'));
@@ -151,7 +136,7 @@ const fetchOrders = async (): Promise<void> => {
 
 const switchRole = (nextRole: string): void => {
   role.value = nextRole as 'buyer' | 'seller';
-  startPolling(); // 切换tab时重建轮询，避免旧tab的请求干扰
+  orders.value = [];
   void fetchOrders();
 };
 

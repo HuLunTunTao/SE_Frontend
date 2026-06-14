@@ -12,16 +12,24 @@
         </view>
       </view>
 
-      <view class="control-card">
-        <view class="search-bar">
+      <view class="control-card" :class="{ 'control-card--search': isSearchMode }">
+        <view class="search-bar" :class="{ 'search-bar--searching': isSearchMode }">
           <text class="search-bar__icon">⌕</text>
-          <input
-            v-model="form.keyword"
-            class="search-bar__input"
-            placeholder="搜索商品、描述、卖家"
-            confirm-type="search"
-            @confirm="applyFilter"
-          />
+          <view class="search-bar__input-wrap">
+            <input
+              v-model="form.keyword"
+              class="search-bar__input"
+              :placeholder="searchPlaceholder"
+              confirm-type="search"
+              @focus="onSearchFocus"
+              @blur="onSearchBlur"
+              @input="onSearchInput"
+              @confirm="applyFilter"
+            />
+            <view v-if="placeholderAnimating && !form.keyword" class="placeholder-slide">
+              <text class="placeholder-slide__text">{{ searchPlaceholder }}</text>
+            </view>
+          </view>
           <button
             class="search-bar__camera ui-button"
             :disabled="loading || imageSearchLoading"
@@ -29,7 +37,10 @@
           >
             识图
           </button>
-          <button class="search-bar__button ui-button" @click="applyFilter">搜索</button>
+          <button v-if="!isSearchMode" class="search-bar__button ui-button" @click="applyFilter">搜索</button>
+          <button v-else class="search-bar__button search-bar__button--clear ui-button" @click="clearSearch">
+            清除
+          </button>
         </view>
 
         <view v-if="isImageSearchMode" class="image-search-banner">
@@ -37,6 +48,11 @@
           <button class="image-search-banner__clear ui-button" @click="clearImageSearchResults">
             清除
           </button>
+        </view>
+
+        <view v-if="isSearchMode && !isImageSearchMode" class="search-banner">
+          <text class="search-banner__text">"{{ searchKeyword }}" 的搜索结果</text>
+          <text v-if="searchTotal > 0" class="search-banner__count">共 {{ searchTotal }} 件</text>
         </view>
 
         <view class="control-row">
@@ -93,9 +109,14 @@
     <view class="feed-space">
       <view v-if="loading && feedItems.length === 0" class="loading">加载中...</view>
       <empty-state
-        v-else-if="feedItems.length === 0"
+        v-else-if="feedItems.length === 0 && !isSearchMode"
         title="暂无商品"
         description="换个筛选条件，或者先发布一件商品。"
+      />
+      <empty-state
+        v-else-if="feedItems.length === 0 && isSearchMode"
+        title="暂时没有找到相关商品"
+        description="试试更具体地描述需求，例如'想买一本大一高数教材'"
       />
       <view v-else class="waterfall">
         <view class="waterfall__column">
@@ -191,6 +212,12 @@
         </view>
       </view>
       <view v-if="loading && feedItems.length > 0" class="loading">正在加载下一屏...</view>
+      <view
+        v-else-if="isSearchMode && !hasMoreSearch && feedItems.length > 0 && !loading"
+        class="loading"
+      >
+        没有更多搜索结果了
+      </view>
     </view>
 
     <view v-if="isFilterSheetOpen" class="sheet-mask" @click="closeFilterSheet">
@@ -424,10 +451,80 @@ const activeFeed = ref<FeedType>('recommend');
 const isFilterSheetOpen = ref(false);
 const isAltchaPanelOpen = ref(false);
 const isImageSearchMode = ref(false);
+const isSearchFocused = ref(false);
+const searchTotal = ref(0);
+const searchPage = ref(1);
+const hasMoreSearch = ref(false);
 const directTradeLocations = tradeLocationOptions.slice(0, 3);
 const form = reactive({
   keyword: store.itemFilter.keyword,
 });
+
+// ── 搜索模式 ──────────────────────────────────────────────────────────
+const searchKeyword = computed(() => form.keyword.trim());
+const isSearchMode = computed(() => searchKeyword.value.length > 0);
+
+// ── placeholder 轮播 ──────────────────────────────────────────────────
+const exactExamples = [
+  '高数教材', '线性代数', '概率论教材', '四级真题', '六级真题',
+  '考研数学', '台灯', '自行车', '显示器', '键盘', '鼠标', '路由器', '耳机',
+];
+const intentExamples = [
+  '想买一本大一高数教材', '宿舍用的小台灯', '适合考研复习的资料',
+  '便宜一点的二手自行车', '想找计算机专业课本', '需要一个外接显示器写代码',
+  '想买不用太新的键盘', '适合上网课的耳机', '预算 50 元以内的学习用品',
+  '想买搬宿舍能用的收纳箱', '有没有便宜的英语考试资料', '想找可以自提的生活用品',
+];
+
+const searchPlaceholder = ref('搜索商品、描述、卖家');
+const placeholderAnimating = ref(false);
+let placeholderTimer: ReturnType<typeof setInterval> | null = null;
+let lastPlaceholderIndex = -1;
+
+function pickPlaceholder(): string {
+  // 在准确搜索和意图搜索之间交替
+  const useIntent = Math.random() > 0.5;
+  const pool = useIntent ? intentExamples : exactExamples;
+  let idx = Math.floor(Math.random() * pool.length);
+  if (idx === lastPlaceholderIndex) idx = (idx + 1) % pool.length;
+  lastPlaceholderIndex = idx;
+  return pool[idx] ?? '搜索商品';
+}
+
+function startPlaceholderRotation(): void {
+  if (placeholderTimer !== null) return;
+  // 首次不立即切换，等 3 秒
+  placeholderTimer = setInterval(() => {
+    if (isSearchFocused.value || form.keyword.trim().length > 0) return;
+    searchPlaceholder.value = pickPlaceholder();
+  }, 3000);
+}
+
+function stopPlaceholderRotation(): void {
+  if (placeholderTimer !== null) {
+    clearInterval(placeholderTimer);
+    placeholderTimer = null;
+  }
+}
+
+function onSearchFocus(): void {
+  isSearchFocused.value = true;
+}
+
+function onSearchBlur(): void {
+  isSearchFocused.value = false;
+  // 失焦后如果没有输入内容，恢复轮播
+  if (form.keyword.trim().length === 0) {
+    startPlaceholderRotation();
+  }
+}
+
+function onSearchInput(): void {
+  // 用户开始输入，暂停轮播
+  if (form.keyword.trim().length > 0) {
+    stopPlaceholderRotation();
+  }
+}
 const sortOptions: { label: string; value: ItemFilter['sortBy'] }[] = [
   { label: '最新发布', value: 'latest' },
   { label: '价格从低到高', value: 'price_asc' },
@@ -467,17 +564,60 @@ const fetchBaseItems = async (): Promise<void> => {
   try {
     const response = await itemApi.getItems(store.itemFilter);
     baseItems.value = response.data.list;
+    searchTotal.value = response.data.pagination.total;
+    searchPage.value = 1;
+    hasMoreSearch.value = response.data.pagination.page < response.data.pagination.total_pages;
     feedItems.value = [];
     currentPage.value = 0;
-    appendNextScreen();
+
+    if (isSearchMode.value) {
+      // 搜索模式：直接展示第一页，不循环
+      feedItems.value = baseItems.value.map((item, i) => ({
+        ...item,
+        render_id: `${item.item_id}_search_1_${i}`,
+      }));
+    } else {
+      appendNextScreen();
+    }
   } catch {
     baseItems.value = [];
     feedItems.value = [];
-    currentPage.value = 0;
+    searchTotal.value = 0;
+    hasMoreSearch.value = false;
     showToast('商品加载失败，请稍后重试', 'warning');
   } finally {
     loading.value = false;
   }
+};
+
+const loadMoreSearchResults = async (): Promise<void> => {
+  if (!isSearchMode.value || !hasMoreSearch.value || loading.value) return;
+  loading.value = true;
+  try {
+    store.itemFilter.page = searchPage.value + 1;
+    const response = await itemApi.getItems(store.itemFilter);
+    const newItems = response.data.list.map((item, i) => ({
+      ...item,
+      render_id: `${item.item_id}_search_${searchPage.value + 1}_${i}`,
+    }));
+    feedItems.value = [...feedItems.value, ...newItems];
+    searchPage.value += 1;
+    hasMoreSearch.value = response.data.pagination.page < response.data.pagination.total_pages;
+  } catch {
+    showToast('加载更多失败', 'warning');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const clearSearch = (): void => {
+  form.keyword = '';
+  store.itemFilter.keyword = '';
+  store.itemFilter.page = 1;
+  searchTotal.value = 0;
+  hasMoreSearch.value = false;
+  searchPlaceholder.value = '搜索商品、描述、卖家';
+  fetchBaseItems();
 };
 
 const renderSingleScreenItems = (items: ItemSummary[]): void => {
@@ -490,6 +630,13 @@ const renderSingleScreenItems = (items: ItemSummary[]): void => {
 };
 
 const appendNextScreen = (): void => {
+  if (isSearchMode.value) {
+    // 搜索模式：有限分页，不循环
+    if (!hasMoreSearch.value) return;
+    void loadMoreSearchResults();
+    return;
+  }
+  // 自由探索模式：无限循环
   if (baseItems.value.length === 0) {
     feedItems.value = [];
     return;
@@ -509,6 +656,11 @@ const appendNextScreen = (): void => {
 
 const applyFilter = async (): Promise<void> => {
   store.itemFilter.keyword = form.keyword.trim();
+  store.itemFilter.page = 1;
+  stopPlaceholderRotation();
+  if (form.keyword.trim().length === 0) {
+    searchPlaceholder.value = '搜索商品、描述、卖家';
+  }
   await fetchBaseItems();
 };
 
@@ -662,6 +814,9 @@ const goTo = (url: string): void => {
 
 onShow(() => {
   setCustomTabBarSelected(0);
+  if (form.keyword.trim().length === 0) {
+    startPlaceholderRotation();
+  }
 });
 
 onReachBottom(() => {
@@ -677,6 +832,7 @@ onReachBottom(() => {
 
 onMounted(() => {
   store.itemFilter = { ...defaultItemFilter, ...store.itemFilter };
+  startPlaceholderRotation();
   void fetchBaseItems();
 });
 </script>
@@ -840,6 +996,69 @@ onMounted(() => {
 .search-bar__camera[disabled] {
   color: #8aa995;
   background: #eef4ef;
+}
+
+.control-card--search {
+  border-color: #00873c;
+  background: #f6faf0;
+}
+
+.search-bar--searching {
+  border-color: #00873c;
+}
+
+.search-bar__input-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.search-bar__button--clear {
+  background: #8b7355;
+}
+
+.placeholder-slide {
+  position: absolute;
+  top: 0;
+  left: 16rpx;
+  right: 0;
+  height: 82rpx;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  animation: placeholderSlideIn 300ms ease-out;
+}
+
+.placeholder-slide__text {
+  font-size: 28rpx;
+  color: #aca89b;
+  white-space: nowrap;
+}
+
+@keyframes placeholderSlideIn {
+  from { opacity: 0; transform: translateY(40rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.search-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 20rpx;
+  margin-top: 12rpx;
+  background: #e8f3ec;
+  border-radius: 8rpx;
+}
+
+.search-banner__text {
+  font-size: 25rpx;
+  color: #00873c;
+  font-weight: 500;
+}
+
+.search-banner__count {
+  font-size: 22rpx;
+  color: #8aa995;
 }
 
 .image-search-banner {

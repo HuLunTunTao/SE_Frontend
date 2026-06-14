@@ -27,6 +27,7 @@ export const itemApi = {
         max_price: filter.maxPrice !== null ? filter.maxPrice.toFixed(2) : null,
         sort: filter.sortBy === 'latest' ? 'newest' : filter.sortBy,
         trade_location: filter.tradeLocations.length === 0 ? null : filter.tradeLocations.join(','),
+        page: filter.page ?? null,
       })}`,
       method: 'GET',
       token: null,

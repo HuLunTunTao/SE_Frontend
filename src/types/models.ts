@@ -215,6 +215,7 @@ export type ItemFilter = {
   sortBy: 'latest' | 'price_asc' | 'price_desc';
   status: ItemStatus | 'all';
   tradeLocations: TradeLocation[];
+  page?: number;
 };
 
 export type ItemForm = {

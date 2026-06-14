@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onHide, onShow } from '@dcloudio/uni-app';
 import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
@@ -88,10 +88,24 @@ const activeStatuses: Record<string, OrderStatus[]> = {
 const orders = ref<OrderSummary[]>([]);
 const role = ref<'buyer' | 'seller'>('buyer');
 const activeFilter = ref('all');
+let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 onShow(() => {
   setCustomTabBarSelected(3);
   void fetchOrders();
+  // 轮询刷新：在页面可见时每 8 秒拉取一次
+  if (pollTimer === null) {
+    pollTimer = setInterval(() => {
+      void fetchOrders();
+    }, 8000);
+  }
+});
+
+onHide(() => {
+  if (pollTimer !== null) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
 });
 
 const pageTitle = computed(() => (role.value === 'buyer' ? '我的订单' : '交易请求'));

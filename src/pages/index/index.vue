@@ -26,8 +26,12 @@
               @input="onSearchInput"
               @confirm="applyFilter"
             />
-            <view v-if="placeholderAnimating && !form.keyword" class="placeholder-slide">
-              <text class="placeholder-slide__text">{{ searchPlaceholder }}</text>
+            <view
+              v-if="!isSearchFocused && !form.keyword"
+              class="placeholder-overlay"
+              :class="{ 'placeholder-overlay--hidden': !placeholderVisible }"
+            >
+              <text class="placeholder-overlay__text">{{ searchPlaceholder }}</text>
             </view>
           </view>
           <button
@@ -477,27 +481,42 @@ const intentExamples = [
 ];
 
 const searchPlaceholder = ref('搜索商品、描述、卖家');
-const placeholderAnimating = ref(false);
+const placeholderVisible = ref(true);
 let placeholderTimer: ReturnType<typeof setInterval> | null = null;
-let lastPlaceholderIndex = -1;
+let lastExactIdx = -1;
+let lastIntentIdx = -1;
+// 轮流标志：true=准确搜索, false=意图搜索
+let toggleExactNext = true;
 
-function pickPlaceholder(): string {
-  // 在准确搜索和意图搜索之间交替
-  const useIntent = Math.random() > 0.5;
-  const pool = useIntent ? intentExamples : exactExamples;
-  let idx = Math.floor(Math.random() * pool.length);
-  if (idx === lastPlaceholderIndex) idx = (idx + 1) % pool.length;
-  lastPlaceholderIndex = idx;
-  return pool[idx] ?? '搜索商品';
+function pickPlaceholder(): { text: string; isExact: boolean } {
+  toggleExactNext = !toggleExactNext;
+  if (toggleExactNext) {
+    // 准确搜索案例
+    let idx = Math.floor(Math.random() * exactExamples.length);
+    if (idx === lastExactIdx) idx = (idx + 1) % exactExamples.length;
+    lastExactIdx = idx;
+    return { text: exactExamples[idx] ?? '搜索商品', isExact: true };
+  } else {
+    // 意图搜索案例
+    let idx = Math.floor(Math.random() * intentExamples.length);
+    if (idx === lastIntentIdx) idx = (idx + 1) % intentExamples.length;
+    lastIntentIdx = idx;
+    return { text: intentExamples[idx] ?? '搜索商品', isExact: false };
+  }
 }
 
 function startPlaceholderRotation(): void {
   if (placeholderTimer !== null) return;
-  // 首次不立即切换，等 3 秒
   placeholderTimer = setInterval(() => {
     if (isSearchFocused.value || form.keyword.trim().length > 0) return;
-    searchPlaceholder.value = pickPlaceholder();
-  }, 3000);
+    // 触发退出动画
+    placeholderVisible.value = false;
+    setTimeout(() => {
+      const picked = pickPlaceholder();
+      searchPlaceholder.value = picked.text;
+      placeholderVisible.value = true;
+    }, 250);
+  }, 3500);
 }
 
 function stopPlaceholderRotation(): void {
@@ -509,20 +528,21 @@ function stopPlaceholderRotation(): void {
 
 function onSearchFocus(): void {
   isSearchFocused.value = true;
+  placeholderVisible.value = false;
 }
 
 function onSearchBlur(): void {
   isSearchFocused.value = false;
-  // 失焦后如果没有输入内容，恢复轮播
   if (form.keyword.trim().length === 0) {
+    placeholderVisible.value = true;
     startPlaceholderRotation();
   }
 }
 
 function onSearchInput(): void {
-  // 用户开始输入，暂停轮播
   if (form.keyword.trim().length > 0) {
     stopPlaceholderRotation();
+    placeholderVisible.value = false;
   }
 }
 const sortOptions: { label: string; value: ItemFilter['sortBy'] }[] = [
@@ -1018,7 +1038,7 @@ onMounted(() => {
   background: #8b7355;
 }
 
-.placeholder-slide {
+.placeholder-overlay {
   position: absolute;
   top: 0;
   left: 16rpx;
@@ -1027,18 +1047,22 @@ onMounted(() => {
   display: flex;
   align-items: center;
   pointer-events: none;
-  animation: placeholderSlideIn 300ms ease-out;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.placeholder-slide__text {
+.placeholder-overlay--hidden {
+  opacity: 0;
+  transform: translateY(-40rpx);
+}
+
+.placeholder-overlay__text {
   font-size: 28rpx;
   color: #aca89b;
   white-space: nowrap;
-}
-
-@keyframes placeholderSlideIn {
-  from { opacity: 0; transform: translateY(40rpx); }
-  to { opacity: 1; transform: translateY(0); }
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .search-banner {

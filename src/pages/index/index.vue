@@ -41,16 +41,8 @@
           >
             识图
           </button>
-          <!-- 搜索状态且未修改文字 → 清除；否则 → 搜索 -->
+          <!-- 搜索按钮始终可见 -->
           <button
-            v-if="isSearchMode && !hasModifiedInput"
-            class="search-bar__button search-bar__button--clear ui-button"
-            @click="clearSearch"
-          >
-            清除
-          </button>
-          <button
-            v-else
             class="search-bar__button ui-button"
             :disabled="!form.keyword.trim()"
             @click="applyFilter"
@@ -67,8 +59,11 @@
         </view>
 
         <view v-if="isSearchMode && !isImageSearchMode" class="search-banner">
-          <text class="search-banner__text">"{{ submittedKeyword }}" 的搜索结果</text>
-          <text v-if="searchTotal > 0" class="search-banner__count">共 {{ searchTotal }} 件</text>
+          <view class="search-banner__left">
+            <text class="search-banner__text">"{{ submittedKeyword }}" 的搜索结果</text>
+            <text v-if="searchTotal > 0" class="search-banner__count">共 {{ searchTotal }} 件</text>
+          </view>
+          <button class="search-banner__clear ui-button" @click="clearSearch">清除</button>
         </view>
 
         <view class="control-row">
@@ -481,8 +476,6 @@ const form = reactive({
 const submittedKeyword = ref('');
 const isSearchMode = computed(() => submittedKeyword.value.length > 0);
 const isSearchLoading = ref(false);
-// 用户是否修改了输入框文字（与已提交的关键词不同）
-const hasModifiedInput = computed(() => form.keyword.trim() !== submittedKeyword.value);
 
 // ── placeholder 轮播 ──────────────────────────────────────────────────
 const exactExamples = [
@@ -1069,8 +1062,13 @@ onMounted(() => {
   overflow: hidden;
 }
 
-.search-bar__button--clear {
-  background: #8b7355;
+.search-banner__clear {
+  padding: 6rpx 20rpx;
+  font-size: 22rpx;
+  color: #8b7355;
+  background: transparent;
+  border: 1px solid #c4b99a;
+  border-radius: 6rpx;
 }
 
 .placeholder-overlay {
@@ -1104,10 +1102,18 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12rpx 20rpx;
+  padding: 10rpx 16rpx;
   margin-top: 12rpx;
   background: #e8f3ec;
   border-radius: 8rpx;
+}
+
+.search-banner__left {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  flex: 1;
+  min-width: 0;
 }
 
 .search-banner__text {

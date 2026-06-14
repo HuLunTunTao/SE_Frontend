@@ -299,9 +299,9 @@ const fetchWallet = async (): Promise<void> => {
 const fetchLatestAppeal = async (): Promise<void> => {
   try {
     const response = await appealApi.getLatestAppeal();
-    latestAppeal.value = response.data;
+    latestAppeal.value = response.data; // 200+null 表示无申诉记录
   } catch {
-    latestAppeal.value = null;
+    // 网络异常等真实错误时忽略
   }
 };
 

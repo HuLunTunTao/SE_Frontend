@@ -262,8 +262,18 @@ function goItemDetail(itemId: number) {
   navigate(`${ROUTES.itemDetail}?item_id=${itemId}`, { mode: 'push' });
 }
 
-onMounted(() => {
-  loading.value = false; // 页面就绪，不发请求，等用户输入
+onMounted(async () => {
+  // 从历史页进入时携带 conversation_id
+  const pages = getCurrentPages();
+  const page = pages[pages.length - 1];
+  const query = (page as { options?: Record<string, string> }).options ?? {};
+  const convIdFromQuery = Number(query['conversation_id']);
+
+  if (convIdFromQuery > 0) {
+    conversationId.value = convIdFromQuery;
+    await loadMessages();
+  }
+  loading.value = false;
 });
 
 onHide(() => { /* 保持状态 */ });

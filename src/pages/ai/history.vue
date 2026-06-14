@@ -93,9 +93,8 @@ function goChat() {
   navigate(ROUTES.aiChat, { mode: 'replace' });
 }
 
-function goConversation(_id: number) {
-  // 返回 chat 页；实际对话由 chat 页自己创建新会话
-  navigate(ROUTES.aiChat, { mode: 'replace' });
+function goConversation(id: number) {
+  navigate(`${ROUTES.aiChat}?conversation_id=${id}`, { mode: 'replace' });
 }
 
 onMounted(loadList);

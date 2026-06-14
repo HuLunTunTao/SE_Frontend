@@ -592,13 +592,14 @@ const fetchBaseItems = async (): Promise<void> => {
     feedItems.value = [];
     currentPage.value = 0;
 
-    if (isSearchMode.value) {
+    if (submittedKeyword.value.length > 0) {
       // 搜索模式：直接展示第一页，不循环
       feedItems.value = baseItems.value.map((item, i) => ({
         ...item,
         render_id: `${item.item_id}_search_1_${i}`,
       }));
     } else {
+      // 自由探索模式：保留原始无限列表
       appendNextScreen();
     }
   } catch {
@@ -613,7 +614,7 @@ const fetchBaseItems = async (): Promise<void> => {
 };
 
 const loadMoreSearchResults = async (): Promise<void> => {
-  if (!isSearchMode.value || !hasMoreSearch.value || loading.value) return;
+  if (submittedKeyword.value.length === 0 || !hasMoreSearch.value || loading.value) return;
   loading.value = true;
   try {
     store.itemFilter.page = searchPage.value + 1;
@@ -655,13 +656,13 @@ const renderSingleScreenItems = (items: ItemSummary[]): void => {
 };
 
 const appendNextScreen = (): void => {
-  if (isSearchMode.value) {
+  if (submittedKeyword.value.length > 0) {
     // 搜索模式：有限分页，不循环
     if (!hasMoreSearch.value) return;
     void loadMoreSearchResults();
     return;
   }
-  // 自由探索模式：无限循环
+  // 自由探索模式：无限循环（原始行为，不变）
   if (baseItems.value.length === 0) {
     feedItems.value = [];
     return;

@@ -120,7 +120,7 @@ onMounted(loadList);
 .back-icon { font-size: 20px; color: #736b61; }
 .header-title { font-size: 16px; font-weight: 600; color: #1c1c1c; }
 
-.history-list { flex: 1; padding: 12px 16px; box-sizing: border-box; }
+.history-list { flex: 1; padding: 12px 16px; padding-bottom: 64px; box-sizing: border-box; }
 
 .loading-hint { text-align: center; padding: 20px; color: #736b61; font-size: 13px; }
 

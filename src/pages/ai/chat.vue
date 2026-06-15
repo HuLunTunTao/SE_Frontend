@@ -123,11 +123,12 @@ async function loadMessages() {
   if (conversationId.value === 0) return;
   try {
     const res = await aiApi.listMessages(conversationId.value, 1, 50);
-    messages.value = res.data.list.reverse();
+    messages.value = [...res.data.list].reverse();
     if (messages.value.length > 0) {
       latestMessageId = Math.max(...messages.value.map((m) => m.id));
     }
-  } catch { /* ignore */ }
+    scrollToBottom();
+  } catch { uni.showToast({ title: '加载消息失败', icon: 'none' }) }
 }
 
 async function loadMore() {
@@ -257,7 +258,7 @@ function goBack() {
 }
 
 function goHistory() {
-  navigate(ROUTES.aiHistory, { mode: 'replace' });
+  navigate(ROUTES.aiHistory, { mode: 'push' });
 }
 
 function goItemDetail(itemId: number) {
@@ -273,6 +274,7 @@ onMounted(async () => {
 
   if (convIdFromQuery > 0) {
     conversationId.value = convIdFromQuery;
+    aiApi.getConversation(convIdFromQuery).then(r => { convTitle.value = r.data.title || '问AI' }).catch(() => {});
     await loadMessages();
   }
   loading.value = false;
@@ -416,7 +418,7 @@ onUnload(() => { /* 清理 */ });
   padding: 8px 16px;
   background: #00873C;
   color: #fff;
-  border-radius: 18px;
+  border-radius: 4px;
   font-size: 13px;
 }
 

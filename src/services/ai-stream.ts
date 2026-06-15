@@ -36,7 +36,7 @@ export interface StreamContentDelta {
 export interface StreamItemCards {
   seq: number;
   type: 'item_cards';
-  items: Array<{ item_id: number; name: string; price: string }>;
+  items: Array<{ item_id: number; name: string; price: string; cover_image: string | null }>;
 }
 
 export interface StreamDone {

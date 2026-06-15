@@ -38,25 +38,27 @@
             <text v-else class="msg-text">{{ msg.content_markdown }}</text>
           </view>
           <!-- 商品卡片 -->
-          <view v-if="msg.item_cards && msg.item_cards.length > 0" class="item-cards">
-            <view
-              v-for="card in msg.item_cards"
-              :key="card.item_id"
-              class="item-card"
-              @click="goItemDetail(card.item_id)"
-            >
-              <image
-                v-if="card.cover_image"
-                :src="card.cover_image"
-                class="card-cover"
-                mode="aspectFill"
-              />
-              <view class="card-info">
-                <text class="card-name">{{ card.name }}</text>
-                <text class="card-price">¥{{ card.price }}</text>
+          <scroll-view v-if="msg.item_cards && msg.item_cards.length > 0" class="item-cards-scroll" scroll-x :show-scrollbar="false">
+            <view class="item-cards-row">
+              <view
+                v-for="card in msg.item_cards"
+                :key="card.item_id"
+                class="item-card"
+                @click="goItemDetail(card.item_id)"
+              >
+                <image
+                  v-if="card.cover_image"
+                  :src="card.cover_image"
+                  class="card-cover"
+                  mode="aspectFill"
+                />
+                <view class="card-info">
+                  <text class="card-name">{{ card.name }}</text>
+                  <text class="card-price">¥{{ card.price }}</text>
+                </view>
               </view>
             </view>
-          </view>
+          </scroll-view>
         </view>
       </view>
 
@@ -223,7 +225,7 @@ function sendWithStream(text: string, tempAiMsg: AiMessageItem): Promise<void> {
               item_id: it.item_id,
               name: it.name,
               price: it.price,
-              cover_image: null,
+              cover_image: it.cover_image ?? null,
             })),
           });
         },
@@ -259,7 +261,7 @@ function goHistory() {
 }
 
 function goItemDetail(itemId: number) {
-  navigate(`${ROUTES.itemDetail}?item_id=${itemId}`, { mode: 'push' });
+  navigate(`${ROUTES.itemDetail}?id=${itemId}`, { mode: 'push' });
 }
 
 onMounted(async () => {
@@ -371,18 +373,22 @@ onUnload(() => { /* 清理 */ });
 .msg-pending { color: #9B8E7F; font-style: italic; }
 .msg-error { color: #D75644; }
 
-.item-cards { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.item-cards-scroll { margin-top: 8px; white-space: nowrap; }
+.item-cards-row { display: flex; flex-direction: row; gap: 8px; padding-bottom: 4px; }
 .item-card {
   display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 140px;
   background: #fff;
   border: 1px solid #e8e4db;
   border-radius: 8px;
   overflow: hidden;
 }
-.card-cover { width: 60px; height: 60px; background: #f0ebe0; }
-.card-info { flex: 1; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; }
-.card-name { font-size: 13px; color: #2C2416; }
-.card-price { font-size: 14px; color: #D75644; font-weight: 600; margin-top: 2px; }
+.card-cover { width: 140px; height: 100px; background: #f0ebe0; }
+.card-info { padding: 8px 10px; }
+.card-name { font-size: 12px; color: #2C2416; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.card-price { font-size: 14px; color: #D75644; font-weight: 600; margin-top: 4px; }
 
 .empty-hint { text-align: center; padding: 40px; color: #9B8E7F; font-size: 14px; }
 

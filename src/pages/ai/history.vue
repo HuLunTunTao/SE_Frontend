@@ -105,38 +105,39 @@ onMounted(loadList);
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #FDFBF6;
+  background: #f3f1e8;
 }
 
 .history-header {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #e8e4db;
+  background: #fdfbf6;
+  border-bottom: 1px solid #e5e0d6;
 }
 
 .back-btn { padding-right: 12px; }
-.back-icon { font-size: 20px; color: #736B61; }
-.header-title { font-size: 16px; font-weight: 600; color: #2C2416; }
+.back-icon { font-size: 20px; color: #736b61; }
+.header-title { font-size: 16px; font-weight: 600; color: #1c1c1c; }
 
-.history-list { flex: 1; padding: 12px 16px; }
+.history-list { flex: 1; padding: 12px 16px; box-sizing: border-box; }
 
-.loading-hint { text-align: center; padding: 20px; color: #9B8E7F; font-size: 13px; }
+.loading-hint { text-align: center; padding: 20px; color: #736b61; font-size: 13px; }
 
 .conv-item {
   display: flex;
   align-items: center;
   padding: 14px 12px;
-  background: #fff;
-  border-radius: 8px;
+  background: #fdfbf6;
+  border-radius: 4px;
   margin-bottom: 8px;
-  border: 1px solid #e8e4db;
+  border: 1px solid #e5e0d6;
+  overflow: hidden;
 }
 
-.conv-info { flex: 1; }
-.conv-title { font-size: 15px; color: #2C2416; display: block; margin-bottom: 4px; }
-.conv-time { font-size: 12px; color: #9B8E7F; }
+.conv-info { flex: 1; min-width: 0; }
+.conv-title { font-size: 15px; color: #1c1c1c; display: block; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-time { font-size: 12px; color: #736b61; }
 
 .conv-delete { padding: 4px 8px; }
 .delete-icon { font-size: 16px; }
@@ -144,32 +145,32 @@ onMounted(loadList);
 .empty-hint {
   text-align: center;
   padding: 60px 0;
-  color: #9B8E7F;
+  color: #736b61;
   font-size: 14px;
 }
 
 .new-chat-btn {
   margin-top: 16px;
   padding: 8px 24px;
-  background: #00873C;
+  background: #00873c;
   color: #fff;
-  border-radius: 20px;
+  border-radius: 4px;
   font-size: 14px;
   display: inline-block;
 }
 
 .bottom-bar {
   padding: 12px 16px;
-  background: #fff;
-  border-top: 1px solid #e8e4db;
+  background: #fdfbf6;
+  border-top: 1px solid #e5e0d6;
 }
 
 .new-btn {
   text-align: center;
   padding: 10px;
-  background: #00873C;
+  background: #00873c;
   color: #fff;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 14px;
 }
 </style>

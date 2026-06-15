@@ -90,11 +90,11 @@ function formatTime(ts: number): string {
 }
 
 function goChat() {
-  navigate(ROUTES.aiChat, { mode: 'replace' });
+  navigate(ROUTES.aiChat, { mode: 'push' });
 }
 
 function goConversation(id: number) {
-  navigate(`${ROUTES.aiChat}?conversation_id=${id}`, { mode: 'replace' });
+  navigate(`${ROUTES.aiChat}?conversation_id=${id}`, { mode: 'push' });
 }
 
 onMounted(loadList);
@@ -160,6 +160,10 @@ onMounted(loadList);
 }
 
 .bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
   padding: 12px 16px;
   background: #fdfbf6;
   border-top: 1px solid #e5e0d6;

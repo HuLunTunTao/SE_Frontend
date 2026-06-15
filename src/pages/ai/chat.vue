@@ -297,8 +297,8 @@ onUnload(() => { /* 清理 */ });
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #e8e4db;
+  background: #fdfbf6;
+  border-bottom: 1px solid #e5e0d6;
 }
 
 .back-btn { padding-right: 12px; }
@@ -349,17 +349,17 @@ onUnload(() => { /* 清理 */ });
 }
 
 .msg-bubble-mine {
-  background: #00873C;
+  background: #00873c;
   color: #fff;
-  border-bottom-right-radius: 4px;
+  border-radius: 4px;
   align-self: flex-end;
 }
 
 .msg-bubble-ai {
-  background: #fff;
-  color: #2C2416;
-  border: 1px solid #e8e4db;
-  border-bottom-left-radius: 4px;
+  background: #fdfbf6;
+  color: #1c1c1c;
+  border: 1px solid #e5e0d6;
+  border-radius: 4px;
   align-self: flex-start;
 }
 
@@ -373,22 +373,23 @@ onUnload(() => { /* 清理 */ });
 .msg-pending { color: #9B8E7F; font-style: italic; }
 .msg-error { color: #D75644; }
 
-.item-cards-scroll { margin-top: 8px; white-space: nowrap; }
-.item-cards-row { display: flex; flex-direction: row; gap: 8px; padding-bottom: 4px; }
+.item-cards-scroll { margin-top: 10px; white-space: nowrap; }
+.item-cards-row { display: flex; flex-direction: row; gap: 10px; padding-bottom: 2px; }
 .item-card {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 140px;
-  background: #fff;
-  border: 1px solid #e8e4db;
-  border-radius: 8px;
+  width: 160px;
+  background: #fdfbf6;
+  border: 1px solid #e5e0d6;
+  border-radius: 4px;
   overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
-.card-cover { width: 140px; height: 100px; background: #f0ebe0; }
-.card-info { padding: 8px 10px; }
-.card-name { font-size: 12px; color: #2C2416; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-.card-price { font-size: 14px; color: #D75644; font-weight: 600; margin-top: 4px; }
+.card-cover { width: 160px; height: 120px; background: #f3f1e8; }
+.card-info { padding: 10px 12px; }
+.card-name { font-size: 13px; color: #1c1c1c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 1.4; }
+.card-price { font-size: 15px; color: #00873c; font-weight: 600; margin-top: 4px; }
 
 .empty-hint { text-align: center; padding: 40px; color: #9B8E7F; font-size: 14px; }
 
@@ -396,8 +397,8 @@ onUnload(() => { /* 清理 */ });
   display: flex;
   align-items: center;
   padding: 10px 12px;
-  background: #fff;
-  border-top: 1px solid #e8e4db;
+  background: #fdfbf6;
+  border-top: 1px solid #e5e0d6;
   gap: 8px;
 }
 
@@ -405,8 +406,8 @@ onUnload(() => { /* 清理 */ });
   flex: 1;
   height: 36px;
   padding: 0 12px;
-  background: #F5F0E8;
-  border-radius: 18px;
+  background: #f3f1e8;
+  border-radius: 4px;
   font-size: 14px;
   border: none;
 }

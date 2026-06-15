@@ -307,21 +307,36 @@ onUnload(() => { /* 清理 */ });
 
 .msg-list {
   flex: 1;
+  width: 100%;
+  min-width: 0;
   padding: 12px 16px;
+  box-sizing: border-box;
   overflow-y: auto;
 }
 
 .loading-hint { text-align: center; padding: 8px; color: #9B8E7F; font-size: 12px; }
 
-.msg-wrapper { margin-bottom: 16px; }
+.msg-wrapper {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
 
-.msg-row { display: flex; }
+.msg-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
 .msg-mine { justify-content: flex-end; }
 .msg-ai { flex-direction: column; }
 
 .msg-bubble {
   max-width: 80%;
+  min-width: 0;
   padding: 10px 14px;
+  box-sizing: border-box;
   border-radius: 12px;
   font-size: 14px;
   line-height: 1.5;
@@ -353,10 +368,6 @@ onUnload(() => { /* 清理 */ });
   max-width: 100%;
 }
 
-.msg-row {
-  width: 100%;
-  overflow-x: hidden;
-}
 .msg-pending { color: #9B8E7F; font-style: italic; }
 .msg-error { color: #D75644; }
 

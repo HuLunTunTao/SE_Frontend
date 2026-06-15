@@ -323,6 +323,7 @@ const handleConfirmAction = async (): Promise<void> => {
   showConfirmSheet.value = false;
   if (!order.value || isActing.value) return;
   isActing.value = true;
+  let actionSucceeded = false;
 
   try {
     switch (pendingActionKey.value) {
@@ -332,6 +333,7 @@ const handleConfirmAction = async (): Promise<void> => {
           handleActionError(error.message);
           return;
         }
+        actionSucceeded = true;
         showToast('模拟付款成功');
         break;
       }
@@ -341,6 +343,7 @@ const handleConfirmAction = async (): Promise<void> => {
           handleActionError(error.message);
           return;
         }
+        actionSucceeded = true;
         showToast(order.value.status === 'escrowed' ? '已协商退款' : '已取消订单');
         break;
       }
@@ -350,6 +353,7 @@ const handleConfirmAction = async (): Promise<void> => {
           handleActionError(error.message);
           return;
         }
+        actionSucceeded = true;
         showToast('已确认收货');
         break;
       }
@@ -359,6 +363,7 @@ const handleConfirmAction = async (): Promise<void> => {
           handleActionError(error.message);
           return;
         }
+        actionSucceeded = true;
         showToast('已确认交付');
         break;
       }
@@ -373,7 +378,16 @@ const handleConfirmAction = async (): Promise<void> => {
         showToast('该操作暂未接入', 'warning');
         break;
     }
-    await fetchOrder();
+    // 操作成功后尝试刷新订单详情
+    // 如果刷新失败，保留成功状态，用户可以手动刷新页面
+    if (actionSucceeded) {
+      await fetchOrder();
+      // 如果刷新失败（loadError 为 true），清除错误状态，保留成功提示
+      if (loadError.value) {
+        loadError.value = false;
+        console.warn('[order] 操作成功后刷新订单详情失败，用户可手动刷新页面');
+      }
+    }
   } finally {
     isActing.value = false;
   }

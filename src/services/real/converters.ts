@@ -189,6 +189,7 @@ export const toItemDetailFromBuyer = (item: BuyerItemDetailResponse): ItemDetail
   description: item.description,
   images: item.images,
   contact: item.seller.contact ?? '',
+  seller_avatar: item.seller.avatar ?? null,
   seller_avg_rating: item.seller_avg_rating ?? null,
   seller_completed_order_count: item.seller_completed_order_count ?? 0,
 });
@@ -229,6 +230,7 @@ export const toItemDetailFromSeller = (item: MyItemDetailResponse): ItemDetail =
   off_shelf_previous_status: item.off_shelf_previous_status,
   template_fields: item.template_fields,
   custom_fields: item.custom_fields,
+  seller_avatar: null,
   seller_avg_rating: null,
   seller_completed_order_count: 0,
 });

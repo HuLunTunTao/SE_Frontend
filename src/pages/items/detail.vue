@@ -47,17 +47,35 @@
       <!-- 卖家信息 -->
       <view class="paper-panel">
         <text class="paper-section-title">卖家信息</text>
-        <view class="seller-header" @click="goToSellerHome">
-          <text class="seller-header__name">{{ item.seller_name }}</text>
-          <text class="seller-header__arrow">›</text>
+        <view class="seller-card">
+          <image
+            v-if="item.seller_avatar"
+            class="seller-card__avatar"
+            :src="item.seller_avatar"
+            mode="aspectFill"
+          />
+          <view v-else class="seller-card__avatar-placeholder" />
+          <view class="seller-card__body">
+            <text class="seller-card__name">{{ item.seller_name }}</text>
+            <view v-if="item.seller_avg_rating !== null" class="seller-card__stats">
+              <star-rating :model-value="item.seller_avg_rating" :size="'22rpx'" />
+              <text class="seller-card__deal-count">
+                {{ item.seller_completed_order_count }} 笔已完成交易
+              </text>
+            </view>
+            <text v-else class="seller-card__no-rating">暂无评价</text>
+          </view>
         </view>
-        <view v-if="item.seller_avg_rating !== null" class="seller-rating-row">
-          <star-rating :model-value="item.seller_avg_rating" :size="'24rpx'" />
-          <text class="seller-rating-row__count">
-            {{ item.seller_completed_order_count }} 笔已完成交易
-          </text>
+        <view class="seller-actions">
+          <button
+            class="paper-btn paper-btn--sm"
+            :disabled="isOwnItem"
+            @click="handleChatWithSeller"
+          >
+            私聊
+          </button>
+          <button class="paper-btn paper-btn--sm" @click="goToSellerHome">进入主页</button>
         </view>
-        <text v-else class="seller-no-rating">暂无评价</text>
         <info-row label="联系方式" :value="item.contact" />
       </view>
 
@@ -65,9 +83,6 @@
       <view class="paper-panel">
         <text class="paper-section-title">更多操作</text>
         <view class="detail-secondary">
-          <view class="detail-secondary__item" @click="handleChatWithSeller">
-            <text class="detail-secondary__text">私聊卖家</text>
-          </view>
           <view class="detail-secondary__item" @click="handleReport">
             <text class="detail-secondary__text">举报商品</text>
           </view>
@@ -256,7 +271,7 @@ const handleChatWithSeller = async (): Promise<void> => {
   }
   if (!ensureVerifiedUser()) return;
   try {
-    const res = await conversationApi.startConversation(item.value.seller_id, item.value.item_id);
+    const res = await conversationApi.startConversation(Number(item.value.seller_id), Number(item.value.item_id));
     const conv = res.data;
     const peer = encodeURIComponent(JSON.stringify(conv.peer));
     const convItem = conv.item ? `&item=${encodeURIComponent(JSON.stringify(conv.item))}` : '';
@@ -408,42 +423,67 @@ onMounted(() => {
   border-radius: 4rpx;
 }
 
-/* 卖家信息 */
-.seller-header {
+/* 卖家卡片 */
+.seller-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12rpx;
-  cursor: pointer;
+  align-items: flex-start;
+  gap: 20rpx;
+  margin-bottom: 18rpx;
 }
 
-.seller-header__name {
+.seller-card__avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #f3f1e8;
+  flex-shrink: 0;
+}
+
+.seller-card__avatar-placeholder {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #e5e0d6;
+  flex-shrink: 0;
+}
+
+.seller-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.seller-card__name {
   font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 400;
   color: #1c1c1c;
 }
 
-.seller-header__arrow {
-  font-size: 32rpx;
-  color: #c4bfb2;
-}
-
-.seller-rating-row {
+.seller-card__stats {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  margin-bottom: 12rpx;
+  gap: 10rpx;
 }
 
-.seller-rating-row__count {
+.seller-card__deal-count {
   font-size: 22rpx;
   color: #736b61;
 }
 
-.seller-no-rating {
-  display: block;
+.seller-card__no-rating {
   font-size: 22rpx;
   color: #9b8f80;
-  margin-bottom: 12rpx;
+}
+
+.seller-actions {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 14rpx;
+}
+
+.seller-actions .paper-btn--sm {
+  flex: 1;
 }
 </style>

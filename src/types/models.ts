@@ -86,6 +86,7 @@ export type ItemDetail = ItemSummary & {
   off_shelf_reason?: string | null;
   off_shelf_previous_status?: ItemStatus | null;
   // 卖家统计
+  seller_avatar: string | null;
   seller_avg_rating: number | null;
   seller_completed_order_count: number;
 };

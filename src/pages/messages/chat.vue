@@ -51,7 +51,12 @@
 
           <!-- 对方发的：左对齐 + 头像 -->
           <view v-else class="msg-row msg-row--peer">
-            <image class="msg-avatar" :src="peerAvatar" mode="aspectFill" />
+            <image
+              class="msg-avatar"
+              :src="peerAvatar"
+              mode="aspectFill"
+              @tap="goToPeerHome"
+            />
             <view class="msg-bubble msg-bubble--peer">
               <image
                 v-if="msg.kind === 'image'"
@@ -103,6 +108,7 @@ const store = useAppStore();
 const conversationId = ref(0);
 const peerName = ref('聊天');
 const peerAvatar = ref('/static/default-avatar.png');
+const peerUserId = ref<number | null>(null);
 const convItem = ref<ConversationSummary['item']>(null);
 const myUserId = String(store.user?.user_id ?? '');
 
@@ -125,6 +131,7 @@ onMounted(() => {
       const p = JSON.parse(decodeURIComponent(raw)) as ConversationSummary['peer'];
       peerName.value = p.nickname;
       peerAvatar.value = p.avatar || '/static/default-avatar.png';
+      peerUserId.value = p.user_id;
     }
   } catch {
     /* ignore parse errors */
@@ -258,6 +265,11 @@ function viewOrder(orderId: number): void {
 
 function goToItem(itemId: number): void {
   navigate('/pages/items/detail?id=' + String(itemId));
+}
+
+function goToPeerHome(): void {
+  if (peerUserId.value === null) return;
+  navigate('/pages/seller/home?id=' + String(peerUserId.value));
 }
 
 function goBack(): void {

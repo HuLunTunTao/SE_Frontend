@@ -47,7 +47,17 @@
       <!-- 卖家信息 -->
       <view class="paper-panel">
         <text class="paper-section-title">卖家信息</text>
-        <info-row label="卖家" :value="item.seller_name" />
+        <view class="seller-header" @click="goToSellerHome">
+          <text class="seller-header__name">{{ item.seller_name }}</text>
+          <text class="seller-header__arrow">›</text>
+        </view>
+        <view v-if="item.seller_avg_rating !== null" class="seller-rating-row">
+          <star-rating :model-value="item.seller_avg_rating" :size="'24rpx'" />
+          <text class="seller-rating-row__count">
+            {{ item.seller_completed_order_count }} 笔已完成交易
+          </text>
+        </view>
+        <text v-else class="seller-no-rating">暂无评价</text>
         <info-row label="联系方式" :value="item.contact" />
       </view>
 
@@ -105,6 +115,7 @@ import StatusTag from '@/components/status-tag.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
+import StarRating from '@/components/user/star-rating.vue';
 import {
   conditionDisplayMap,
   conditionLabelMap,
@@ -257,6 +268,11 @@ const handleChatWithSeller = async (): Promise<void> => {
   }
 };
 
+const goToSellerHome = (): void => {
+  if (!item.value) return;
+  navigate(`/pages/seller/home?id=${encodeURIComponent(String(item.value.seller_id))}`);
+};
+
 onMounted(() => {
   void fetchDetail();
 });
@@ -390,5 +406,44 @@ onMounted(() => {
   background: #f3f1e8;
   padding: 2rpx 10rpx;
   border-radius: 4rpx;
+}
+
+/* 卖家信息 */
+.seller-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+  cursor: pointer;
+}
+
+.seller-header__name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1c1c1c;
+}
+
+.seller-header__arrow {
+  font-size: 32rpx;
+  color: #c4bfb2;
+}
+
+.seller-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.seller-rating-row__count {
+  font-size: 22rpx;
+  color: #736b61;
+}
+
+.seller-no-rating {
+  display: block;
+  font-size: 22rpx;
+  color: #9b8f80;
+  margin-bottom: 12rpx;
 }
 </style>

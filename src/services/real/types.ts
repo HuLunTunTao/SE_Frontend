@@ -123,6 +123,14 @@ export type OrderApiOrderDetailResponse = OrderApiOrderListItemResponse & {
   dispute_result: string | null;
   escrow_amount: string | null;
   escrow_status: string | null;
+  review: {
+    review_id: number;
+    description_score: number;
+    communication_score: number;
+    fulfillment_score: number;
+    content: string;
+    created_at: number;
+  } | null;
 };
 
 // ─── Wallet ─────────────────────────────────────────────────────────────
@@ -176,6 +184,8 @@ export type BuyerItemDetailResponse = {
     avatar: string | null;
     contact: string | null;
   };
+  seller_avg_rating: number | null;
+  seller_completed_order_count: number;
   created_at: number;
   updated_at: number;
 };
@@ -240,5 +250,45 @@ export type ReportSubmittedResponse = {
   item_id: number;
   report_type: string | null;
   status: Extract<ReportStatus, 'pending'>;
+  created_at: number;
+};
+
+// ─── Seller public ───────────────────────────────────────────────────────
+
+export type SellerPublicProfileResponse = {
+  user_id: number;
+  nickname: string;
+  avatar: string | null;
+  joined_at: number;
+  stats: {
+    on_sale_count: number;
+    completed_order_count: number;
+    avg_rating: number;
+    avg_description_score: number;
+    avg_communication_score: number;
+    avg_fulfillment_score: number;
+    total_review_count: number;
+  };
+};
+
+export type SellerOnSaleItemResponse = {
+  item_id: number;
+  name: string;
+  price: string;
+  cover_image: string | null;
+  created_at: number;
+};
+
+export type SellerPublicReviewResponse = {
+  review_id: number;
+  buyer: {
+    user_id: number;
+    nickname: string;
+    avatar: string | null;
+  };
+  description_score: number;
+  communication_score: number;
+  fulfillment_score: number;
+  content: string;
   created_at: number;
 };

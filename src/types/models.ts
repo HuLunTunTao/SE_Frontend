@@ -85,6 +85,9 @@ export type ItemDetail = ItemSummary & {
   custom_fields?: Record<string, unknown> | null;
   off_shelf_reason?: string | null;
   off_shelf_previous_status?: ItemStatus | null;
+  // 卖家统计
+  seller_avg_rating: number | null;
+  seller_completed_order_count: number;
 };
 
 export type FavoriteStatusFilter = 'all' | 'on_sale' | 'trading' | 'sold' | 'off_shelf';
@@ -142,6 +145,17 @@ export type OrderDetail = OrderSummary & {
   paid_at?: number | null;
   payment_txn_id?: string | null;
   refunded_at?: number | null;
+  // 评价
+  review: OrderReview | null;
+};
+
+export type OrderReview = {
+  review_id: number;
+  description_score: number;
+  communication_score: number;
+  fulfillment_score: number;
+  content: string;
+  created_at: number;
 };
 
 export type WalletBalance = {
@@ -269,6 +283,48 @@ export type SellerStats = {
   completed_order_count: number;
   total_gmv: string;
   in_progress_order_count: number;
+};
+
+// ─── 卖家主页 ────────────────────────────────────────────────────────
+
+export type SellerPublicProfile = {
+  user_id: number;
+  nickname: string;
+  avatar: string | null;
+  joined_at: number;
+  stats: SellerAggregatedStats;
+};
+
+export type SellerAggregatedStats = {
+  on_sale_count: number;
+  completed_order_count: number;
+  avg_rating: number;
+  avg_description_score: number;
+  avg_communication_score: number;
+  avg_fulfillment_score: number;
+  total_review_count: number;
+};
+
+export type SellerPublicReview = {
+  review_id: number;
+  buyer: {
+    user_id: number;
+    nickname: string;
+    avatar: string | null;
+  };
+  description_score: number;
+  communication_score: number;
+  fulfillment_score: number;
+  content: string;
+  created_at: number;
+};
+
+export type SellerOnSaleItem = {
+  item_id: number;
+  name: string;
+  price: string;
+  cover_image: string | null;
+  created_at: number;
 };
 
 // ─── 消息与会话 ────────────────────────────────────────────────────────

@@ -80,6 +80,33 @@
       </button>
     </view>
 
+    <!-- 已评价展示 -->
+    <view v-if="order && order.review" class="paper-panel">
+      <text class="paper-section-title">我的评价</text>
+      <view class="review-display">
+        <view class="review-display__scores">
+          <view class="review-display__score-row">
+            <text class="review-display__label">描述相符</text>
+            <star-rating :model-value="order.review.description_score" :size="'28rpx'" />
+          </view>
+          <view class="review-display__score-row">
+            <text class="review-display__label">沟通态度</text>
+            <star-rating :model-value="order.review.communication_score" :size="'28rpx'" />
+          </view>
+          <view class="review-display__score-row">
+            <text class="review-display__label">发货速度</text>
+            <star-rating :model-value="order.review.fulfillment_score" :size="'28rpx'" />
+          </view>
+        </view>
+        <text v-if="order.review.content" class="review-display__content">
+          {{ order.review.content }}
+        </text>
+        <text class="review-display__time">
+          {{ formatTimestamp(order.review.created_at) }}
+        </text>
+      </view>
+    </view>
+
     <!-- 次级操作与危险操作 -->
     <view v-if="order && secondaryActions.length > 0" class="paper-panel">
       <text class="paper-section-title">更多操作</text>
@@ -117,6 +144,7 @@ import PageShell from '@/components/user/page-shell.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import EmptyState from '@/components/empty-state.vue';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
+import StarRating from '@/components/user/star-rating.vue';
 import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { conversationApi } from '@/services/api';
@@ -240,6 +268,11 @@ const secondaryActions = computed<OrderAction[]>(() => {
     actions.push({ key: 'dispute', label: '发起争议', danger: true });
   }
 
+  // 评价：completed + 买家 + 未评价
+  if (s === 'completed' && r === 'buyer' && order.value.review === null) {
+    actions.push({ key: 'writeReview', label: '去评价' });
+  }
+
   return actions;
 });
 
@@ -300,11 +333,18 @@ const executePrimaryAction = (): void => {
 };
 
 const handleSecondaryAction = (action: OrderAction): void => {
-  // 争议：直接跳转到表单页，跳过 confirm sheet（确认弹窗"此操作不可撤销"会误导用户）
+  // 争议 / 评价：直接跳转到表单页
   if (action.key === 'dispute') {
     if (!order.value) return;
     navigate(
       `/pages/orders/dispute/create?order_id=${encodeURIComponent(String(order.value.order_id))}`,
+    );
+    return;
+  }
+  if (action.key === 'writeReview') {
+    if (!order.value) return;
+    navigate(
+      `/pages/reviews/create?order_id=${encodeURIComponent(String(order.value.order_id))}`,
     );
     return;
   }
@@ -542,5 +582,38 @@ onShow(() => {
 .secondary-actions {
   display: flex;
   flex-direction: column;
+}
+
+/* 评价展示 */
+.review-display__scores {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  margin-bottom: 16rpx;
+}
+
+.review-display__score-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.review-display__label {
+  font-size: 24rpx;
+  color: #736b61;
+  width: 100rpx;
+}
+
+.review-display__content {
+  display: block;
+  font-size: 26rpx;
+  color: #1c1c1c;
+  line-height: 1.6;
+  margin-bottom: 10rpx;
+}
+
+.review-display__time {
+  font-size: 22rpx;
+  color: #9b8f80;
 }
 </style>

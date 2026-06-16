@@ -127,6 +127,18 @@
       }
     },
     {
+      "path": "pages/reviews/create",
+      "style": {
+        "navigationBarTitleText": "提交评价"
+      }
+    },
+    {
+      "path": "pages/seller/home",
+      "style": {
+        "navigationBarTitleText": "卖家主页"
+      }
+    },
+    {
       "path": "pages/dev/image-upload-test",
       "style": {
         "navigationBarTitleText": "图片上传测试"

@@ -17,6 +17,7 @@ import type {
   UserProfile,
   VerificationAppeal,
   VerificationAppealSubmitted,
+  SellerPublicProfile,
 } from '@/types/models';
 
 import type {
@@ -33,6 +34,7 @@ import type {
   UserProfileResponse,
   VerificationAppealResponse,
   VerificationAppealSubmittedResponse,
+  SellerPublicProfileResponse,
 } from './types';
 
 // ─── Shared utilities ───────────────────────────────────────────────────
@@ -149,6 +151,7 @@ export function toOrderDetail(item: OrderApiOrderDetailResponse): OrderDetail {
     paid_at: item.paid_at,
     payment_txn_id: item.payment_txn_id,
     refunded_at: item.refunded_at,
+    review: item.review ?? null,
   };
 }
 
@@ -186,6 +189,8 @@ export const toItemDetailFromBuyer = (item: BuyerItemDetailResponse): ItemDetail
   description: item.description,
   images: item.images,
   contact: item.seller.contact ?? '',
+  seller_avg_rating: item.seller_avg_rating ?? null,
+  seller_completed_order_count: item.seller_completed_order_count ?? 0,
 });
 
 export const toItemSummaryFromSeller = (item: MyItemListItemResponse): ItemSummary => ({
@@ -224,6 +229,8 @@ export const toItemDetailFromSeller = (item: MyItemDetailResponse): ItemDetail =
   off_shelf_previous_status: item.off_shelf_previous_status,
   template_fields: item.template_fields,
   custom_fields: item.custom_fields,
+  seller_avg_rating: null,
+  seller_completed_order_count: 0,
 });
 
 // ─── Report converters ──────────────────────────────────────────────────
@@ -242,4 +249,14 @@ export const toReportSubmitted = (r: ReportSubmittedResponse): ReportSubmitted =
   report_id: String(r.report_id) as ReportId,
   status: r.status,
   created_at: r.created_at,
+});
+
+// ─── Seller public converter ──────────────────────────────────────────
+
+export const toSellerPublicProfile = (resp: SellerPublicProfileResponse): SellerPublicProfile => ({
+  user_id: resp.user_id,
+  nickname: resp.nickname,
+  avatar: resp.avatar,
+  joined_at: resp.joined_at,
+  stats: resp.stats,
 });

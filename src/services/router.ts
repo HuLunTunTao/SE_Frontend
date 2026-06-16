@@ -40,6 +40,8 @@ export const ROUTES = {
   reportCenter: '/pages/reports/index',
   reportCreate: '/pages/reports/create',
   disputeCreate: '/pages/orders/dispute/create',
+  reviewCreate: '/pages/reviews/create',
+  sellerHome: '/pages/seller/home',
   aiChat: '/pages/ai/chat',
   aiHistory: '/pages/ai/history',
 } as const;
@@ -68,6 +70,8 @@ const routeDefinitions: Record<string, RouteDefinition> = {
   [ROUTES.reportCenter]: { access: 'logged_in' },
   [ROUTES.reportCreate]: { access: 'logged_in' },
   [ROUTES.disputeCreate]: { access: 'logged_in' },
+  [ROUTES.reviewCreate]: { access: 'verified' },
+  [ROUTES.sellerHome]: { access: 'public' },
   [ROUTES.aiChat]: { access: 'logged_in' },
   [ROUTES.aiHistory]: { access: 'logged_in' },
 };

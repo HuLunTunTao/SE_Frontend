@@ -290,7 +290,7 @@ const validateForm = (): boolean => {
 };
 
 const resetForm = (): void => {
-  form.item_id = undefined as unknown as number;
+  form.item_id = undefined;
   form.name = '';
   form.category = categoryOptions[0];
   form.condition = conditionOptions[0].value as ItemCondition;

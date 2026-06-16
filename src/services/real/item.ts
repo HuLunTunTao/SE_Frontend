@@ -17,7 +17,10 @@ import {
 } from './converters';
 
 export const itemApi = {
-  async getItems(filter: ItemFilter): Promise<ApiResponse<PagedList<ItemSummary>>> {
+  async getItems(
+    filter: ItemFilter,
+    options?: { pageSize?: number; feed?: 'recommend' | 'plain' },
+  ): Promise<ApiResponse<PagedList<ItemSummary>>> {
     const response = await request<PagedList<BuyerItemListItemResponse>>({
       url: `/user/items${buildQuery({
         keyword: filter.keyword,
@@ -28,10 +31,12 @@ export const itemApi = {
         sort: filter.sortBy === 'latest' ? 'newest' : filter.sortBy,
         trade_location: filter.tradeLocations.length === 0 ? null : filter.tradeLocations.join(','),
         page: filter.page ?? null,
+        page_size: options?.pageSize ?? null,
+        feed: options?.feed ?? null,
       })}`,
       method: 'GET',
       token: null,
-      authScope: 'none',
+      authScope: 'optional' as 'none',
     });
     return {
       ...response,

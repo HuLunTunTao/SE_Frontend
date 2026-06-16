@@ -4,7 +4,7 @@ import type { ApiResponse } from '@/types/api';
 
 type RequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type RequestData = string | Record<string, unknown> | ArrayBuffer;
-type AuthScope = 'user' | 'none';
+type AuthScope = 'user' | 'none' | 'optional';
 
 const USER_LOGIN_ROUTE = '/pages/auth/login';
 
@@ -32,8 +32,12 @@ export function request<T>(options: {
   authScope?: AuthScope;
 }): Promise<ApiResponse<T>> {
   const store = useAppStore();
-  const token = options.token === undefined ? store.token : options.token;
+  let token = options.token === undefined ? store.token : options.token;
   const authScope = resolveAuthScope(options.url, options.token, options.authScope);
+  // 'optional' scope: use store token when no explicit token provided
+  if (authScope === 'optional' && token === null) {
+    token = store.token ?? null;
+  }
 
   // Strip undefined values from data object for GET requests —
   // uni.request serializes undefined as the literal string "undefined".
@@ -112,14 +116,14 @@ export function request<T>(options: {
 }
 
 function resolveAuthScope(
-  url: string,
+  _url: string,
   token: string | null | undefined,
   configuredScope: AuthScope | undefined,
 ): AuthScope {
   if (configuredScope !== undefined) {
     return configuredScope;
   }
-  if (token === null) {
+  if (token === null || token === undefined) {
     return 'none';
   }
   return 'user';
@@ -129,6 +133,7 @@ function handleUnauthorized(authScope: AuthScope): void {
   if (authScope === 'user') {
     handleUserUnauthorized();
   }
+  // 'none' and 'optional' scopes silently ignore 401
 }
 
 function handleUserUnauthorized(): void {

@@ -386,7 +386,7 @@
 // #ifdef H5
 import TabBar from '@/components/tab-bar.vue';
 // #endif
-import { onReachBottom, onShow } from '@dcloudio/uni-app';
+import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import { computed, onMounted, reactive, ref } from 'vue';
 import AltchaChallenge from '@/components/user/altcha-challenge.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -451,7 +451,9 @@ type FilterDraft = {
   tradeLocations: TradeLocation[];
 };
 
-const PAGE_SIZE = 8;
+const SCREEN_PAGE_SIZE = 8;
+const RECOMMEND_POOL_SIZE = 100;
+const SEARCH_PAGE_SIZE = 20;
 const store = useAppStore();
 const loading = ref(false);
 const imageSearchLoading = ref(false);
@@ -591,7 +593,11 @@ const fetchBaseItems = async (): Promise<void> => {
   isImageSearchMode.value = false;
   loading.value = true;
   try {
-    const response = await itemApi.getItems(store.itemFilter);
+    const isRecommendMode = submittedKeyword.value.length === 0 && !isImageSearchMode.value;
+    const response = await itemApi.getItems(store.itemFilter, {
+      pageSize: isRecommendMode ? RECOMMEND_POOL_SIZE : SEARCH_PAGE_SIZE,
+      feed: isRecommendMode ? 'recommend' : 'plain',
+    });
     baseItems.value = response.data.list;
     searchTotal.value = response.data.pagination.total;
     searchPage.value = 1;
@@ -625,7 +631,10 @@ const loadMoreSearchResults = async (): Promise<void> => {
   loading.value = true;
   try {
     store.itemFilter.page = searchPage.value + 1;
-    const response = await itemApi.getItems(store.itemFilter);
+    const response = await itemApi.getItems(store.itemFilter, {
+      pageSize: SEARCH_PAGE_SIZE,
+      feed: 'plain',
+    });
     const newItems = response.data.list.map((item, i) => ({
       ...item,
       render_id: `${item.item_id}_search_${searchPage.value + 1}_${i}`,
@@ -676,8 +685,8 @@ const appendNextScreen = (): void => {
     return;
   }
   const nextPage = currentPage.value + 1;
-  const nextItems = Array.from({ length: PAGE_SIZE }, (_, index) => {
-    const sourceIndex = (currentPage.value * PAGE_SIZE + index) % baseItems.value.length;
+  const nextItems = Array.from({ length: SCREEN_PAGE_SIZE }, (_, index) => {
+    const sourceIndex = (currentPage.value * SCREEN_PAGE_SIZE + index) % baseItems.value.length;
     const source = baseItems.value[sourceIndex] ?? baseItems.value[0];
     return {
       ...source,
@@ -859,6 +868,25 @@ const goAiChat = (): void => {
 const goTo = (url: string): void => {
   navigate(url);
 };
+
+const refreshBaseItems = async (): Promise<void> => {
+  try {
+    store.itemFilter.page = 1;
+    if (isImageSearchMode.value) {
+      clearImageSearchResults();
+      return;
+    }
+    feedItems.value = [];
+    currentPage.value = 0;
+    await fetchBaseItems();
+  } finally {
+    uni.stopPullDownRefresh();
+  }
+};
+
+onPullDownRefresh(() => {
+  void refreshBaseItems();
+});
 
 onShow(() => {
   setCustomTabBarSelected(0);

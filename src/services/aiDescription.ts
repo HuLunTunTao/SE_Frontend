@@ -1,12 +1,15 @@
 import type { ItemForm } from '@/types/models';
 import { request } from './request';
 
-export const generateItemDescription = async (form: ItemForm): Promise<string> => {
+export const generateItemSuggestion = async (
+  form: ItemForm,
+  mode: 'description' | 'name',
+): Promise<string> => {
   const body: Record<string, unknown> = {
+    mode,
     category: form.category || undefined,
     name: form.name || undefined,
     condition: form.condition || undefined,
-    price: form.price != null ? String(form.price) : undefined,
     description: form.description || undefined,
   };
   if (form.images && form.images.length > 0) {

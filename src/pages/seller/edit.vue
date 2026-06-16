@@ -3,7 +3,16 @@
     <!-- 1. 基本信息 -->
     <view class="paper-panel">
       <text class="paper-section-title">基本信息</text>
-      <text class="paper-label">商品名称</text>
+      <view class="name-row">
+        <text class="paper-label">商品名称</text>
+        <button
+          class="paper-btn paper-btn--sm ai-name-btn"
+          :disabled="isGenerating"
+          @click="handleAiGenerateName"
+        >
+          {{ isGenerating && aiMode === 'name' ? 'AI 正在生成...' : 'AI 生成名称' }}
+        </button>
+      </view>
       <input v-model="form.name" class="paper-input" placeholder="请输入商品名称" />
 
       <text class="paper-label">商品分类</text>
@@ -64,7 +73,7 @@
         :disabled="isGenerating"
         @click="handleAiWrite"
       >
-        {{ isGenerating ? 'AI 正在生成...' : 'AI 智能描述' }}
+        {{ isGenerating && aiMode === 'description' ? 'AI 正在生成...' : 'AI 智能描述' }}
       </button>
     </view>
 
@@ -137,7 +146,7 @@ import {
   conditionOptions,
   tradeLocationOptions,
 } from '@/constants/options';
-import { generateItemDescription } from '@/services/aiDescription';
+import { generateItemSuggestion } from '@/services/aiDescription';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { imageApi, itemApi } from '@/services/api';
 import { back, navigate } from '@/services/router';
@@ -166,6 +175,7 @@ const priceInput = ref('0');
 const priceError = ref('');
 const tradeLocationError = ref('');
 const isGenerating = ref(false);
+const aiMode = ref<'description' | 'name'>('description');
 const isSubmitting = ref(false);
 const showSubmitWarningSheet = ref(false);
 
@@ -247,14 +257,40 @@ const removeImage = (image: ItemFormImage): void => {
 
 const handleAiWrite = async (): Promise<void> => {
   if (isGenerating.value) return;
+  if (form.images.length === 0) {
+    showToast('请先上传商品图片', 'warning');
+    return;
+  }
   isGenerating.value = true;
+  aiMode.value = 'description';
   uni.showLoading({ title: 'AI 正在生成描述…', mask: true });
   try {
-    const suggestion = await generateItemDescription(form);
+    const suggestion = await generateItemSuggestion(form, 'description');
     form.description = suggestion;
     showToast('AI 描述已生成');
   } catch {
     showToast('AI 生成失败，请手动填写描述', 'warning');
+  } finally {
+    uni.hideLoading();
+    isGenerating.value = false;
+  }
+};
+
+const handleAiGenerateName = async (): Promise<void> => {
+  if (isGenerating.value) return;
+  if (form.images.length === 0 && !form.description.trim()) {
+    showToast('请先上传商品图片或填写商品描述', 'warning');
+    return;
+  }
+  isGenerating.value = true;
+  aiMode.value = 'name';
+  uni.showLoading({ title: 'AI 正在生成名称…', mask: true });
+  try {
+    const name = await generateItemSuggestion(form, 'name');
+    form.name = name;
+    showToast('AI 名称已生成');
+  } catch {
+    showToast('AI 生成失败，请手动填写名称', 'warning');
   } finally {
     uni.hideLoading();
     isGenerating.value = false;
@@ -410,6 +446,21 @@ onMounted(() => {
 .ai-write-btn {
   margin-top: 16rpx;
   align-self: flex-start;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ai-name-btn {
+  margin: 0;
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  background: #e8f3ec;
+  border-color: #00873c;
+  color: #00873c;
 }
 
 /* 价格 */

@@ -2,10 +2,13 @@
 import { onLaunch, onShow } from '@dcloudio/uni-app';
 import { installAuthNavigationGuard } from '@/services/authGuard';
 import { restoreUserSession } from '@/store/app';
+import { loadRuntimeConfig } from '@/services/runtime-config';
 
 onLaunch(() => {
   restoreUserSession();
   installAuthNavigationGuard();
+  // 异步拉取后端运行时配置（如 AI Markdown 的 COS 图片白名单），失败静默不阻塞启动。
+  void loadRuntimeConfig();
 });
 
 onShow(() => {

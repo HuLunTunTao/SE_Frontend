@@ -35,7 +35,11 @@
           <view class="msg-bubble msg-bubble-ai">
             <text v-if="msg.status === 'pending'" class="msg-text msg-pending">思考中…</text>
             <text v-else-if="msg.status === 'failed'" class="msg-text msg-error">回复失败，请重试</text>
-            <text v-else class="msg-text">{{ msg.content_markdown }}</text>
+            <MarkdownMessage
+              v-else
+              :content="msg.content_markdown"
+              :streaming="streamingMessageId === msg.id"
+            />
           </view>
           <!-- 商品卡片 -->
           <scroll-view v-if="msg.item_cards && msg.item_cards.length > 0" class="item-cards-scroll" scroll-x :show-scrollbar="false">
@@ -94,6 +98,7 @@ import { aiApi } from '@/services/real/ai';
 import { requestAiStream } from '@/services/ai-stream';
 import { navigate, ROUTES } from '@/services/router';
 import type { AiMessageItem } from '@/types/models';
+import MarkdownMessage from '@/components/ai/MarkdownMessage.vue';
 
 const conversationId = ref<number>(0);
 const convTitle = ref('问AI');
@@ -103,6 +108,8 @@ const sending = ref(false);
 const loading = ref(true);
 const loadingMore = ref(false);
 const scrollTop = ref(0);
+// 当前正在流式输出的 assistant 消息 id；非流式期间或流式结束后置为 null。
+const streamingMessageId = ref<number | null>(null);
 let latestMessageId = 0;
 
 function genRequestKey(): string {
@@ -169,12 +176,15 @@ async function send() {
     created_at: Math.floor(Date.now() / 1000),
   };
   messages.value.push(tempAiMsg);
+  // 标记此条 assistant 消息正在流式接收，使 MarkdownMessage 启用节流渲染
+  streamingMessageId.value = tempAiMsg.id;
   scrollToBottom();
 
   try {
     await sendWithStream(text, tempAiMsg);
   } catch {
-    // 流式失败，降级非流式
+    // 流式失败，进入非流式降级前先关闭流式标记
+    streamingMessageId.value = null;
     try {
       const res = await aiApi.sendMessage(conversationId.value, text, genRequestKey());
       const result = res.data;
@@ -189,6 +199,8 @@ async function send() {
     }
   } finally {
     sending.value = false;
+    // 安全网：无论走流式还是降级，离开 send() 时都不应仍标记为 streaming
+    streamingMessageId.value = null;
     scrollToBottom();
   }
 }

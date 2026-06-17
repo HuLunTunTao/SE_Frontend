@@ -41,8 +41,15 @@
               :streaming="streamingMessageId === msg.id"
             />
           </view>
-          <!-- 商品卡片 -->
-          <scroll-view v-if="msg.item_cards && msg.item_cards.length > 0" class="item-cards-scroll" scroll-x :show-scrollbar="false">
+          <!-- 商品卡片：本轮流式结束（streamingMessageId 不再指向本条）后才显示，
+               避免 AI 文本还在逐字输出时商品卡片就提前弹出。历史消息的
+               streamingMessageId 为 null，自然满足条件，不受影响。 -->
+          <scroll-view
+            v-if="msg.item_cards && msg.item_cards.length > 0 && streamingMessageId !== msg.id"
+            class="item-cards-scroll"
+            scroll-x
+            :show-scrollbar="false"
+          >
             <view class="item-cards-row">
               <view
                 v-for="card in msg.item_cards"

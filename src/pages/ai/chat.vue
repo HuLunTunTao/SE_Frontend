@@ -123,7 +123,9 @@ async function loadMessages() {
   if (conversationId.value === 0) return;
   try {
     const res = await aiApi.listMessages(conversationId.value, 1, 50);
-    messages.value = [...res.data.list].reverse();
+    // 后端 ai-conversation.service.ts 已按 createdAt asc 返回（旧→新),
+    // 直接赋值即可；此前误用 .reverse() 导致历史消息顺序颠倒。
+    messages.value = res.data.list;
     if (messages.value.length > 0) {
       latestMessageId = Math.max(...messages.value.map((m) => m.id));
     }

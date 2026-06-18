@@ -364,8 +364,13 @@ const handleSubmit = async (): Promise<void> => {
       resetForm();
       navigate('/pages/index/index', { mode: 'tab' });
     }
-  } catch {
-    showToast('提交失败，请重试', 'warning');
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg === 'content_blocked') {
+      showToast('内容包含违禁词，请修改后重新提交', 'warning');
+    } else {
+      showToast('提交失败，请重试', 'warning');
+    }
   } finally {
     isSubmitting.value = false;
   }

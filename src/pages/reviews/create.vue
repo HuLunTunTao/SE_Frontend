@@ -168,7 +168,9 @@ async function handleSubmit(): Promise<void> {
           ? '该订单已评价'
           : error.message === 'forbidden'
             ? '无权评价此订单'
-            : '提交失败，请重试';
+            : error.message === 'content_blocked'
+              ? '评价内容包含违禁词，请修改后重试'
+              : '提交失败，请重试';
       showToast(msg, 'warning');
       return;
     }

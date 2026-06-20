@@ -370,7 +370,7 @@ const handleConfirmAction = async (): Promise<void> => {
       case 'pay': {
         const [error] = await orderApi.payOrder(order.value.order_id);
         if (error) {
-          handleActionError(error.message);
+          await handleActionError(error.message);
           return;
         }
         actionSucceeded = true;
@@ -380,7 +380,7 @@ const handleConfirmAction = async (): Promise<void> => {
       case 'cancelOrder': {
         const [error] = await orderApi.cancelOrder(order.value.order_id);
         if (error) {
-          handleActionError(error.message);
+          await handleActionError(error.message);
           return;
         }
         actionSucceeded = true;
@@ -390,7 +390,7 @@ const handleConfirmAction = async (): Promise<void> => {
       case 'confirmReceipt': {
         const [error] = await orderApi.confirmReceipt(order.value.order_id);
         if (error) {
-          handleActionError(error.message);
+          await handleActionError(error.message);
           return;
         }
         actionSucceeded = true;
@@ -400,7 +400,7 @@ const handleConfirmAction = async (): Promise<void> => {
       case 'ship': {
         const [error] = await orderApi.shipOrder(order.value.order_id);
         if (error) {
-          handleActionError(error.message);
+          await handleActionError(error.message);
           return;
         }
         actionSucceeded = true;
@@ -433,15 +433,26 @@ const handleConfirmAction = async (): Promise<void> => {
   }
 };
 
-const handleActionError = (message: string): void => {
+const handleActionError = async (message: string): Promise<void> => {
   const messages: Record<string, string> = {
     insufficient_balance: '模拟钱包余额不足',
+    wallet_not_found: '未找到模拟钱包',
+    wallet_unavailable: '模拟钱包当前不可用',
     invalid_order_status: '当前订单状态不可执行该操作',
     order_not_found: '订单不存在',
     forbidden: '无权限操作',
-    conflict: '操作冲突，订单状态可能已变化，请刷新后重试',
+    conflict: '操作冲突，订单状态可能已变化，已为你刷新',
   };
   showToast(messages[message] ?? '操作失败', 'warning');
+  // conflict 表示订单状态在服务端可能已变化（如已被对方操作）：提示后顺带刷新一次，
+  // 让用户立即看到最新状态，而不是停留在过期视图上反复点击。
+  if (message === 'conflict') {
+    await fetchOrder();
+    if (loadError.value) {
+      loadError.value = false;
+      console.warn('[order] 冲突后刷新订单详情失败，用户可手动刷新页面');
+    }
+  }
 };
 
 onMounted(() => {

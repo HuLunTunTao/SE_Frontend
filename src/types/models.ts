@@ -371,6 +371,17 @@ export interface MessageItem {
   created_at: number;
 }
 
+// ─── 系统通知（平台 → 用户单向通知）────────────────────────────────────
+
+export interface NotificationItem {
+  notification_id: number;
+  event: string; // item_approved | item_rejected | item_off_shelf
+  content: string;
+  item_id: number | null;
+  is_read: boolean;
+  created_at: number;
+}
+
 // ─── AI 会话 ─────────────────────────────────────────────────────────
 
 export type AiMessageStatus = 'pending' | 'completed' | 'failed';

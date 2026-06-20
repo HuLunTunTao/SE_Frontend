@@ -1,19 +1,28 @@
 <template>
   <page-shell title="消息" subtitle="交易会话与系统通知" is-tab-page>
-
-    <empty-state
-      v-if="!isLoading && !loadError && conversations.length === 0"
-      title="暂无消息"
-      description="交易消息和系统通知会显示在这里"
-    />
-    <empty-state
-      v-else-if="!isLoading && loadError"
-      title="加载失败"
-      :description="loadError"
-    />
-
-    <scroll-view v-else class="conv-scroll" scroll-y @scrolltolower="loadMore">
+    <scroll-view class="conv-scroll" scroll-y @scrolltolower="loadMore">
       <view class="conv-list">
+        <!-- 系统通知固定入口（始终展示）-->
+        <view class="conv-card paper-panel" @click="goToNotifications">
+          <view class="conv-sys-icon">🔔</view>
+          <view class="conv-body">
+            <view class="conv-top">
+              <text class="conv-name">系统通知</text>
+            </view>
+            <view class="conv-bottom">
+              <text class="conv-preview">商品审核等平台通知</text>
+              <view v-if="notifUnread > 0" class="conv-badge">{{
+                notifUnread > 99 ? '99+' : notifUnread
+              }}</view>
+            </view>
+          </view>
+        </view>
+
+        <view v-if="!isLoading && loadError" class="conv-end">{{ loadError }}</view>
+        <view v-else-if="!isLoading && conversations.length === 0" class="conv-end"
+          >暂无会话消息</view
+        >
+
         <view
           v-for="conv in conversations"
           :key="conv.conversation_id"
@@ -59,14 +68,14 @@
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app';
 import { onMounted, ref } from 'vue';
 import PageShell from '@/components/user/page-shell.vue';
-import EmptyState from '@/components/empty-state.vue';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { navigate } from '@/services/router';
 import { setCustomTabBarSelected, setCustomTabBarUnreadMessages } from '@/utils/tabBar';
-import { conversationApi } from '@/services/api';
+import { conversationApi, notificationApi } from '@/services/api';
 import type { ConversationSummary } from '@/types/models';
 
 const conversations = ref<ConversationSummary[]>([]);
+const notifUnread = ref(0);
 const isLoading = ref(true);
 const loadError = ref('');
 const loadingMore = ref(false);
@@ -79,9 +88,11 @@ onShow(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;
   // 从其他 tab 切回时立即拉取最新数据并恢复轮询
   void fetchConversations(true);
+  void fetchNotifUnread();
   if (pollTimer === null) {
     pollTimer = setInterval(() => {
       void fetchConversations(false);
+      void fetchNotifUnread();
     }, 3000);
   }
 });
@@ -92,6 +103,7 @@ onMounted(() => {
   if (pollTimer === null) {
     pollTimer = setInterval(() => {
       void fetchConversations(false);
+      void fetchNotifUnread();
     }, 3000);
   }
 });
@@ -111,8 +123,22 @@ onUnload(() => {
 });
 
 function syncUnreadToTabBar(): void {
-  const total = conversations.value.reduce((sum, c) => sum + (c.unread_count ?? 0), 0);
-  setCustomTabBarUnreadMessages(total);
+  const convTotal = conversations.value.reduce((sum, c) => sum + (c.unread_count ?? 0), 0);
+  setCustomTabBarUnreadMessages(convTotal + notifUnread.value);
+}
+
+async function fetchNotifUnread(): Promise<void> {
+  try {
+    const res = await notificationApi.getUnreadCount();
+    notifUnread.value = res.data.unread_count;
+    syncUnreadToTabBar();
+  } catch {
+    // 通知未读数获取失败不影响会话列表
+  }
+}
+
+function goToNotifications(): void {
+  navigate('/pages/notifications/list');
 }
 
 async function fetchConversations(reset = false): Promise<void> {
@@ -225,6 +251,17 @@ function formatTime(ts: number): string {
   border-radius: 8rpx;
   flex-shrink: 0;
   background: #e5e0d6;
+}
+.conv-sys-icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #e8f3ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
 }
 .conv-body {
   flex: 1;

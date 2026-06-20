@@ -8,6 +8,7 @@ export { conversationApi } from '@/services/real';
 export { reportApi } from '@/services/real';
 export { sellerApi } from '@/services/real';
 export { favoriteApi } from '@/services/favoriteApi';
+export { notificationApi } from '@/services/notificationApi';
 export { altchaApi } from '@/services/real';
 
 export const imageApi = {

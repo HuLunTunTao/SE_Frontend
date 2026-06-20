@@ -20,6 +20,12 @@
       }
     },
     {
+      "path": "pages/notifications/list",
+      "style": {
+        "navigationBarTitleText": "系统通知"
+      }
+    },
+    {
       "path": "pages/items/detail",
       "style": {
         "navigationBarTitleText": "商品详情"

@@ -88,6 +88,7 @@
           v-model="priceInput"
           class="edit-price-row__input"
           type="digit"
+          :maxlength="MAX_PRICE_INPUT_LENGTH"
           placeholder="请输入价格"
         />
       </view>
@@ -156,6 +157,15 @@ import type { ItemCondition, ItemForm, ItemFormImage, ItemId, TradeLocation } fr
 import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 const MAX_IMAGE_COUNT = 6;
+
+// 价格上下限（单位：分），与后端 src/utils/amount.ts 的 MIN_CENTS / MAX_CENTS 保持一致。
+// 后端最终以「分」为单位校验：最低 1 分（¥0.01），最高 9_999_900 分（¥99999.00）。
+// 前端在提交时把输入折算成分再比较，既避免 0.1 + 0.2 之类的浮点误差，
+// 也保证「前端能提交的 = 后端能接受的」，不再出现前端放过、后端报 invalid_params 的割裂。
+const MIN_PRICE_CENTS = 1;
+const MAX_PRICE_CENTS = 9_999_900;
+// 价格输入框最大长度：上限 ¥99999.00 共 8 个字符（5 位整数 + 小数点 + 2 位小数）。
+const MAX_PRICE_INPUT_LENGTH = 8;
 
 onShow(() => {
   setCustomTabBarSelected(2);
@@ -313,9 +323,23 @@ const validateForm = (): boolean => {
     showToast('请至少上传一张图片', 'warning');
     return false;
   }
-  const price = Number(priceInput.value || '0');
-  if (price <= 0) {
+  // 价格校验：与后端 parseAmount（src/utils/amount.ts）的边界对齐。
+  // 先转数字判合法性（拦截空值、NaN、Infinity），再折算成「分」与上下限比较。
+  const trimmedPrice = priceInput.value.trim();
+  const price = Number(trimmedPrice);
+  if (!trimmedPrice || !Number.isFinite(price)) {
     priceError.value = '请输入有效的价格';
+    return false;
+  }
+  // 折算成分（四舍五入），与提交时的 toFixed(2) 保持一致，避免浮点误差。
+  const priceCents = Math.round(price * 100);
+  if (priceCents < MIN_PRICE_CENTS) {
+    // 覆盖负数、0、以及不足 ¥0.01（折算后为 0 分）的情况。
+    priceError.value = '价格不能低于 ¥0.01';
+    return false;
+  }
+  if (priceCents > MAX_PRICE_CENTS) {
+    priceError.value = '价格不能超过 ¥99999';
     return false;
   }
   if (form.trade_locations.length === 0) {

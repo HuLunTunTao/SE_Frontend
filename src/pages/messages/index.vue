@@ -1,6 +1,13 @@
 <template>
   <page-shell title="消息" subtitle="交易会话与系统通知" is-tab-page>
-    <scroll-view class="conv-scroll" scroll-y @scrolltolower="loadMore">
+    <scroll-view
+      class="conv-scroll"
+      scroll-y
+      refresher-enabled
+      :refresher-triggered="isRefreshing"
+      @refresherrefresh="onRefresh"
+      @scrolltolower="loadMore"
+    >
       <view class="conv-list">
         <!-- 系统通知固定入口（始终展示）-->
         <view class="conv-card paper-panel" @click="goToNotifications">
@@ -76,6 +83,7 @@ import type { ConversationSummary } from '@/types/models';
 
 const conversations = ref<ConversationSummary[]>([]);
 const notifUnread = ref(0);
+const isRefreshing = ref(false);
 const isLoading = ref(true);
 const loadError = ref('');
 const loadingMore = ref(false);
@@ -139,6 +147,15 @@ async function fetchNotifUnread(): Promise<void> {
 
 function goToNotifications(): void {
   navigate('/pages/notifications/list');
+}
+
+async function onRefresh(): Promise<void> {
+  isRefreshing.value = true;
+  try {
+    await Promise.all([fetchConversations(true), fetchNotifUnread()]);
+  } finally {
+    isRefreshing.value = false;
+  }
 }
 
 async function fetchConversations(reset = false): Promise<void> {

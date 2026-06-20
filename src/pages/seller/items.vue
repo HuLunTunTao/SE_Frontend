@@ -93,6 +93,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -216,6 +217,8 @@ const handleOffShelf = async (): Promise<void> => {
   pendingOffShelfId.value = null;
   await fetchItems();
 };
+
+usePullDownRefresh(() => fetchItems());
 
 onMounted(() => {
   if (!ensureVerifiedUser(undefined, { replace: true })) return;

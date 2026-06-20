@@ -7,7 +7,13 @@
       <text class="header-title">AI 对话历史</text>
     </view>
 
-    <scroll-view class="history-list" scroll-y>
+    <scroll-view
+      class="history-list"
+      scroll-y
+      refresher-enabled
+      :refresher-triggered="isRefreshing"
+      @refresherrefresh="onRefresh"
+    >
       <view v-if="loading" class="loading-hint">
         <text>加载中…</text>
       </view>
@@ -51,6 +57,7 @@ import type { AiConversationSummary } from '@/types/models';
 
 const conversations = ref<AiConversationSummary[]>([]);
 const loading = ref(true);
+const isRefreshing = ref(false);
 
 async function loadList() {
   loading.value = true;
@@ -61,6 +68,15 @@ async function loadList() {
     uni.showToast({ title: '加载失败', icon: 'none' });
   } finally {
     loading.value = false;
+  }
+}
+
+async function onRefresh(): Promise<void> {
+  isRefreshing.value = true;
+  try {
+    await loadList();
+  } finally {
+    isRefreshing.value = false;
   }
 }
 

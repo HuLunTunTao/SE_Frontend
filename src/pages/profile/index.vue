@@ -102,6 +102,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import ActionGrid, { type ActionGridItem } from '@/components/user/action-grid.vue';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
@@ -420,6 +421,10 @@ const handleLogout = async (): Promise<void> => {
     // 本地退出已完成
   }
 };
+
+usePullDownRefresh(async () => {
+  await Promise.all([fetchWallet(), fetchLatestAppeal()]);
+});
 
 onMounted(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;

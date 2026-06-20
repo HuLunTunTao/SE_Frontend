@@ -101,6 +101,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import { reportApi } from '@/services/api';
@@ -227,6 +228,10 @@ function goToOrderDetail(orderId: string, role: string): void {
     `/pages/orders/detail?id=${encodeURIComponent(String(orderId))}&role=${encodeURIComponent(role)}`,
   );
 }
+
+usePullDownRefresh(() =>
+  activeTab.value === 'reports' ? fetchReports(true) : fetchDisputes(true),
+);
 
 onMounted(() => {
   if (!ensureLoggedIn()) return;

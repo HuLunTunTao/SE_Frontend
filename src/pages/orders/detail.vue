@@ -140,6 +140,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -454,6 +455,8 @@ const handleActionError = async (message: string): Promise<void> => {
     }
   }
 };
+
+usePullDownRefresh(() => fetchOrder());
 
 onMounted(() => {
   if (!ensureVerifiedUser(undefined, { replace: true })) return;

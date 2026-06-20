@@ -22,13 +22,15 @@
     {
       "path": "pages/notifications/list",
       "style": {
-        "navigationBarTitleText": "系统通知"
+        "navigationBarTitleText": "系统通知",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/items/detail",
       "style": {
-        "navigationBarTitleText": "商品详情"
+        "navigationBarTitleText": "商品详情",
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -52,19 +54,22 @@
     {
       "path": "pages/appeals/detail",
       "style": {
-        "navigationBarTitleText": "申诉状态"
+        "navigationBarTitleText": "申诉状态",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/profile/index",
       "style": {
-        "navigationBarTitleText": "个人中心"
+        "navigationBarTitleText": "个人中心",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/seller/items",
       "style": {
-        "navigationBarTitleText": "我的商品"
+        "navigationBarTitleText": "我的商品",
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -82,31 +87,36 @@
     {
       "path": "pages/orders/list",
       "style": {
-        "navigationBarTitleText": "订单列表"
+        "navigationBarTitleText": "订单列表",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/orders/detail",
       "style": {
-        "navigationBarTitleText": "订单详情"
+        "navigationBarTitleText": "订单详情",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/wallet/index",
       "style": {
-        "navigationBarTitleText": "模拟钱包"
+        "navigationBarTitleText": "模拟钱包",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/favorites/index",
       "style": {
-        "navigationBarTitleText": "我的收藏"
+        "navigationBarTitleText": "我的收藏",
+        "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/reports/index",
       "style": {
-        "navigationBarTitleText": "举报和申诉"
+        "navigationBarTitleText": "举报和申诉",
+        "enablePullDownRefresh": true
       }
     },
     {
@@ -142,7 +152,8 @@
     {
       "path": "pages/seller/home",
       "style": {
-        "navigationBarTitleText": "卖家主页"
+        "navigationBarTitleText": "卖家主页",
+        "enablePullDownRefresh": true
       }
     },
     {

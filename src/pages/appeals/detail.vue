@@ -83,6 +83,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import { appealApi } from '@/services/api';
@@ -170,6 +171,8 @@ const preview = (url: string): void => {
   if (!appeal.value) return;
   uni.previewImage({ urls: appeal.value.evidence_images, current: url });
 };
+
+usePullDownRefresh(() => fetchAppeal());
 
 onLoad((query) => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;

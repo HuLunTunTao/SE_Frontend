@@ -31,6 +31,7 @@ import EmptyState from '@/components/empty-state.vue';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { notificationApi } from '@/services/api';
 import { navigate } from '@/services/router';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import type { NotificationItem } from '@/types/models';
 
 const notifications = ref<NotificationItem[]>([]);
@@ -67,6 +68,8 @@ const fetchNotifications = async (): Promise<void> => {
   const response = await notificationApi.list();
   notifications.value = response.data.list;
 };
+
+usePullDownRefresh(() => fetchNotifications());
 
 onMounted(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;

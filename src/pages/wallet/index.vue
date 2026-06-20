@@ -85,6 +85,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import InfoRow from '@/components/user/info-row.vue';
 import EmptyState from '@/components/empty-state.vue';
@@ -185,6 +186,10 @@ async function loadMore(): Promise<void> {
 // 切换类型筛选时重置列表
 watch(activeType, () => {
   void fetchTransactions(true);
+});
+
+usePullDownRefresh(async () => {
+  await Promise.all([fetchWallet(), fetchTransactions(true)]);
 });
 
 onMounted(() => {

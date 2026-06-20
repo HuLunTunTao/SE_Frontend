@@ -81,6 +81,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import ConfirmSheet from '@/components/user/confirm-sheet.vue';
 import PageShell from '@/components/user/page-shell.vue';
 import StatusFilter, { type StatusFilterOption } from '@/components/user/status-filter.vue';
@@ -181,6 +182,8 @@ const formatFavoriteTime = (timestamp: number): string => {
   if (elapsedSeconds < 86400 * 30) return `${Math.floor(elapsedSeconds / 86400)} 天前`;
   return `${Math.floor(elapsedSeconds / (86400 * 30))} 个月前`;
 };
+
+usePullDownRefresh(() => fetchFavorites());
 
 onShow(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;

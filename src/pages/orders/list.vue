@@ -62,6 +62,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StatusTag from '@/components/status-tag.vue';
@@ -99,6 +100,8 @@ const role = ref<'buyer' | 'seller'>('buyer');
 const activeFilter = ref('all');
 const loading = ref(false);
 let fetchId = 0;
+
+usePullDownRefresh(() => fetchOrders());
 
 onShow(() => {
   setCustomTabBarSelected(3);

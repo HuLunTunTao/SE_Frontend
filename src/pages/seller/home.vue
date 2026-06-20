@@ -149,6 +149,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import EmptyState from '@/components/empty-state.vue';
 import StarRating from '@/components/user/star-rating.vue';
@@ -229,6 +230,12 @@ function loadData(): void {
   void fetchItems(sellerId);
   void fetchReviews(sellerId);
 }
+
+usePullDownRefresh(async () => {
+  const sellerId = getSellerId();
+  if (sellerId === null) return;
+  await Promise.all([fetchProfile(sellerId), fetchItems(sellerId), fetchReviews(sellerId)]);
+});
 
 onMounted(() => {
   loadData();

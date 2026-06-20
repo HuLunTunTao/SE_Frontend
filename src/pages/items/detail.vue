@@ -125,6 +125,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { usePullDownRefresh } from '@/utils/usePullDownRefresh';
 import PageShell from '@/components/user/page-shell.vue';
 import StatusTag from '@/components/status-tag.vue';
 import InfoRow from '@/components/user/info-row.vue';
@@ -287,6 +288,8 @@ const goToSellerHome = (): void => {
   if (!item.value) return;
   navigate(`/pages/seller/home?id=${encodeURIComponent(String(item.value.seller_id))}`);
 };
+
+usePullDownRefresh(() => fetchDetail());
 
 onMounted(() => {
   void fetchDetail();

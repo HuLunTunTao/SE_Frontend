@@ -118,6 +118,10 @@ import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 onShow(() => {
   setCustomTabBarSelected(4);
+  // 个人中心是 tab 页,每次切回都刷新动态状态(钱包余额、申诉状态)。
+  // 这样在别处消费/操作后回到本页即可看到最新数据,无需手动下拉。
+  void fetchWallet();
+  void fetchLatestAppeal();
 });
 
 const store = useAppStore();
@@ -427,9 +431,8 @@ usePullDownRefresh(async () => {
 });
 
 onMounted(() => {
-  if (!ensureLoggedIn(undefined, { replace: true })) return;
-  void fetchWallet();
-  void fetchLatestAppeal();
+  // 登录守卫;数据拉取交给 onShow(每次显示都刷新),避免首屏重复请求。
+  ensureLoggedIn(undefined, { replace: true });
 });
 </script>
 

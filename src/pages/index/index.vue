@@ -403,6 +403,7 @@ import {
 import { imageApi, itemApi } from '@/services/api';
 import type { AltchaVerifyResponse } from '@/services/real/altcha';
 import { navigate, ROUTES } from '@/services/router';
+import { chooseImages } from '@/services/media';
 import { showToast, useAppStore } from '@/store/app';
 import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
@@ -752,11 +753,22 @@ const cancelImageSearch = (): void => {
 
 const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
   imageSearchCancelled.value = false;
+  // 选图复用公共 media.chooseImages(相机/相册二选一),统一取消/权限语义。
+  const [chooseError, paths] = await chooseImages(['camera', 'album'], 1);
+  if (imageSearchCancelled.value) return;
+  if (chooseError) {
+    // 用户取消静默返回;权限等真实错误才提示。
+    if (chooseError.message !== '已取消选择图片') {
+      showToast(chooseError.message, 'warning');
+    }
+    return;
+  }
+  const localPath = paths[0];
+  if (localPath === undefined) return;
+
+  imageSearchLoading.value = true;
+  loading.value = true;
   try {
-    const localPath = await chooseImageForSearch();
-    if (imageSearchCancelled.value) return;
-    imageSearchLoading.value = true;
-    loading.value = true;
     const uploaded = await imageApi.uploadImage(localPath, { purpose: 'image_search' });
     if (imageSearchCancelled.value) return;
     const response = await itemApi.imageSearch(Number(uploaded.data.image_id), proofToken);
@@ -776,24 +788,6 @@ const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
     imageSearchLoading.value = false;
     loading.value = false;
   }
-};
-
-const chooseImageForSearch = async (): Promise<string> => {
-  return await new Promise((resolve, reject) => {
-    uni.chooseImage({
-      count: 1,
-      sourceType: ['camera', 'album'],
-      success: (result) => {
-        const path = result.tempFilePaths[0];
-        if (path === undefined) {
-          reject(new Error('image_not_selected'));
-          return;
-        }
-        resolve(path);
-      },
-      fail: () => reject(new Error('image_choose_failed')),
-    });
-  });
 };
 
 const clearImageSearchResults = async (): Promise<void> => {

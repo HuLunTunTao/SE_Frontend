@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
 import { defaultItemFilter } from '@/constants/options';
 import type { ItemFilter, UserProfile } from '@/types/models';
+import { ensureWsConnected, closeWs } from '@/services/socket';
 
 type ToastState = {
   text: string;
@@ -82,6 +83,8 @@ export const setUserSession = (payload: {
   appState.tokenExpiresAt = tokenExpiresAt;
   uni.setStorageSync(USER_SESSION_STORAGE_KEY, { ...payload, tokenExpiresAt });
   syncGlobalAuthState();
+  // 登录/会话建立后,确保消息实时连接在线(幂等)。
+  ensureWsConnected();
 };
 
 export const restoreUserSession = (): void => {
@@ -138,6 +141,8 @@ export const clearUserSession = (): void => {
   appState.tokenExpiresAt = null;
   uni.removeStorageSync(USER_SESSION_STORAGE_KEY);
   syncGlobalAuthState();
+  // 登出/会话失效:断开实时连接并停止重连。
+  closeWs();
 };
 
 // ─── toast ──────────────────────────────────────────────────────────────

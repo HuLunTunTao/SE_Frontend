@@ -79,6 +79,7 @@ import { ensureLoggedIn } from '@/services/authGuard';
 import { navigate } from '@/services/router';
 import { setCustomTabBarSelected, setCustomTabBarUnreadMessages } from '@/utils/tabBar';
 import { conversationApi, notificationApi } from '@/services/api';
+import { onWs, offWs, isWsConnected, ensureWsConnected } from '@/services/socket';
 import type { ConversationSummary } from '@/types/models';
 
 const conversations = ref<ConversationSummary[]>([]);
@@ -91,17 +92,47 @@ const page = ref(1);
 const hasMore = ref(true);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
+// WS 事件处理(注册到全局 socket;Set 去重,重复 onShow 不会重复订阅)。
+const handleWsMessage = (): void => {
+  void fetchConversations(false);
+};
+const handleWsNotification = (): void => {
+  void fetchNotifUnread();
+};
+const handleWsConnected = (): void => {
+  // (重)连成功补拉一次,防止断线期间漏事件。
+  void fetchConversations(true);
+  void fetchNotifUnread();
+};
+
+function subscribeWs(): void {
+  onWs('message', handleWsMessage);
+  onWs('notification', handleWsNotification);
+  onWs('connected', handleWsConnected);
+}
+function unsubscribeWs(): void {
+  offWs('message', handleWsMessage);
+  offWs('notification', handleWsNotification);
+  offWs('connected', handleWsConnected);
+}
+
+// 轮询兜底:仅当 WS 未连接时才拉取(WS 正常时不空拉)。
+function pollFallback(): void {
+  if (isWsConnected()) return;
+  void fetchConversations(false);
+  void fetchNotifUnread();
+}
+
 onShow(() => {
   setCustomTabBarSelected(1);
   if (!ensureLoggedIn(undefined, { replace: true })) return;
-  // 从其他 tab 切回时立即拉取最新数据并恢复轮询
+  ensureWsConnected();
+  subscribeWs();
+  // 进入页立即拉一次最新数据;之后实时靠 WS,轮询仅兜底。
   void fetchConversations(true);
   void fetchNotifUnread();
   if (pollTimer === null) {
-    pollTimer = setInterval(() => {
-      void fetchConversations(false);
-      void fetchNotifUnread();
-    }, 3000);
+    pollTimer = setInterval(pollFallback, 3000);
   }
 });
 
@@ -109,14 +140,12 @@ onMounted(() => {
   if (!ensureLoggedIn(undefined, { replace: true })) return;
   // onShow 在 onMounted 之后立即触发，这里不需要重复拉取
   if (pollTimer === null) {
-    pollTimer = setInterval(() => {
-      void fetchConversations(false);
-      void fetchNotifUnread();
-    }, 3000);
+    pollTimer = setInterval(pollFallback, 3000);
   }
 });
 
 onHide(() => {
+  unsubscribeWs();
   if (pollTimer !== null) {
     clearInterval(pollTimer);
     pollTimer = null;
@@ -124,6 +153,7 @@ onHide(() => {
 });
 
 onUnload(() => {
+  unsubscribeWs();
   if (pollTimer !== null) {
     clearInterval(pollTimer);
     pollTimer = null;

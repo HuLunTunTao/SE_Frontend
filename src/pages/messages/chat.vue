@@ -101,6 +101,13 @@ import { nextTick, onMounted, ref } from 'vue';
 import { useAppStore } from '@/store/app';
 import { back, navigate } from '@/services/router';
 import { conversationApi, imageApi } from '@/services/api';
+import {
+  onWs,
+  offWs,
+  isWsConnected,
+  ensureWsConnected,
+  type WsServerEvent,
+} from '@/services/socket';
 import type { ConversationSummary, MessageItem } from '@/types/models';
 
 const store = useAppStore();
@@ -149,10 +156,10 @@ onMounted(() => {
   // onShow 只做轻量的 fetchLatest + 恢复轮询
   void fetchMessages();
   void conversationApi.markRead(conversationId.value);
+  ensureWsConnected();
+  subscribeWs();
   if (pollTimer === null) {
-    pollTimer = setInterval(() => {
-      void fetchLatest();
-    }, 3000);
+    pollTimer = setInterval(pollFallback, 3000);
   }
 });
 
@@ -161,15 +168,54 @@ onShow(() => {
   if (conversationId.value > 0) {
     void fetchLatest();
   }
+  ensureWsConnected();
+  subscribeWs();
   if (pollTimer === null) {
-    pollTimer = setInterval(() => {
-      void fetchLatest();
-    }, 3000);
+    pollTimer = setInterval(pollFallback, 3000);
   }
 });
 
-onHide(() => clearPoll());
-onUnload(() => clearPoll());
+onHide(() => {
+  unsubscribeWs();
+  clearPoll();
+});
+onUnload(() => {
+  unsubscribeWs();
+  clearPoll();
+});
+
+// WS:收到本会话新消息 → 带 data 直接追加(去重),否则拉取最新;并标记已读。
+const handleWsMessage = (event: WsServerEvent): void => {
+  if (event.type !== 'message' || event.conversation_id !== conversationId.value) return;
+  const msg = event.data;
+  if (msg) {
+    if (!messages.value.some((m) => m.message_id === msg.message_id)) {
+      messages.value = [...messages.value, msg];
+      void scrollToBottom();
+    }
+  } else {
+    void fetchLatest();
+  }
+  void conversationApi.markRead(conversationId.value);
+};
+const handleWsConnected = (): void => {
+  if (conversationId.value > 0) void fetchLatest();
+};
+
+function subscribeWs(): void {
+  onWs('message', handleWsMessage);
+  onWs('connected', handleWsConnected);
+}
+function unsubscribeWs(): void {
+  offWs('message', handleWsMessage);
+  offWs('connected', handleWsConnected);
+}
+
+// 轮询兜底:仅当 WS 未连接时才拉取。
+function pollFallback(): void {
+  if (isWsConnected()) return;
+  void fetchLatest();
+}
 
 function clearPoll(): void {
   if (pollTimer !== null) {

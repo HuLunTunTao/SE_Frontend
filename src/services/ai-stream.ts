@@ -89,6 +89,9 @@ export function requestAiStream(
 ): { abort: () => void } {
   const store = useAppStore();
 
+  // uni-app 条件编译:实际构建时每个平台只保留一个 #ifdef 分支,各 return 并非真正不可达;
+  // eslint 看的是未裁剪源码,会误报 no-unreachable,故在本块内关闭该规则。
+  /* eslint-disable no-unreachable */
   // #ifdef MP-WEIXIN
   return requestWechatStream(conversationId, content, requestKey, store.token, callbacks);
   // #endif
@@ -100,6 +103,7 @@ export function requestAiStream(
   // 其他平台降级
   callbacks.onFallback?.();
   return { abort: () => {} };
+  /* eslint-enable no-unreachable */
 }
 
 // ─── 微信小程序流式 ──────────────────────────────────────────────────────

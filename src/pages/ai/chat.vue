@@ -81,8 +81,8 @@
     <!-- 输入栏 -->
     <view class="input-bar">
       <input
-        class="msg-input"
         v-model="inputText"
+        class="msg-input"
         placeholder="输入你的问题…"
         :disabled="sending"
         @confirm="send"
@@ -118,7 +118,6 @@ const loadingMore = ref(false);
 const scrollTop = ref(0);
 // 当前正在流式输出的 assistant 消息 id；非流式期间或流式结束后置为 null。
 const streamingMessageId = ref<number | null>(null);
-let latestMessageId = 0;
 
 function genRequestKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -141,9 +140,6 @@ async function loadMessages() {
     // 后端 ai-conversation.service.ts 已按 createdAt asc 返回（旧→新),
     // 直接赋值即可；此前误用 .reverse() 导致历史消息顺序颠倒。
     messages.value = res.data.list;
-    if (messages.value.length > 0) {
-      latestMessageId = Math.max(...messages.value.map((m) => m.id));
-    }
     scrollToBottom();
   } catch (error) {
     uni.showToast({ title: resolveErrorMessage(error, { default: '加载消息失败' }), icon: 'none' });

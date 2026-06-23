@@ -113,7 +113,6 @@ export const restoreUserSession = (): void => {
     appState.token = session.token;
     appState.tokenExpiresAt = session.tokenExpiresAt ?? null;
     syncGlobalAuthState();
-    console.info('[auth] restoreUserSession: restored', { userId: session.user.user_id, elapsed: Date.now() - startTime });
     return;
   }
 

@@ -182,7 +182,7 @@ describe('pbkdf2Sha256', () => {
     // First 32 bytes: HMAC(password, salt || [0,0,0,1])
     // Next 8 bytes:  first 8 bytes of HMAC(password, salt || [0,0,0,2])
     const block1 = pbkdf2Sha256(textToBytes('password'), textToBytes('salt'), 1, 32);
-    const block2 = pbkdf2Sha256(
+    const _block2 = pbkdf2Sha256(
       textToBytes('password'),
       concatBuffers(textToBytes('salt'), new Uint8Array([0, 0, 0, 2])),
       1,
@@ -383,7 +383,7 @@ describe('PasswordBuffer', () => {
     const nonce = hexToBuffer('aabbccdd');
     const pb = new PasswordBuffer(nonce);
 
-    const buf5 = pb.setCounter(5);
+    const _buf5 = pb.setCounter(5);
     const buf10 = pb.setCounter(10);
     // They share the same underlying buffer (one allocation)
     // Just verify the values are correct

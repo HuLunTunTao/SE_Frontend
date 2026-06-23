@@ -29,10 +29,6 @@ let _sha256Impl: Sha256Fn | null = null;
 let _pbkdf2Impl: Pbkdf2Fn | null = null;
 let _solverImpl: SolverFn | null = null;
 
-function sha256Call(input: Uint8Array): Uint8Array {
-  return _sha256Impl ? _sha256Impl(input) : sha256(input);
-}
-
 // ── Types ─────────────────────────────────────────────────────────────
 
 export interface ChallengeParameters {

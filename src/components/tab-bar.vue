@@ -43,14 +43,6 @@ const selected = ref(0);
 const hidden = ref(false);
 const unreadMessages = ref(0);
 
-const TITLE_TO_KEY: Record<string, string> = {
-  '首页': 'home',
-  '消息': 'messages',
-  '发布': 'publish',
-  '订单': 'orders',
-  '我的': 'profile',
-};
-
 function detectSelected(): number {
   const pages = getCurrentPages();
   const current = pages[pages.length - 1];

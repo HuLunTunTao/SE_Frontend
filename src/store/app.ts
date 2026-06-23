@@ -148,6 +148,8 @@ export const clearUserSession = (): void => {
 // ─── toast ──────────────────────────────────────────────────────────────
 
 export const showToast = (text: string, type: 'success' | 'warning' = 'success'): void => {
+  // 空文案视为"不提示"(如 401 已由 request.ts 统一处理),避免弹出空 toast
+  if (!text) return;
   appState.toast = { text, type };
   uni.showToast({
     title: text,

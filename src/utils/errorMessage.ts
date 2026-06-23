@@ -13,7 +13,7 @@ const BASE_MESSAGES: Record<string, string> = {
   network_error: '网络异常,请检查网络后重试',
   invalid_params: '请求参数有误,请检查后重试',
   validation_error: '请求格式不正确,请重试',
-  unauthorized: '登录已失效,请重新登录',
+  unauthorized: '', // 401 已由 request.ts 统一处理(弹"登录已失效"并跳登录),此处返回空串避免页面重复弹 toast
   forbidden: '无权限执行该操作',
   not_found: '请求的内容不存在',
   conflict: '操作冲突,状态可能已变化',

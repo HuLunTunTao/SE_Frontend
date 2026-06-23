@@ -142,6 +142,7 @@ import { ensureLoggedIn, ensureVerifiedUser } from '@/services/authGuard';
 import { conversationApi, favoriteApi, itemApi, orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
 import { showToast, useAppStore } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { ItemDetail, ItemId } from '@/types/models';
 import { formatPrice } from '@/utils/format';
 
@@ -225,9 +226,9 @@ const handleFavoriteToggle = async (): Promise<void> => {
       : await favoriteApi.favorite(item.value.item_id);
     isFavorited.value = response.data.is_favorited;
     showToast(isFavorited.value ? '已收藏' : '已取消收藏');
-  } catch {
+  } catch (error) {
     isFavorited.value = previous;
-    showToast('收藏操作失败', 'warning');
+    showToast(resolveErrorMessage(error, { default: '收藏操作失败' }), 'warning');
   } finally {
     isFavoriteSaving.value = false;
   }
@@ -240,14 +241,21 @@ const handleBuy = async (): Promise<void> => {
   const [error, response] = await orderApi.createOrder(item.value.item_id);
   if (error) {
     const code = error.message;
-    if (code === 'item_not_found') showToast('商品不存在', 'warning');
-    else if (code === 'item_not_available') showToast('商品不可购买', 'warning');
-    else if (code === 'item_already_locked') showToast('商品已被其他订单锁定', 'warning');
-    else if (code === 'self_purchase_not_allowed') showToast('不能购买自己的商品', 'warning');
-    else if (code === 'unauthorized') {
+    if (code === 'unauthorized') {
       showToast('未登录，请先登录', 'warning');
       navigate('/pages/auth/login');
-    } else showToast('下单失败', 'warning');
+      return;
+    }
+    showToast(
+      resolveErrorMessage(error, {
+        item_not_found: '商品不存在',
+        item_not_available: '商品不可购买',
+        item_already_locked: '商品已被其他订单锁定',
+        self_purchase_not_allowed: '不能购买自己的商品',
+        default: '下单失败',
+      }),
+      'warning',
+    );
     return;
   }
   showToast('下单成功');
@@ -279,8 +287,8 @@ const handleChatWithSeller = async (): Promise<void> => {
     navigate(
       `/pages/messages/chat?conversation_id=${conv.conversation_id}&peer=${peer}${convItem}`,
     );
-  } catch {
-    showToast('发起会话失败', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: '发起会话失败' }), 'warning');
   }
 };
 

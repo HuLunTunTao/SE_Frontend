@@ -84,6 +84,7 @@ import { itemApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { replace } from '@/services/router';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { ReportType, ItemId } from '@/types/models';
 
 const itemId = ref('');
@@ -159,16 +160,15 @@ async function submit(): Promise<void> {
     showToast('举报已提交');
     replace('/pages/reports/index');
   } catch (err: unknown) {
-    const msg = (err as { message?: string })?.message;
-    if (msg === 'conflict' || String(msg).includes('conflict')) {
-      showToast('已举报该商品，请勿重复提交', 'warning');
-    } else if (msg === 'forbidden' || String(msg).includes('forbidden')) {
-      showToast('不能举报自己的商品', 'warning');
-    } else if (msg === 'not_found' || String(msg).includes('not_found')) {
-      showToast('商品不存在或已下架', 'warning');
-    } else {
-      showToast('提交失败，请稍后重试', 'warning');
-    }
+    showToast(
+      resolveErrorMessage(err, {
+        conflict: '已举报该商品，请勿重复提交',
+        forbidden: '不能举报自己的商品',
+        not_found: '商品不存在或已下架',
+        default: '提交失败，请稍后重试',
+      }),
+      'warning',
+    );
   }
   submitting.value = false;
 }

@@ -69,6 +69,7 @@ import { appealApi, imageApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { replace } from '@/services/router';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { ImageId } from '@/types/models';
 
 const email = ref('');
@@ -139,8 +140,13 @@ const submit = async (): Promise<void> => {
       )}&redirect=${encodeURIComponent(redirect.value)}`,
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : '';
-    showToast(message === 'conflict' ? '已有待审核申诉，请勿重复提交' : '申诉提交失败', 'warning');
+    showToast(
+      resolveErrorMessage(error, {
+        conflict: '已有待审核申诉，请勿重复提交',
+        default: '申诉提交失败',
+      }),
+      'warning',
+    );
   } finally {
     isSubmitting.value = false;
   }

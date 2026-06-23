@@ -90,6 +90,7 @@ import { appealApi } from '@/services/api';
 import { ensureLoggedIn } from '@/services/authGuard';
 import { replace } from '@/services/router';
 import { setUserSession, showToast, useAppStore } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { AppealId, VerificationAppeal } from '@/types/models';
 import { formatTimestamp } from '@/utils/format';
 
@@ -151,8 +152,8 @@ const claim = async (): Promise<void> => {
     });
     showToast('账号已完成认证');
     replace(redirect.value);
-  } catch {
-    showToast('认证状态刷新失败，请重新登录', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: '认证状态刷新失败，请重新登录' }), 'warning');
   } finally {
     isClaiming.value = false;
   }

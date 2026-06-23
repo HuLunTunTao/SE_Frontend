@@ -106,6 +106,7 @@ import { requestAiStream } from '@/services/ai-stream';
 import { navigate, ROUTES } from '@/services/router';
 import type { AiMessageItem } from '@/types/models';
 import MarkdownMessage from '@/components/ai/MarkdownMessage.vue';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 
 const conversationId = ref<number>(0);
 const convTitle = ref('问AI');
@@ -128,8 +129,8 @@ async function ensureConversation() {
   try {
     const res = await aiApi.createConversation();
     conversationId.value = res.data.id;
-  } catch {
-    uni.showToast({ title: '创建会话失败', icon: 'none' });
+  } catch (error) {
+    uni.showToast({ title: resolveErrorMessage(error, { default: '创建会话失败' }), icon: 'none' });
   }
 }
 
@@ -144,7 +145,9 @@ async function loadMessages() {
       latestMessageId = Math.max(...messages.value.map((m) => m.id));
     }
     scrollToBottom();
-  } catch { uni.showToast({ title: '加载消息失败', icon: 'none' }) }
+  } catch (error) {
+    uni.showToast({ title: resolveErrorMessage(error, { default: '加载消息失败' }), icon: 'none' });
+  }
 }
 
 async function loadMore() {

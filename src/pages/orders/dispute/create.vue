@@ -72,6 +72,7 @@ import { imageApi } from '@/services/api';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { back } from '@/services/router';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { OrderId } from '@/types/models';
 
 const orderId = ref('');
@@ -135,22 +136,22 @@ async function submit(): Promise<void> {
     });
 
     if (error) {
-      const msg = error.message;
-      if (msg === 'conflict' || String(msg).includes('conflict')) {
-        showToast('当前订单状态不可发起争议，请刷新后重试', 'warning');
-      } else if (msg === 'forbidden' || String(msg).includes('forbidden')) {
-        showToast('无权操作', 'warning');
-      } else {
-        showToast('提交失败，请稍后重试', 'warning');
-      }
+      showToast(
+        resolveErrorMessage(error, {
+          conflict: '当前订单状态不可发起争议，请刷新后重试',
+          forbidden: '无权操作',
+          default: '提交失败，请稍后重试',
+        }),
+        'warning',
+      );
       submitting.value = false;
       return;
     }
 
     showToast('争议已提交');
     back();
-  } catch {
-    showToast('提交失败，请稍后重试', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: '提交失败，请稍后重试' }), 'warning');
   }
   submitting.value = false;
 }

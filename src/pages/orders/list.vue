@@ -73,6 +73,7 @@ import { ensureVerifiedUser } from '@/services/authGuard';
 import { orderApi } from '@/services/api';
 import { navigate } from '@/services/router';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { OrderStatus, OrderSummary } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
@@ -162,7 +163,7 @@ const fetchOrders = async (): Promise<void> => {
       role: currentRole,
       error,
     });
-    showToast('订单加载失败，请稍后重试', 'warning');
+    showToast(resolveErrorMessage(error, { default: '订单加载失败，请稍后重试' }), 'warning');
   } finally {
     if (myId === fetchId) loading.value = false;
   }

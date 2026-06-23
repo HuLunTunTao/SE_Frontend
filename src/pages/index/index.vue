@@ -405,6 +405,7 @@ import type { AltchaVerifyResponse } from '@/services/real/altcha';
 import { navigate, ROUTES } from '@/services/router';
 import { chooseImages } from '@/services/media';
 import { showToast, useAppStore } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { ItemFilter, ItemSummary, TradeLocation } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 import { setCustomTabBarHidden, setCustomTabBarSelected } from '@/utils/tabBar';
@@ -616,12 +617,12 @@ const fetchBaseItems = async (): Promise<void> => {
       // 自由探索模式：保留原始无限列表
       appendNextScreen();
     }
-  } catch {
+  } catch (error) {
     baseItems.value = [];
     feedItems.value = [];
     searchTotal.value = 0;
     hasMoreSearch.value = false;
-    showToast('商品加载失败，请稍后重试', 'warning');
+    showToast(resolveErrorMessage(error, { default: '商品加载失败，请稍后重试' }), 'warning');
   } finally {
     loading.value = false;
   }
@@ -643,8 +644,8 @@ const loadMoreSearchResults = async (): Promise<void> => {
     feedItems.value = [...feedItems.value, ...newItems];
     searchPage.value += 1;
     hasMoreSearch.value = response.data.pagination.page < response.data.pagination.total_pages;
-  } catch {
-    showToast('加载更多失败', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: '加载更多失败' }), 'warning');
   } finally {
     loading.value = false;
   }
@@ -780,9 +781,9 @@ const runImageSearchWithProof = async (proofToken: string): Promise<void> => {
     } else {
       showToast('已找到相似商品');
     }
-  } catch {
+  } catch (error) {
     if (!imageSearchCancelled.value) {
-      showToast('识图搜索失败，请稍后重试', 'warning');
+      showToast(resolveErrorMessage(error, { default: '识图搜索失败，请稍后重试' }), 'warning');
     }
   } finally {
     imageSearchLoading.value = false;

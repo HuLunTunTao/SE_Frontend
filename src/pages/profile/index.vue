@@ -112,6 +112,7 @@ import { appealApi, authApi, imageApi, orderApi } from '@/services/api';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { navigate } from '@/services/router';
 import { clearUserSession, setUserSession, showToast, useAppStore } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { ImageId, VerificationAppeal, WalletBalance } from '@/types/models';
 import { formatPrice } from '@/utils/format';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
@@ -378,8 +379,8 @@ const handleSave = async (): Promise<void> => {
     avatarLoadFailed.value = false;
     showToast('资料已更新');
     showEdit.value = false;
-  } catch {
-    showToast('保存失败', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: '保存失败' }), 'warning');
   } finally {
     isSaving.value = false;
   }

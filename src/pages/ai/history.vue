@@ -54,6 +54,7 @@ import { ref, onMounted } from 'vue';
 import { aiApi } from '@/services/real/ai';
 import { navigate, ROUTES } from '@/services/router';
 import type { AiConversationSummary } from '@/types/models';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 
 const conversations = ref<AiConversationSummary[]>([]);
 const loading = ref(true);
@@ -64,8 +65,8 @@ async function loadList() {
   try {
     const res = await aiApi.listConversations(1, 30);
     conversations.value = res.data.list;
-  } catch {
-    uni.showToast({ title: '加载失败', icon: 'none' });
+  } catch (error) {
+    uni.showToast({ title: resolveErrorMessage(error, { default: '加载失败' }), icon: 'none' });
   } finally {
     loading.value = false;
   }
@@ -94,8 +95,8 @@ async function confirmDelete(conv: AiConversationSummary) {
   try {
     await aiApi.deleteConversation(conv.id);
     conversations.value = conversations.value.filter((c) => c.id !== conv.id);
-  } catch {
-    uni.showToast({ title: '删除失败', icon: 'none' });
+  } catch (error) {
+    uni.showToast({ title: resolveErrorMessage(error, { default: '删除失败' }), icon: 'none' });
   }
 }
 

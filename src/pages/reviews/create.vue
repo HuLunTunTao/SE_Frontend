@@ -85,6 +85,7 @@ import StarRating from '@/components/user/star-rating.vue';
 import { orderApi } from '@/services/api';
 import { back, replace } from '@/services/router';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import { formatPrice } from '@/utils/format';
 import type { OrderId } from '@/types/models';
 
@@ -142,7 +143,7 @@ async function loadOrderBrief(): Promise<void> {
   if (orderId.value === null) return;
   const [error, response] = await orderApi.getOrderDetail(orderId.value);
   if (error !== null) {
-    showToast('加载订单信息失败', 'warning');
+    showToast(resolveErrorMessage(error, { default: '加载订单信息失败' }), 'warning');
     back();
     return;
   }

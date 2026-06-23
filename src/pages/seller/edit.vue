@@ -153,6 +153,7 @@ import { imageApi, itemApi } from '@/services/api';
 import { back, navigate } from '@/services/router';
 import { chooseImages, type ImageSource } from '@/services/media';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { ItemCondition, ItemForm, ItemFormImage, ItemId, TradeLocation } from '@/types/models';
 import { setCustomTabBarSelected } from '@/utils/tabBar';
 
@@ -254,8 +255,8 @@ const handleChooseImages = async (source: ImageSource): Promise<void> => {
           local_path: imagePath,
         },
       ].slice(0, MAX_IMAGE_COUNT);
-    } catch {
-      showToast('图片上传失败，请重试', 'warning');
+    } catch (error) {
+      showToast(resolveErrorMessage(error, { default: '图片上传失败，请重试' }), 'warning');
       return;
     }
   }
@@ -278,8 +279,8 @@ const handleAiWrite = async (): Promise<void> => {
     const suggestion = await generateItemSuggestion(form, 'description');
     form.description = suggestion;
     showToast('AI 描述已生成');
-  } catch {
-    showToast('AI 生成失败，请手动填写描述', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: 'AI 生成失败，请手动填写描述' }), 'warning');
   } finally {
     uni.hideLoading();
     isGenerating.value = false;
@@ -299,8 +300,8 @@ const handleAiGenerateName = async (): Promise<void> => {
     const name = await generateItemSuggestion(form, 'name');
     form.name = name;
     showToast('AI 名称已生成');
-  } catch {
-    showToast('AI 生成失败，请手动填写名称', 'warning');
+  } catch (error) {
+    showToast(resolveErrorMessage(error, { default: 'AI 生成失败，请手动填写名称' }), 'warning');
   } finally {
     uni.hideLoading();
     isGenerating.value = false;
@@ -389,12 +390,13 @@ const handleSubmit = async (): Promise<void> => {
       navigate('/pages/index/index', { mode: 'tab' });
     }
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : '';
-    if (msg === 'content_blocked') {
-      showToast('内容包含违禁词，请修改后重新提交', 'warning');
-    } else {
-      showToast('提交失败，请重试', 'warning');
-    }
+    showToast(
+      resolveErrorMessage(error, {
+        content_blocked: '内容包含违禁词，请修改后重新提交',
+        default: '提交失败，请重试',
+      }),
+      'warning',
+    );
   } finally {
     isSubmitting.value = false;
   }

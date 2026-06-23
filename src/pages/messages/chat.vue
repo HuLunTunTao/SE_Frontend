@@ -99,6 +99,7 @@
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app';
 import { nextTick, onMounted, ref } from 'vue';
 import { useAppStore } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import { back, navigate } from '@/services/router';
 import { conversationApi, imageApi } from '@/services/api';
 import {
@@ -229,8 +230,8 @@ async function fetchMessages(): Promise<void> {
     const res = await conversationApi.getMessages(conversationId.value, 1);
     messages.value = [...res.data.list].reverse();
     await scrollToBottom();
-  } catch {
-    uni.showToast({ title: '加载消息失败', icon: 'none' });
+  } catch (error) {
+    uni.showToast({ title: resolveErrorMessage(error, { default: '加载消息失败' }), icon: 'none' });
   }
 }
 
@@ -273,8 +274,8 @@ async function sendText(): Promise<void> {
     await conversationApi.sendMessage(conversationId.value, 'text', text);
     inputText.value = '';
     await fetchMessages();
-  } catch {
-    uni.showToast({ title: '发送失败', icon: 'none' });
+  } catch (error) {
+    uni.showToast({ title: resolveErrorMessage(error, { default: '发送失败' }), icon: 'none' });
   } finally {
     sending.value = false;
   }
@@ -295,9 +296,9 @@ async function pickImage(): Promise<void> {
       uploadRes.data.image_id,
     );
     await fetchMessages();
-  } catch {
+  } catch (error) {
     uni.hideLoading();
-    uni.showToast({ title: '图片发送失败', icon: 'none' });
+    uni.showToast({ title: resolveErrorMessage(error, { default: '图片发送失败' }), icon: 'none' });
   }
 }
 

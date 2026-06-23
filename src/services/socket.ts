@@ -18,7 +18,6 @@ export type WsServerEvent =
   | { type: 'pong' };
 
 type WsEventName = 'message' | 'notification' | 'connected';
-// eslint-disable-next-line no-unused-vars -- 函数类型别名的形参名是声明性的,base no-unused-vars 误报
 type WsListener = (event: WsServerEvent) => void;
 
 const HEARTBEAT_INTERVAL_MS = 25_000;

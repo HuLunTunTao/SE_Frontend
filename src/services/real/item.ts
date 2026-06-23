@@ -1,10 +1,11 @@
 import { request } from '@/services/request';
-import type { ApiResponse, PagedList } from '@/types/api';
+import type { ApiResponse, PagedList, Result } from '@/types/api';
 import type { ItemDetail, ItemFilter, ItemForm, ItemId, ItemSummary } from '@/types/models';
 
 import type {
   BuyerItemDetailResponse,
   BuyerItemListItemResponse,
+  ChangePriceResponse,
   MyItemDetailResponse,
   MyItemListItemResponse,
 } from './types';
@@ -115,5 +116,21 @@ export const itemApi = {
       method: 'POST',
     });
     return { ...response, data: { item_id: String(response.data.item_id) as ItemId } };
+  },
+  // 卖家改价(闲鱼式):on_sale 仅改商品价;reserved + 待付款订单时同步改订单价。
+  async changePrice(
+    itemId: ItemId,
+    price: string,
+  ): Promise<Result<ApiResponse<ChangePriceResponse>>> {
+    try {
+      const response = await request<ChangePriceResponse>({
+        url: `/user/items/${String(itemId)}/price`,
+        method: 'POST',
+        data: { price },
+      });
+      return [null, response];
+    } catch (error) {
+      return [error instanceof Error ? error : new Error('network_error'), null];
+    }
   },
 };

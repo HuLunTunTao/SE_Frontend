@@ -292,3 +292,12 @@ export type SellerPublicReviewResponse = {
   content: string;
   created_at: number;
 };
+
+// 卖家改价响应,对齐后端 ChangePriceResult。
+// on_sale 无待付款订单时 order_id / order_price 为 null。
+export type ChangePriceResponse = {
+  item_id: number;
+  item_price: string;
+  order_id: number | null;
+  order_price: string | null;
+};

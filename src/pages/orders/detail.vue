@@ -150,8 +150,10 @@ import { orderStatusLabelMap } from '@/constants/options';
 import { ensureVerifiedUser } from '@/services/authGuard';
 import { conversationApi } from '@/services/api';
 import { orderApi } from '@/services/api';
+import { itemApi } from '@/services/api';
 import { back, navigate } from '@/services/router';
 import { showToast } from '@/store/app';
+import { resolveErrorMessage } from '@/utils/errorMessage';
 import type { OrderDetail, OrderId } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
@@ -264,6 +266,11 @@ const secondaryActions = computed<OrderAction[]>(() => {
     actions.push({ key: 'ship', label: '确认交付' });
   }
 
+  // 卖家改价(价格协商):待付款时卖家可同意议价后改价,改后买家按新价付款
+  if (r === 'seller' && s === 'pending_payment') {
+    actions.push({ key: 'changePrice', label: '修改价格' });
+  }
+
   // 争议：escrowed/shipped 双方可发起
   if ((s === 'escrowed' || s === 'shipped') && (r === 'buyer' || r === 'seller')) {
     actions.push({ key: 'dispute', label: '发起争议', danger: true });
@@ -349,7 +356,53 @@ const handleSecondaryAction = (action: OrderAction): void => {
     );
     return;
   }
+  if (action.key === 'changePrice') {
+    void handleChangePrice();
+    return;
+  }
   executeSecondaryAction(action);
+};
+
+// 卖家改价:弹出可编辑输入框,校验后调用改价接口并刷新订单。
+// 不走 ConfirmSheet(它只读),改价需要输入新价格。
+const handleChangePrice = async (): Promise<void> => {
+  if (!order.value || isActing.value) return;
+  const current = order.value;
+  uni.showModal({
+    title: '修改价格',
+    editable: true,
+    placeholderText: '请输入新价格,如 18.00',
+    content: current.price,
+    success: (res) => {
+      if (!res.confirm) return;
+      const input = (res.content ?? '').trim();
+      if (!/^\d+(\.\d{1,2})?$/.test(input) || Number(input) <= 0) {
+        showToast('请输入正确的价格', 'warning');
+        return;
+      }
+      void submitChangePrice(current.item_id, input);
+    },
+  });
+};
+
+const submitChangePrice = async (itemId: OrderDetail['item_id'], price: string): Promise<void> => {
+  if (isActing.value) return;
+  isActing.value = true;
+  try {
+    const [error] = await itemApi.changePrice(itemId, price);
+    if (error) {
+      showToast(resolveErrorMessage(error, { default: '改价失败' }), 'warning');
+      return;
+    }
+    showToast('价格已更新');
+    await fetchOrder();
+    if (loadError.value) {
+      loadError.value = false;
+      console.warn('[order] 改价成功后刷新订单详情失败,用户可手动刷新页面');
+    }
+  } finally {
+    isActing.value = false;
+  }
 };
 
 const executeSecondaryAction = (action: OrderAction): void => {

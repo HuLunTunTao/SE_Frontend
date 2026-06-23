@@ -138,7 +138,9 @@ export const orderApi = {
       const response = await request<OrderApiOrderDetailResponse>({
         url: `/user/orders/${String(orderId)}/cancel`,
         method: 'POST',
-        data: reason ? { reason } : undefined,
+        // 后端 cancel 路由声明了 body schema,uni.request 传 undefined 会被校验拒绝;
+        // 无备注时传空对象 {} 以通过校验。
+        data: reason ? { reason } : {},
       });
       return [null, { ...response, data: toOrderDetail(response.data) }];
     } catch (error) {

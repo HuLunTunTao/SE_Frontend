@@ -118,8 +118,9 @@ import { setCustomTabBarSelected } from '@/utils/tabBar';
 
 onShow(() => {
   setCustomTabBarSelected(4);
-  // 个人中心是 tab 页,每次切回都刷新动态状态(钱包余额、申诉状态)。
-  // 这样在别处消费/操作后回到本页即可看到最新数据,无需手动下拉。
+  // 个人中心是 tab 页,每次切回都刷新动态状态(用户资料/头像、钱包余额、申诉状态)。
+  // 这样在别处变更后回到本页即可看到最新数据,无需手动下拉或重新登录。
+  void refreshProfile();
   void fetchWallet();
   void fetchLatestAppeal();
 });
@@ -299,6 +300,21 @@ const fetchWallet = async (): Promise<void> => {
   const [error, response] = await orderApi.getWallet();
   if (error) return;
   wallet.value = response.data;
+};
+
+// 从后端拉取最新用户资料并写回 session(保留登录态),刷新头像/昵称/认证状态等。
+const refreshProfile = async (): Promise<void> => {
+  if (!store.token) return;
+  try {
+    const response = await authApi.getProfile();
+    setUserSession({
+      user: response.data,
+      token: store.token,
+      expiresAt: store.tokenExpiresAt,
+    });
+  } catch {
+    // 拉取失败保留现有展示,不打断页面
+  }
 };
 
 const fetchLatestAppeal = async (): Promise<void> => {

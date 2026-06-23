@@ -94,6 +94,17 @@ export const authApi = {
       data: { email, code },
     });
   },
+  async getProfile(): Promise<ApiResponse<UserProfile>> {
+    const response = await request<UserProfileResponse>({
+      url: '/user/profile',
+      method: 'GET',
+    });
+    const role = useAppStore().user?.auth_role ?? 'guest';
+    return {
+      ...response,
+      data: toUserProfile(response.data, role),
+    };
+  },
   async updateProfile(payload: UserProfileUpdatePayload): Promise<ApiResponse<UserProfile>> {
     const response = await request<UserProfileResponse>({
       url: '/user/profile/update',

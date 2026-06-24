@@ -170,6 +170,8 @@ onShow(() => {
   if (conversationId.value > 0) {
     void fetchLatest();
   }
+  // 顶部商品卡价格等信息刷新(改价后返回聊天需更新,URL 快照只用于首屏)
+  void refreshConvItem();
   ensureWsConnected();
   subscribeWs();
   if (pollTimer === null) {
@@ -311,6 +313,20 @@ async function pickImage(): Promise<void> {
 
 function previewImage(url: string): void {
   uni.previewImage({ urls: [url] });
+}
+
+// 刷新顶部关联商品卡(名称/价格/封面)。后端 startConversation 直接读当前 Item.price 构建
+// conv.item,故能反映卖家改价后的最新价格;首屏先用 URL 快照渲染,onShow 再拉取更新。
+async function refreshConvItem(): Promise<void> {
+  if (peerUserId.value === null || convItem.value === null) return;
+  try {
+    const res = await conversationApi.startConversation(peerUserId.value, convItem.value.item_id);
+    if (res.data.item) {
+      convItem.value = res.data.item;
+    }
+  } catch {
+    // 刷新失败时保留原有快照,不打扰用户
+  }
 }
 
 function viewOrder(orderId: number): void {

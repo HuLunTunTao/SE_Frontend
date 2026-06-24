@@ -197,8 +197,14 @@ const handleWsMessage = (event: WsServerEvent): void => {
       messages.value = [...messages.value, msg];
       void scrollToBottom();
     }
+    // 收到改价系统消息 → 实时刷新顶部商品卡价格(对方停留在聊天页时即时生效)
+    if (msg.system_event === 'order_price_changed') {
+      void refreshConvItem();
+    }
   } else {
+    // 系统消息(含改价)当前不带 data,走此分支拉取;顺带刷新顶部商品卡
     void fetchLatest();
+    void refreshConvItem();
   }
   void conversationApi.markRead(conversationId.value);
 };

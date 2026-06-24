@@ -36,14 +36,14 @@
       <text class="paper-section-title">交易数据</text>
       <view class="stats-grid">
         <view class="stats-grid__item">
-          <text class="stats-grid__value">
+          <view class="stats-grid__value">
             <star-rating
               v-if="profile.stats.total_review_count > 0"
               :model-value="profile.stats.avg_rating"
               :size="'22rpx'"
             />
             <text v-else class="stats-grid__na">暂无</text>
-          </text>
+          </view>
           <text class="stats-grid__label">综合评分</text>
         </view>
         <view class="stats-grid__item">

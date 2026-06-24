@@ -83,7 +83,7 @@ import PageShell from '@/components/user/page-shell.vue';
 import StickyActionBar from '@/components/user/sticky-action-bar.vue';
 import StarRating from '@/components/user/star-rating.vue';
 import { orderApi } from '@/services/api';
-import { back, replace } from '@/services/router';
+import { back } from '@/services/router';
 import { showToast } from '@/store/app';
 import { resolveErrorMessage } from '@/utils/errorMessage';
 import { formatPrice } from '@/utils/format';
@@ -176,7 +176,8 @@ async function handleSubmit(): Promise<void> {
       return;
     }
     showToast('评价已提交');
-    replace(`/pages/orders/detail?order_id=${encodeURIComponent(String(orderId.value))}`);
+    // 返回上一页(订单详情),由其 onShow 刷新展示最新评价;不再跳转新页(避免参数名不一致导致加载失败)
+    back();
   } finally {
     submitting.value = false;
   }

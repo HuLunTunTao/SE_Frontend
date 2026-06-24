@@ -133,16 +133,18 @@ export const orderApi = {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
   },
-  async cancelOrder(orderId: OrderId, reason?: string): Promise<Result<ApiResponse<OrderDetail>>> {
+  async cancelOrder(orderId: OrderId, reason?: string): Promise<Result<ApiResponse<unknown>>> {
     try {
-      const response = await request<OrderApiOrderDetailResponse>({
+      // 后端 cancel 返回精简的 OrderTransitionDto(无 counterparty 等字段),不能用
+      // toOrderDetail 解析(会抛错被误判为失败)。调用方只需 error,成功后自行 fetchOrder。
+      const response = await request<unknown>({
         url: `/user/orders/${String(orderId)}/cancel`,
         method: 'POST',
         // 后端 cancel 路由声明了 body schema,uni.request 传 undefined 会被校验拒绝;
         // 无备注时传空对象 {} 以通过校验。
         data: reason ? { reason } : {},
       });
-      return [null, { ...response, data: toOrderDetail(response.data) }];
+      return [null, response];
     } catch (error) {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
@@ -158,13 +160,14 @@ export const orderApi = {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
   },
-  async confirmReceipt(orderId: OrderId): Promise<Result<ApiResponse<OrderDetail>>> {
+  async confirmReceipt(orderId: OrderId): Promise<Result<ApiResponse<unknown>>> {
     try {
-      const response = await request<OrderApiOrderDetailResponse>({
+      // 后端 confirm_receipt 返回精简 OrderTransitionDto(无 counterparty),不能 toOrderDetail。
+      const response = await request<unknown>({
         url: `/user/orders/${String(orderId)}/confirm_receipt`,
         method: 'POST',
       });
-      return [null, { ...response, data: toOrderDetail(response.data) }];
+      return [null, response];
     } catch (error) {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }
@@ -172,14 +175,15 @@ export const orderApi = {
   async dispute(
     orderId: OrderId,
     data: { dispute_reason: string; description?: string; evidence_image_ids?: number[] },
-  ): Promise<Result<ApiResponse<OrderDetail>>> {
+  ): Promise<Result<ApiResponse<unknown>>> {
     try {
-      const response = await request<OrderApiOrderDetailResponse>({
+      // 后端 dispute 返回精简 DisputeCreatedDto(无 counterparty),不能 toOrderDetail。
+      const response = await request<unknown>({
         url: `/user/orders/${String(orderId)}/dispute`,
         method: 'POST',
         data,
       });
-      return [null, { ...response, data: toOrderDetail(response.data) }];
+      return [null, response];
     } catch (error) {
       return [error instanceof Error ? error : new Error('network_error'), null];
     }

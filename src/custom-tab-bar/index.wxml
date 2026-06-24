@@ -1,7 +1,7 @@
-<cover-view wx:if="{{!hidden}}" class="tab-shell">
-  <cover-view class="tab-shadow"></cover-view>
-  <cover-view class="tab-bar">
-    <cover-view
+<view wx:if="{{!hidden}}" class="tab-shell">
+  <view class="tab-shadow"></view>
+  <view class="tab-bar">
+    <view
       wx:for="{{list}}"
       wx:key="pagePath"
       class="tab-item {{selected === index ? 'tab-item--active' : ''}}"
@@ -10,13 +10,13 @@
       data-key="{{item.key}}"
       bindtap="switchTab"
     >
-      <cover-view class="tab-icon tab-icon--{{item.key}}">
-        <cover-view class="tab-icon__part tab-icon__part--a"></cover-view>
-        <cover-view class="tab-icon__part tab-icon__part--b"></cover-view>
-        <cover-view class="tab-icon__part tab-icon__part--c"></cover-view>
-        <cover-view wx:if="{{item.key === 'messages' && unreadMessages > 0}}" class="tab-badge">{{unreadMessages > 99 ? '99+' : unreadMessages}}</cover-view>
-      </cover-view>
-      <cover-view class="tab-label">{{item.text}}</cover-view>
-    </cover-view>
-  </cover-view>
-</cover-view>
+      <view class="tab-icon tab-icon--{{item.key}}">
+        <view class="tab-icon__part tab-icon__part--a"></view>
+        <view class="tab-icon__part tab-icon__part--b"></view>
+        <view class="tab-icon__part tab-icon__part--c"></view>
+        <view wx:if="{{item.key === 'messages' && unreadMessages > 0}}" class="tab-badge">{{unreadMessages > 99 ? '99+' : unreadMessages}}</view>
+      </view>
+      <view class="tab-label">{{item.text}}</view>
+    </view>
+  </view>
+</view>

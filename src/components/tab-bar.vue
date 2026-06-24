@@ -129,7 +129,9 @@ function switchTab(index: number, path: string, key: string): void {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 999;
+  /* 低于 uni 弹层(picker/actionsheet/modal 在 H5 默认 z-index 999),
+     避免成色等 picker 弹出层被底部导航栏遮挡;同时仍高于操作栏(900)与页面内容。 */
+  z-index: 950;
   height: calc(160rpx + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }

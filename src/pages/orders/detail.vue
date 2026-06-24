@@ -154,6 +154,7 @@ import { itemApi } from '@/services/api';
 import { back, navigate } from '@/services/router';
 import { showToast } from '@/store/app';
 import { resolveErrorMessage } from '@/utils/errorMessage';
+import { validatePriceInput } from '@/utils/price';
 import type { OrderDetail, OrderId } from '@/types/models';
 import { formatPrice, formatTimestamp } from '@/utils/format';
 
@@ -375,12 +376,13 @@ const handleChangePrice = async (): Promise<void> => {
     content: current.price,
     success: (res) => {
       if (!res.confirm) return;
-      const input = (res.content ?? '').trim();
-      if (!/^\d+(\.\d{1,2})?$/.test(input) || Number(input) <= 0) {
-        showToast('请输入正确的价格', 'warning');
+      // 价格校验与发布/编辑商品一致(共享 validatePriceInput:格式、¥0.01~¥99999 上下限)
+      const result = validatePriceInput(res.content ?? '');
+      if (!result.ok) {
+        showToast(result.message, 'warning');
         return;
       }
-      void submitChangePrice(current.item_id, input);
+      void submitChangePrice(current.item_id, result.value);
     },
   });
 };

@@ -102,6 +102,7 @@ import { useAppStore } from '@/store/app';
 import { resolveErrorMessage } from '@/utils/errorMessage';
 import { back, navigate } from '@/services/router';
 import { conversationApi, imageApi } from '@/services/api';
+import { chooseImages } from '@/services/media';
 import {
   onWs,
   offWs,
@@ -282,10 +283,16 @@ async function sendText(): Promise<void> {
 }
 
 async function pickImage(): Promise<void> {
+  // 复用统一的 media.chooseImages:它通过 isCancel 区分"用户取消"与真正的失败。
+  // 取消时返回的 error 文案为"已取消选择图片",不应当作发送失败处理。
+  const [chooseError, paths] = await chooseImages(['album', 'camera'], 1);
+  if (chooseError) {
+    uni.showToast({ title: chooseError.message, icon: 'none' });
+    return;
+  }
+  const path = paths[0];
+  if (!path) return;
   try {
-    const res = await uni.chooseImage({ count: 1, sizeType: ['compressed'] });
-    const path = res.tempFilePaths[0];
-    if (!path) return;
     uni.showLoading({ title: '上传中…', mask: true });
     const uploadRes = await imageApi.uploadImage(path);
     uni.hideLoading();

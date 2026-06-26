@@ -57,7 +57,7 @@
     "@dcloudio/uni-mp-weixin": "3.0.0-5000720260410001",
     "@dcloudio/uni-mp-xhs": "3.0.0-5000720260410001",
     "@dcloudio/uni-quickapp-webview": "3.0.0-5000720260410001",
-    "@hltt/altcha-pow-client": "github:HuLunTunTao/altcha-pow-client-for-uniapp-mp-weixin#bf35862",
+    "@hltt/altcha-pow-client": "github:HuLunTunTao/altcha-pow-client-for-uniapp-mp-weixin#f40d30b",
     "marked": "~4.3.0",
     "mp-html": "^2.5.2",
     "vue": "3.4.21",

@@ -1,8 +1,11 @@
 <template>
-  <view class="altcha" :data-state="widgetState" :data-visible="true">
+  <view class="altcha" :class="`altcha--${widgetState}`">
     <view class="altcha-main">
       <view class="altcha-checkbox-wrap">
-        <view class="altcha-checkbox" :data-loading="phase !== 'idle' && phase !== 'verified' && phase !== 'error'">
+        <view
+          class="altcha-checkbox"
+          :class="{ 'altcha-checkbox--loading': phase !== 'idle' && phase !== 'verified' && phase !== 'error' }"
+        >
           <view v-if="phase !== 'idle' && phase !== 'verified' && phase !== 'error'" class="altcha-spinner" />
           <text v-else-if="phase === 'verified'" class="altcha-checkmark" @click="resetAndStart">✓</text>
           <view v-else class="altcha-checkbox-box" @click="start" />
@@ -181,6 +184,9 @@ function resetAndStart(): void {
 }
 
 async function start(): Promise<void> {
+  if (phase.value === 'preparing' || phase.value === 'solving' || phase.value === 'verifying') {
+    return;
+  }
   const totalStart = Date.now();
   clearAllTimers();
   phase.value = 'preparing';
@@ -239,7 +245,7 @@ async function start(): Promise<void> {
 
 onMounted(async () => {
   // uni-app 会把 src/static 下的 WASM 复制到小程序 /static 路径。
-  const wasmSolve = await createWasmSolver({ wasmPath: '/static/altcha_solver.wasm' });
+  const wasmSolve = await createWasmSolver({ wasmPath: 'static/altcha_solver.wasm' });
   if (wasmSolve) setSolverImpl(wasmSolve);
   if (props.autoStart) void start();
 });
@@ -273,7 +279,7 @@ defineExpose({ start, reset, solvedCounter, totalElapsed, isVerified });
   --altcha-transition: 0.3s ease;
 }
 
-.altcha[data-visible='true'] { display: block; }
+.altcha { display: block; }
 
 .altcha-main {
   display: flex;
@@ -311,7 +317,7 @@ defineExpose({ start, reset, solvedCounter, totalElapsed, isVerified });
   transition: all var(--altcha-transition);
 }
 
-.altcha-checkbox[data-loading='true'] .altcha-checkbox-box {
+.altcha-checkbox--loading .altcha-checkbox-box {
   border-color: var(--altcha-spinner-color);
 }
 

@@ -23,6 +23,19 @@ describe('parseAltchaSessionFragment', () => {
     ).toEqual({ sessionId: 's1', ticket: 't1' });
   });
 
+  test('does not depend on URLSearchParams in mini-program runtime', () => {
+    const original = globalThis.URLSearchParams;
+    // @ts-expect-error simulate WeChat Mini Program missing web API
+    delete globalThis.URLSearchParams;
+    try {
+      expect(
+        parseAltchaSessionFragment('https://example.test/altcha#session_id=s%201&ticket=t%2B1'),
+      ).toEqual({ sessionId: 's 1', ticket: 't+1' });
+    } finally {
+      globalThis.URLSearchParams = original;
+    }
+  });
+
   test('rejects malformed webview_url', () => {
     expect(() => parseAltchaSessionFragment('https://example.test/altcha')).toThrow(
       'altcha_invalid_session_url',

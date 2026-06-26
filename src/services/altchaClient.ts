@@ -3,13 +3,14 @@ import { altchaApi } from '@/services/api';
 import type { Challenge } from '@hltt/altcha-pow-client/core';
 import type { AltchaClient } from '@hltt/altcha-pow-client/uni-vue/types';
 import type { AltchaVerifyResponse } from '@/services/real/altcha';
+import { parseFragmentParams } from '@/utils/urlFragment';
 
 export function parseAltchaSessionFragment(url: string): { sessionId: string; ticket: string } {
   const hashIdx = url.indexOf('#');
   if (hashIdx === -1) throw new Error('altcha_invalid_session_url');
-  const params = new URLSearchParams(url.slice(hashIdx + 1));
-  const sessionId = params.get('session_id');
-  const ticket = params.get('ticket');
+  const params = parseFragmentParams(url);
+  const sessionId = params['session_id'];
+  const ticket = params['ticket'];
   if (!sessionId || !ticket) throw new Error('altcha_invalid_session_url');
   return { sessionId, ticket };
 }

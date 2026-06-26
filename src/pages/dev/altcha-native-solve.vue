@@ -35,6 +35,7 @@ import { setPendingAltchaResult } from '@/services/altchaBridge';
 import { request } from '@/services/request';
 import { solveChallenge, encodeAltchaPayload } from '@hltt/altcha-pow-client/core';
 import type { Challenge } from '@hltt/altcha-pow-client/core';
+import { parseFragmentParams } from '@/utils/urlFragment';
 
 type Phase = 'loading' | 'solving' | 'done' | 'error';
 
@@ -74,11 +75,10 @@ function parseFragment(url: string): { sessionId: string; ticket: string } | nul
   try {
     const hashIndex = url.indexOf('#');
     if (hashIndex === -1) return null;
-    const fragment = url.slice(hashIndex + 1);
-    const params = new URLSearchParams(fragment);
-    const sessionId = params.get('session_id');
-    const ticket = params.get('ticket');
-    if (sessionId === null || ticket === null) return null;
+    const params = parseFragmentParams(url);
+    const sessionId = params['session_id'];
+    const ticket = params['ticket'];
+    if (!sessionId || !ticket) return null;
     return { sessionId, ticket };
   } catch {
     return null;

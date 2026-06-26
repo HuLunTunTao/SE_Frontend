@@ -22,8 +22,8 @@ import {
   uint8ArrayToBase64,
   asciiToBase64,
   encodeAltchaPayload,
-} from '../altchaPow';
-import type { Challenge } from '../altchaPow';
+} from '@hltt/altcha-pow-client/core';
+import type { Challenge } from '@hltt/altcha-pow-client/core';
 
 // ── Test vectors ────────────────────────────────────────────────────
 

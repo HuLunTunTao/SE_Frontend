@@ -33,8 +33,8 @@ import { computed, onMounted, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { setPendingAltchaResult } from '@/services/altchaBridge';
 import { request } from '@/services/request';
-import { solveChallenge, encodeAltchaPayload } from '@/utils/altchaPow';
-import type { Challenge } from '@/utils/altchaPow';
+import { solveChallenge, encodeAltchaPayload } from '@hltt/altcha-pow-client/core';
+import type { Challenge } from '@hltt/altcha-pow-client/core';
 
 type Phase = 'loading' | 'solving' | 'done' | 'error';
 
@@ -131,6 +131,7 @@ async function startSolve(): Promise<void> {
   try {
     const solution = await solveChallenge(challenge, {
       counterMode: 'uint32',
+      timeout: 90_000,
       onProgress: (state) => {
         currentCounter.value = state.counter;
       },
